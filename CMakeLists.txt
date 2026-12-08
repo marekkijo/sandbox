@@ -4,12 +4,21 @@ project(sandbox CXX)
 
 set_property(GLOBAL PROPERTY USE_FOLDERS ON)
 
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
 include(cmake/ResourceUtils.cmake)
+include(cmake/TargetUtils.cmake)
 include(cmake/TestsUtils.cmake)
 enable_testing()
 
 if(EMSCRIPTEN)
   set(CMAKE_EXECUTABLE_SUFFIX ".html")
+  # Exception and pthread flags must match the vcpkg triplet of the preset, so
+  # they apply to every target.
+  add_compile_options(${PRESET_COMPILE_OPTIONS})
+  add_link_options(${PRESET_LINK_OPTIONS})
 endif()
 
 find_package(assimp CONFIG REQUIRED)
@@ -43,13 +52,6 @@ add_subdirectory(ai)
 add_subdirectory(gp)
 add_subdirectory(loaders)
 add_subdirectory(wolf)
-
-if(CMAKE_CXX_CLANG_TIDY)
-  set(CMAKE_CXX_CLANG_TIDY_CONFIG_FILE "${CMAKE_SOURCE_DIR}/.clang-tidy")
-  message(
-    STATUS
-      "Using clang-tidy with config file: ${CMAKE_CXX_CLANG_TIDY_CONFIG_FILE}")
-endif()
 
 # Copy compile_commands.json to the source directory if using Ninja or
 # Makefiles. compile_commands.json is used by clang-tidy and other tools to
