@@ -38,6 +38,15 @@ echo 'export VCPKG_ROOT="/path/to/your/vcpkg"' >> ~/.zprofile
 echo 'export PATH="$PATH:$VCPKG_ROOT"' >> ~/.zprofile
 ```
 
+The `vcpkg` clone must not be older than the `baseline` in `vcpkg-configuration.json`. After the baseline is bumped, update and re-bootstrap it:
+
+```bash
+git -C "$VCPKG_ROOT" pull
+"$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
+```
+
+Some dependencies are built with Meson, which requires Python 3.10 or newer as the first `python3` on `PATH` (the macOS system `/usr/bin/python3` is 3.9). On macOS install it with `brew install python` and make sure `/opt/homebrew/bin` comes before `/usr/bin` in `PATH`.
+
 ### Prepare Emscripten
 
 Clone the `emsdk`:
