@@ -143,7 +143,8 @@ void Renderer::draw_text(const std::string &text, const int x, const int y) cons
       std::unique_ptr<void, void (*)(void *)>(reinterpret_cast<void *>(1), [](void *) { TTF_Quit(); });
 
   const auto font =
-      std::unique_ptr<TTF_Font, decltype(&TTF_CloseFont)>(TTF_OpenFont("data/Consolas.ttf", 24), &TTF_CloseFont);
+      std::unique_ptr<TTF_Font, decltype(&TTF_CloseFont)>(TTF_OpenFont("data/JetBrainsMono-Regular.ttf", 24),
+                                                          &TTF_CloseFont);
   if (!font) {
     throw std::runtime_error("Could not load font: " + std::string(SDL_GetError()));
   }
