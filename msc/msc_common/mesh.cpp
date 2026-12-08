@@ -1,0 +1,137 @@
+#include "mesh.hpp"
+
+#include <glm/gtc/constants.hpp>
+
+#include <array>
+#include <cstddef>
+
+namespace msc {
+namespace {
+void add_grid_indices(MeshData &data, const int columns, const int rows) {
+  const auto stride = static_cast<GLuint>(columns + 1);
+  for (auto row = 0; row < rows; ++row) {
+    for (auto column = 0; column < columns; ++column) {
+      const auto a = static_cast<GLuint>(row) * stride + static_cast<GLuint>(column);
+      const auto b = a + stride;
+      data.indices.insert(data.indices.end(), {a, a + 1, b, b, a + 1, b + 1});
+    }
+  }
+}
+} // namespace
+
+MeshData make_sphere(const float radius, const int slices, const int stacks) {
+  MeshData data;
+  data.vertices.reserve(static_cast<std::size_t>((slices + 1) * (stacks + 1)));
+
+  for (auto stack = 0; stack <= stacks; ++stack) {
+    const auto v = static_cast<float>(stack) / static_cast<float>(stacks);
+    const auto phi = v * glm::pi<float>();
+    for (auto slice = 0; slice <= slices; ++slice) {
+      const auto u = static_cast<float>(slice) / static_cast<float>(slices);
+      const auto theta = u * glm::two_pi<float>();
+      const auto normal = glm::vec3{std::sin(phi) * std::cos(theta), std::sin(phi) * std::sin(theta), -std::cos(phi)};
+      data.vertices.push_back({
+          normal * radius,
+          normal,
+          {u, v}
+      });
+    }
+  }
+
+  add_grid_indices(data, slices, stacks);
+  return data;
+}
+
+MeshData make_torus(const float inner_radius, const float outer_radius, const int sides, const int rings) {
+  MeshData data;
+  data.vertices.reserve(static_cast<std::size_t>((sides + 1) * (rings + 1)));
+
+  for (auto ring = 0; ring <= rings; ++ring) {
+    const auto v = static_cast<float>(ring) / static_cast<float>(rings);
+    const auto theta = v * glm::two_pi<float>();
+    const auto ring_dir = glm::vec3{std::cos(theta), std::sin(theta), 0.0f};
+    for (auto side = 0; side <= sides; ++side) {
+      const auto u = static_cast<float>(side) / static_cast<float>(sides);
+      const auto phi = u * glm::two_pi<float>();
+      // phi runs clockwise around the tube so the triangles face outwards (counter-clockwise winding)
+      const auto normal = ring_dir * std::cos(phi) - glm::vec3{0.0f, 0.0f, std::sin(phi)};
+      data.vertices.push_back({
+          ring_dir * outer_radius + normal * inner_radius,
+          normal,
+          {u, v}
+      });
+    }
+  }
+
+  add_grid_indices(data, sides, rings);
+  return data;
+}
+
+MeshData make_cube(const float half_size) {
+  struct Face {
+    glm::vec3 normal;
+    glm::vec3 u;
+    glm::vec3 v;
+  };
+
+  constexpr auto faces = std::array<Face, 6>{
+      {
+       {{1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f}},
+       {{-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+       {{0.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}},
+       {{0.0f, -1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
+       {{0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+       {{0.0f, 0.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+       }
+  };
+
+  MeshData data;
+  for (const auto &face : faces) {
+    const auto base = static_cast<GLuint>(data.vertices.size());
+    for (const auto &corner : {
+             glm::vec2{-1.0f, -1.0f},
+             { 1.0f, -1.0f},
+             {-1.0f,  1.0f},
+             { 1.0f,  1.0f}
+    }) {
+      const auto position = (face.normal + face.u * corner.x + face.v * corner.y) * half_size;
+      data.vertices.push_back({position, face.normal, (corner + 1.0f) * 0.5f});
+    }
+    data.indices.insert(data.indices.end(), {base, base + 1, base + 2, base + 2, base + 1, base + 3});
+  }
+  return data;
+}
+
+Mesh::Mesh(const MeshData &data)
+    : size_{static_cast<GLsizei>(data.indices.size())} {
+  vao_.bind();
+
+  vertex_buffer_.bind();
+  vertex_buffer_.set_data(static_cast<GLsizeiptr>(data.vertices.size() * sizeof(Vertex)),
+                          data.vertices.data(),
+                          GL_STATIC_DRAW);
+  glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void *>(offsetof(Vertex, position)));
+  glEnableVertexAttribArray(0);
+  glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex), reinterpret_cast<void *>(offsetof(Vertex, normal)));
+  glEnableVertexAttribArray(1);
+  glVertexAttribPointer(2,
+                        2,
+                        GL_FLOAT,
+                        GL_FALSE,
+                        sizeof(Vertex),
+                        reinterpret_cast<void *>(offsetof(Vertex, tex_coord)));
+  glEnableVertexAttribArray(2);
+
+  index_buffer_.bind();
+  index_buffer_.set_data(static_cast<GLsizeiptr>(data.indices.size() * sizeof(GLuint)),
+                         data.indices.data(),
+                         GL_STATIC_DRAW);
+
+  gp::gl::VertexArrayObject::unbind();
+}
+
+void Mesh::draw() const {
+  vao_.bind();
+  glDrawElements(GL_TRIANGLES, size_, GL_UNSIGNED_INT, nullptr);
+}
+} // namespace msc
