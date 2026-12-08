@@ -39,7 +39,7 @@ Global Variables
 
   The function automatically configures:
 
-  * C++23 standard compilation
+  * Project-wide target settings (see ``configure_sandbox_target``)
   * Google Test and Google Mock libraries (gtest, gtest_main, gmock, gmock_main)
   * IDE folder organization under ``${SOLUTION_FOLDER}/${TESTS_DIRECTORY}``
   * Visual Studio debugger working directory
@@ -75,8 +75,6 @@ function(add_test_target target_name)
 
   # Create test executable
   add_executable(${target_name} ${ARG_FILES})
-  source_group(${SOURCE_GROUP_LABEL} FILES ${ARG_FILES})
-  target_compile_features(${target_name} PRIVATE cxx_std_23)
 
   # Link Google Test libraries
   target_link_libraries(${target_name} PRIVATE GTest::gtest GTest::gtest_main
@@ -87,11 +85,9 @@ function(add_test_target target_name)
     target_link_libraries(${target_name} PRIVATE ${dependency})
   endforeach()
 
-  # Configure IDE and debugger settings
-  set_target_properties(
-    ${target_name}
-    PROPERTIES FOLDER ${SOLUTION_FOLDER}/${TESTS_DIRECTORY}
-               VS_DEBUGGER_WORKING_DIRECTORY $<TARGET_FILE_DIR:${target_name}>)
+  # Configure warnings, IDE and debugger settings
+  configure_sandbox_target(${target_name} FILES ${ARG_FILES} FOLDER
+                           ${SOLUTION_FOLDER}/${TESTS_DIRECTORY})
 
   # Register with CTest
   add_test(NAME ${target_name} COMMAND ${target_name})

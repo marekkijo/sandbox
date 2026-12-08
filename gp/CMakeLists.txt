@@ -38,8 +38,6 @@ set(SRC_FILES ${SRC_FILES} ${UTILS_FILES})
 
 add_library(gp STATIC ${SRC_FILES})
 
-target_compile_features(gp PRIVATE cxx_std_23)
-
 target_include_directories(
   gp PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 target_include_directories(gp PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
@@ -68,12 +66,8 @@ if(NOT EMSCRIPTEN)
   target_link_libraries(gp PUBLIC glad::glad)
 endif()
 
-if(EMSCRIPTEN)
-  target_compile_options(gp PRIVATE ${PRESET_COMPILE_OPTIONS})
-  target_link_options(gp PRIVATE ${PRESET_LINK_OPTIONS})
-endif()
-
-source_group(TREE ${CMAKE_CURRENT_SOURCE_DIR} FILES ${SRC_FILES})
+configure_sandbox_target(gp FILES ${SRC_FILES} SOURCE_TREE
+                         ${CMAKE_CURRENT_SOURCE_DIR})
 
 if(NOT EMSCRIPTEN)
   add_subdirectory(${TESTS_DIRECTORY})

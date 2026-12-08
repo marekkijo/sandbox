@@ -11,6 +11,11 @@
       "name": "ninja_debug"
     },
     {
+      "configuration": "Debug",
+      "configurePreset": "ninja_tidy",
+      "name": "ninja_tidy"
+    },
+    {
       "configuration": "Release",
       "configurePreset": "vs2022",
       "name": "vs2022"
@@ -51,7 +56,6 @@
     {
       "binaryDir": "${sourceDir}/build/ninja",
       "cacheVariables": {
-        "CMAKE_CXX_CLANG_TIDY": "clang-tidy",
         "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
       },
       "description": "Build using Ninja Multi-Config generator",
@@ -59,6 +63,16 @@
       "generator": "Ninja Multi-Config",
       "name": "ninja",
       "toolchainFile": "$env{VCPKG_ROOT}/scripts/buildsystems/vcpkg.cmake"
+    },
+    {
+      "binaryDir": "${sourceDir}/build/ninja_tidy",
+      "cacheVariables": {
+        "CMAKE_CXX_CLANG_TIDY": "clang-tidy"
+      },
+      "description": "Build using Ninja Multi-Config generator with clang-tidy checks",
+      "displayName": "Ninja Config (clang-tidy)",
+      "inherits": "ninja",
+      "name": "ninja_tidy"
     },
     {
       "binaryDir": "${sourceDir}/build/vs2022",
