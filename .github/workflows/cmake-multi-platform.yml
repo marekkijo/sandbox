@@ -4,9 +4,6 @@ name: multiplatform-cmake-build-with-tests
 # * Windows + Emscripten
 # - os: windows-latest
 #   preset: emscripten
-# * macOS + Ninja
-# - os: macos-latest
-#   preset: ninja
 # * Windows + Ninja
 # - os: windows-latest
 #   preset: ninja
@@ -32,6 +29,8 @@ jobs:
         setup:
           - os: macos-latest
             preset: xcode
+          - os: macos-latest
+            preset: ninja
           - os: windows-latest
             preset: vs2022
           - os: macos-latest
