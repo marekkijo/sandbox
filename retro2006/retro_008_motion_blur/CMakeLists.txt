@@ -1,0 +1,1 @@
+add_retro_program(retro_008_motion_blur)

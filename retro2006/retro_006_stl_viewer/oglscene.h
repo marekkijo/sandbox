@@ -1,0 +1,79 @@
+//------------------------------------------------------------------------------
+
+#ifndef OGLSCENE_H
+#define OGLSCENE_H
+
+#include <windows.h>
+#include <GL/gl.h>
+#include <GL/glu.h>
+#include "stlreader.h"
+
+#define OGL_PI 3.1416f
+
+//------------------------------------------------------------------------------
+
+struct OGLvector
+{
+   GLfloat fX;
+   GLfloat fY;
+   GLfloat fZ;
+};
+
+class OGLSCENE
+{
+   public:
+      OGLSCENE();
+      ~OGLSCENE();
+      void Create(HWND);
+      void Destroy(HWND);
+      void SetupOpenGL();
+      void Resize(float, float);
+      void Redraw();
+      void Timer();
+      void Move1(float, float);
+      void Move2(float, float);
+      void Move3(float, float);
+      void Wheel(bool);
+      void Line();
+      void ResetValues();
+      void MotionBlur();
+      void SetAPasses(float);
+      void LoadObject(unsigned int);
+      bool
+         _Lines,
+         _xRot,
+         _yRot,
+         _zRot,
+         _MotionBlur;
+      float
+         _AccumPasses;
+
+   private:
+      void GetNormal(OGLvector, OGLvector, OGLvector, OGLvector *);
+      void Normalize(OGLvector *);
+      void NormalizeFormLong(OGLvector, OGLvector *);
+      float Absolute(float);
+      float sinEX(float);
+      float cosEX(float);
+      OGLvector GetVector(OGLvector, OGLvector);
+      GLfloat GetLenght(OGLvector);
+      HDC
+         _hDC;
+      HGLRC
+         _hRC;
+      float
+         _aspectRatio,
+         _xMainRot,
+         _yMainRot,
+         _zMainRot,
+         _MainZoom,
+         _MainSpeed;
+      STLREADER
+         STLFile;
+};
+
+//------------------------------------------------------------------------------
+
+#endif
+
+//------------------------------------------------------------------------------
