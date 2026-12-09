@@ -1,7 +1,7 @@
 # retro2006
 
 Eight small OpenGL programs I wrote in 2006, running again on today's
-desktops and in the browser. Each one is a scene with a control panel on the right: buttons to switch what is drawn and
+desktops and in the browser. Each one is a scene with a control panel: buttons on the left to switch what is drawn and
 number fields for its parameters.
 
 | Program | What it shows |
