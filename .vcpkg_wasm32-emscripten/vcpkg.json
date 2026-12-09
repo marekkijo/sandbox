@@ -4,6 +4,13 @@
     "boost-program-options",
     "cgltf",
     "glm",
+    {
+      "features": [
+        "sdl3-binding",
+        "opengl3-binding"
+      ],
+      "name": "imgui"
+    },
     "nlohmann-json",
     "sdl3",
     "sdl3-ttf"

@@ -28,6 +28,7 @@ find_package(
   REQUIRED)
 find_path(CGLTF_INCLUDE_DIRS "cgltf.h")
 find_package(glm CONFIG REQUIRED)
+find_package(imgui CONFIG REQUIRED)
 find_package(nlohmann_json CONFIG REQUIRED)
 find_package(SDL3 CONFIG REQUIRED)
 find_package(SDL3_ttf CONFIG REQUIRED)
@@ -53,6 +54,7 @@ add_subdirectory(gp)
 add_subdirectory(loaders)
 add_subdirectory(msc)
 add_subdirectory(wolf)
+add_subdirectory(retro2006)
 
 # Copy compile_commands.json to the source directory if using Ninja or
 # Makefiles. compile_commands.json is used by clang-tidy and other tools to
