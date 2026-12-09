@@ -1,0 +1,1 @@
+add_msc_demo(msc_depth_of_field)

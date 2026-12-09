@@ -6,6 +6,7 @@
 #include <cstring>
 #include <memory>
 #include <stdexcept>
+#include <vector>
 
 namespace msc {
 const std::uint8_t *Image::pixel(const int x, const int y) const {
@@ -34,5 +35,30 @@ Image load_image(const std::string &path) {
                 row_size);
   }
   return image;
+}
+
+gp::gl::TextureObject load_texture(const std::string &path) {
+  auto image = load_image(path);
+
+  // OpenGL expects the bottom row first.
+  const auto row_size = static_cast<std::size_t>(image.width) * 3;
+  std::vector<std::uint8_t> flipped(image.pixels.size());
+  for (auto row = 0; row < image.height; ++row) {
+    std::memcpy(flipped.data() + static_cast<std::size_t>(row) * row_size,
+                image.pixels.data() + static_cast<std::size_t>(image.height - 1 - row) * row_size,
+                row_size);
+  }
+
+  gp::gl::TextureObject texture{GL_TEXTURE_2D};
+  texture.bind();
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  texture.set_image(0, GL_RGB8, image.width, image.height, 0, GL_RGB, GL_UNSIGNED_BYTE, flipped.data());
+  glGenerateMipmap(GL_TEXTURE_2D);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_NEAREST);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
+  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT);
+  texture.unbind();
+  return texture;
 }
 } // namespace msc

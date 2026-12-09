@@ -15,7 +15,7 @@ constexpr auto rotation_speed = 0.25f;     // degrees per pixel, as in the origi
 constexpr auto zoom_drag_speed = 0.005f;   // units per pixel, as in the original demos
 constexpr auto zoom_scroll_speed = 0.1f;   // fraction of the distance per wheel step
 constexpr auto auto_rotation_speed = 6.0f; // degrees per second
-constexpr auto min_distance = 0.5f;
+constexpr auto min_distance = 0.2f;
 constexpr auto max_distance = 50.0f;
 
 std::string key_name(const gp::misc::Event::ScanCode scan_code) {
@@ -103,15 +103,18 @@ void DemoScene::loop(const gp::misc::Event &event) {
         std::clamp(distance_ * (1.0f - event.mouse_scroll().vertical * zoom_scroll_speed), min_distance, max_distance);
     break;
   case Event::Type::Key:
-    if (event.key().action == Event::Action::Pressed) {
+    // Held keys repeat their press events; only the first one switches a toggle.
+    if (event.key().action == Event::Action::Pressed && held_keys_.insert(event.key().scan_code).second) {
       for (const auto &toggle : toggles_) {
         if (event.key().scan_code == toggle.key) {
           *toggle.value = !*toggle.value;
           std::cout << toggle.name << ": " << (*toggle.value ? "on" : "off") << std::endl;
         }
       }
+      on_key_press(event.key().scan_code);
     }
     if (event.key().action == Event::Action::Released) {
+      held_keys_.erase(event.key().scan_code);
       for (const auto &parameter : parameters_) {
         if (event.key().scan_code == parameter.decrease || event.key().scan_code == parameter.increase) {
           print_parameter(parameter);

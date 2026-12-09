@@ -1,5 +1,7 @@
 #pragma once
 
+#include <gp/gl/texture_object.hpp>
+
 #include <cstdint>
 #include <string>
 #include <vector>
@@ -20,4 +22,10 @@ struct Image {
  * @brief Loads a PNG or BMP file.
  */
 Image load_image(const std::string &path);
+
+/**
+ * @brief Loads a PNG or BMP file into a repeating, mipmapped 2D texture. The first row of the file becomes the top
+ * of the texture (t = 1), as with the bottom-up BMP files of the original demos.
+ */
+gp::gl::TextureObject load_texture(const std::string &path);
 } // namespace msc
