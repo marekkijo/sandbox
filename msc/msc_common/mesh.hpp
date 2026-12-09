@@ -1,0 +1,58 @@
+#pragma once
+
+#include <gp/gl/buffer_object.hpp>
+#include <gp/gl/gl.hpp>
+#include <gp/gl/vertex_array_object.hpp>
+
+#include <glm/glm.hpp>
+
+#include <vector>
+
+namespace msc {
+/**
+ * @brief Vertex layout shared by all demo meshes: position (0), normal (1), texture coordinates (2).
+ */
+struct Vertex {
+  glm::vec3 position{};
+  glm::vec3 normal{};
+  glm::vec2 tex_coord{};
+};
+
+struct MeshData {
+  std::vector<Vertex> vertices{};
+  std::vector<GLuint> indices{};
+};
+
+/**
+ * @brief Generates a UV sphere, the equivalent of glutSolidSphere (poles on the Z axis).
+ */
+MeshData make_sphere(const float radius, const int slices, const int stacks);
+
+/**
+ * @brief Generates a torus around the Z axis, the equivalent of glutSolidTorus.
+ * @param inner_radius Radius of the tube.
+ * @param outer_radius Distance from the center of the torus to the center of the tube.
+ */
+MeshData make_torus(const float inner_radius, const float outer_radius, const int sides, const int rings);
+
+/**
+ * @brief Generates a cube centered at the origin; the normals point outwards.
+ */
+MeshData make_cube(const float half_size);
+
+/**
+ * @brief Mesh uploaded to the GPU, drawn as indexed triangles.
+ */
+class Mesh {
+public:
+  explicit Mesh(const MeshData &data);
+
+  void draw() const;
+
+private:
+  gp::gl::VertexArrayObject vao_{};
+  gp::gl::BufferObject vertex_buffer_{GL_ARRAY_BUFFER};
+  gp::gl::BufferObject index_buffer_{GL_ELEMENT_ARRAY_BUFFER};
+  GLsizei size_{};
+};
+} // namespace msc
