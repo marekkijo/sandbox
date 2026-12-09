@@ -16,10 +16,15 @@ function(add_retro_program target_name)
   endif()
 
   # The programs open their files by paths relative to the working directory:
-  # data/ goes next to the executable.
+  # data/ goes next to the executable, with the fonts of the glenv panel.
+  set(resources ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/retro_common/fonts)
+  set(destinations fonts)
   if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/data)
-    add_target_resources(${target_name} RESOURCES data DESTINATIONS .)
+    list(APPEND resources data)
+    list(APPEND destinations .)
   endif()
+  add_target_resources(${target_name} RESOURCES ${resources} DESTINATIONS
+                       ${destinations})
 
   configure_sandbox_target(${target_name} FILES ${SRC_FILES})
 endfunction()

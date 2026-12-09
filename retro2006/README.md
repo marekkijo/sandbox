@@ -29,9 +29,12 @@ The programs were written against two things that no longer exist in a usable fo
 `retro_common` recreates both, so the original code compiles with almost no changes (only the `#include <gl\gl.h>`
 paths and one file path in the STL viewer were edited):
 
-- [glenv.cpp](retro_common/glenv.cpp) implements the glenv API on SDL3 and Dear ImGui, through `gp::sdl::Scene3D`. The
-  scene renders into an offscreen framebuffer, which is shown next to the panel every frame; the timer messages arrive
-  every `uiTimerMS`, as `WM_TIMER` did.
+- [glenv.cpp](retro_common/glenv.cpp) implements the glenv API on SDL3 and Dear ImGui, through `gp::sdl::Scene3D`.
+  Its source is lost, so the look was read from the machine code of the old `glenv.dll`. Flat buttons sit in a column
+  on the left and get a raised bevel and bold text under the mouse. The scene is in a sunken frame in the middle, kept
+  at 4:3. Label edits are on the right. The bottom right corner has the diagonal stripes and "OpenGL" in the same
+  shades of the base color. The scene renders into an offscreen framebuffer, and the timer messages arrive every
+  `uiTimerMS`, as `WM_TIMER` did.
 - [legacy_gl.cpp](retro_common/legacy_gl.cpp) implements the OpenGL 1.1 calls the programs use. Immediate mode vertices
   are turned into triangles on the CPU (keeping the vertex flat shading takes its color from), and one shader does the
   per-vertex lighting of up to eight lights, color material, normalization and fog. Polygon line mode is done by
@@ -40,6 +43,11 @@ paths and one file path in the STL viewer were edited):
   need.
 
 Dragging over the scene with the mouse rotates it, and in some programs the wheel zooms, as in the originals.
+
+The panel uses free fonts in place of Tahoma and Times New Roman:
+[DejaVu Sans Condensed](https://dejavu-fonts.github.io/) and
+[Liberation Serif](https://github.com/liberationfonts/liberation-fonts), with their licenses in
+[retro_common/fonts](retro_common/fonts).
 
 ## Building
 
