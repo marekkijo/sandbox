@@ -2,8 +2,10 @@
 
 #include <glm/gtc/constants.hpp>
 
+#include <algorithm>
 #include <array>
 #include <cstddef>
+#include <utility>
 
 namespace msc {
 namespace {
@@ -104,6 +106,26 @@ MeshData make_cube(const float half_size) {
 
 Mesh::Mesh(const MeshData &data)
     : size_{static_cast<GLsizei>(data.indices.size())} {
+  std::vector<std::pair<GLuint, GLuint>> edges;
+  edges.reserve(data.indices.size());
+  for (std::size_t i = 0; i + 2 < data.indices.size(); i += 3) {
+    for (std::size_t k = 0; k < 3; ++k) {
+      const auto a = data.indices[i + k];
+      const auto b = data.indices[i + (k + 1) % 3];
+      edges.emplace_back(std::min(a, b), std::max(a, b));
+    }
+  }
+  std::sort(edges.begin(), edges.end());
+  edges.erase(std::unique(edges.begin(), edges.end()), edges.end());
+
+  std::vector<GLuint> edge_indices;
+  edge_indices.reserve(edges.size() * 2);
+  for (const auto &[a, b] : edges) {
+    edge_indices.push_back(a);
+    edge_indices.push_back(b);
+  }
+  edge_size_ = static_cast<GLsizei>(edge_indices.size());
+
   vao_.bind();
 
   vertex_buffer_.bind();
@@ -122,6 +144,11 @@ Mesh::Mesh(const MeshData &data)
                         reinterpret_cast<void *>(offsetof(Vertex, tex_coord)));
   glEnableVertexAttribArray(2);
 
+  // Both element buffers are uploaded with the VAO bound; the triangle one is bound last and stays the default.
+  edge_buffer_.bind();
+  edge_buffer_.set_data(static_cast<GLsizeiptr>(edge_indices.size() * sizeof(GLuint)),
+                        edge_indices.data(),
+                        GL_STATIC_DRAW);
   index_buffer_.bind();
   index_buffer_.set_data(static_cast<GLsizeiptr>(data.indices.size() * sizeof(GLuint)),
                          data.indices.data(),
@@ -133,5 +160,12 @@ Mesh::Mesh(const MeshData &data)
 void Mesh::draw() const {
   vao_.bind();
   glDrawElements(GL_TRIANGLES, size_, GL_UNSIGNED_INT, nullptr);
+}
+
+void Mesh::draw_wireframe() const {
+  vao_.bind();
+  edge_buffer_.bind();
+  glDrawElements(GL_LINES, edge_size_, GL_UNSIGNED_INT, nullptr);
+  index_buffer_.bind();
 }
 } // namespace msc

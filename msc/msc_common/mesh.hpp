@@ -49,10 +49,17 @@ public:
 
   void draw() const;
 
+  /**
+   * @brief Draws the triangle edges as lines (glPolygonMode is not available in OpenGL ES).
+   */
+  void draw_wireframe() const;
+
 private:
   gp::gl::VertexArrayObject vao_{};
   gp::gl::BufferObject vertex_buffer_{GL_ARRAY_BUFFER};
   gp::gl::BufferObject index_buffer_{GL_ELEMENT_ARRAY_BUFFER};
+  gp::gl::BufferObject edge_buffer_{GL_ELEMENT_ARRAY_BUFFER};
   GLsizei size_{};
+  GLsizei edge_size_{};
 };
 } // namespace msc
