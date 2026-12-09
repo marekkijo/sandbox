@@ -8,6 +8,9 @@ function(add_msc_demo target_name)
 
   add_executable(${target_name} ${SRC_FILES})
   target_link_libraries(${target_name} msc_common)
+  if(EMSCRIPTEN)
+    target_link_options(${target_name} PRIVATE "-sALLOW_MEMORY_GROWTH=1")
+  endif()
 
   add_target_resources(${target_name} RESOURCES ${MSC_DATA_DIR} DESTINATIONS
                        data)
@@ -24,8 +27,11 @@ function(add_msc_demo target_name)
   configure_sandbox_target(${target_name} FILES ${SRC_FILES})
 endfunction()
 
+add_subdirectory(msc_bump_mapping)
 add_subdirectory(msc_common)
+add_subdirectory(msc_depth_of_field)
 add_subdirectory(msc_dispersion)
+add_subdirectory(msc_dynamic_texture)
 add_subdirectory(msc_fresnel)
 add_subdirectory(msc_lighting)
 add_subdirectory(msc_reflection)

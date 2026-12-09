@@ -5,6 +5,7 @@
 
 #include <msc_common/demo_scene.hpp>
 #include <msc_common/mesh.hpp>
+#include <msc_common/movable_light.hpp>
 #include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/shader_program.hpp>
@@ -16,9 +17,6 @@
 #include <string>
 
 namespace {
-constexpr auto light_rotation_speed = 0.2f; // degrees per pixel, as in the original demos
-constexpr auto drag_speed = 0.005f;         // units per pixel, as in the original demos
-
 class LightingDemo : public msc::DemoScene {
 public:
   LightingDemo() {
@@ -53,32 +51,18 @@ private:
   }
 
   bool on_mouse_drag(const gp::misc::Event::MouseButton button, const float dx, const float dy) override {
-    using gp::misc::Event;
-    if (button == Event::MouseButton::Right) {
-      light_rotation_.x += dy * light_rotation_speed;
-      light_rotation_.y += dx * light_rotation_speed;
-      return true;
+    if (button == gp::misc::Event::MouseButton::Middle) {
+      zoom(dy * 0.005f);
     }
-    if (button == Event::MouseButton::Middle) {
-      light_distance_ += dx * drag_speed;
-      zoom(-dy * drag_speed);
-      return true;
-    }
-    return false;
+    return light_.drag(button, dx, dy);
   }
 
   void draw(const glm::mat4 &projection, const glm::mat4 &view) override {
-    // The light turns with its own rotation, independent of the scene rotation.
-    auto light_model_view = glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.0f, -distance()});
-    light_model_view = glm::rotate(light_model_view, glm::radians(light_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
-    light_model_view = glm::rotate(light_model_view, glm::radians(light_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-    const auto light_position = glm::vec3{0.0f, 0.0f, light_distance_};
-    const auto light_eye_position = glm::vec3{
-        light_model_view * glm::vec4{light_position, 1.0f}
-    };
+    const auto light_model_view = light_.model_view(distance());
+    const auto light_eye_position = light_.eye_position(distance());
 
     color_program_->use();
-    color_program_->set_uniform("model_view_proj", projection * glm::translate(light_model_view, light_position));
+    color_program_->set_uniform("model_view_proj", projection * light_model_view);
     color_program_->set_uniform("color", glm::vec4{1.0f});
     light_cube_->draw();
 
@@ -105,8 +89,10 @@ private:
   bool per_fragment_{true};
   bool wireframe_{false};
   float shininess_{50.0f};
-  glm::vec2 light_rotation_{-30.0f, 30.0f};
-  float light_distance_{2.0f};
+  msc::MovableLight light_{
+      {-30.0f, 30.0f},
+      2.0f
+  };
 
   std::unique_ptr<msc::Mesh> sphere_{};
   std::unique_ptr<msc::Mesh> light_cube_{};

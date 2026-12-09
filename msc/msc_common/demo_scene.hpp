@@ -6,6 +6,7 @@
 #include <glm/glm.hpp>
 
 #include <cstdint>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -67,6 +68,11 @@ protected:
   }
 
   /**
+   * @brief Called for every key press (not for repeats), after the toggles.
+   */
+  virtual void on_key_press(const gp::misc::Event::ScanCode /*scan_code*/) {}
+
+  /**
    * @brief Text printed with the controls, describing the mouse.
    */
   virtual std::string mouse_help() const;
@@ -91,6 +97,7 @@ private:
   std::string title_{};
   std::vector<Parameter> parameters_{};
   std::vector<Toggle> toggles_{};
+  std::set<gp::misc::Event::ScanCode> held_keys_{};
 
   glm::mat4 projection_{1.0f};
   glm::vec2 rotation_{20.0f, 0.0f}; /**< Degrees around X and Y. */
