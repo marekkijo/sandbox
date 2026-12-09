@@ -36,7 +36,17 @@ int DemoScene::run(const std::string &title, const int width, const int height) 
 
 void DemoScene::add_parameter(Parameter parameter) { parameters_.push_back(std::move(parameter)); }
 
+void DemoScene::add_toggle(Toggle toggle) { toggles_.push_back(std::move(toggle)); }
+
 void DemoScene::set_distance(const float distance) { distance_ = distance; }
+
+void DemoScene::set_rotation(const glm::vec2 &rotation) { rotation_ = rotation; }
+
+float DemoScene::distance() const { return distance_; }
+
+void DemoScene::zoom(const float delta) { distance_ = std::clamp(distance_ - delta, min_distance, max_distance); }
+
+std::string DemoScene::mouse_help() const { return "left mouse button: rotate, right mouse button or wheel: zoom"; }
 
 void DemoScene::loop(const gp::misc::Event &event) {
   using gp::misc::Event;
@@ -75,20 +85,32 @@ void DemoScene::loop(const gp::misc::Event &event) {
       auto_rotate_ = false;
     }
     break;
-  case Event::Type::MouseMove:
-    if (event.mouse_move().left_is_down()) {
-      rotation_.x += event.mouse_move().y_rel * rotation_speed;
-      rotation_.y += event.mouse_move().x_rel * rotation_speed;
+  case Event::Type::MouseMove: {
+    const auto &move = event.mouse_move();
+    if (move.left_is_down() && !on_mouse_drag(Event::MouseButton::Left, move.x_rel, move.y_rel)) {
+      rotation_.x += move.y_rel * rotation_speed;
+      rotation_.y += move.x_rel * rotation_speed;
     }
-    if (event.mouse_move().right_is_down()) {
-      distance_ = std::clamp(distance_ - event.mouse_move().y_rel * zoom_drag_speed, min_distance, max_distance);
+    if (move.middle_is_down()) {
+      on_mouse_drag(Event::MouseButton::Middle, move.x_rel, move.y_rel);
     }
-    break;
+    if (move.right_is_down() && !on_mouse_drag(Event::MouseButton::Right, move.x_rel, move.y_rel)) {
+      zoom(move.y_rel * zoom_drag_speed);
+    }
+  } break;
   case Event::Type::MouseScroll:
     distance_ =
         std::clamp(distance_ * (1.0f - event.mouse_scroll().vertical * zoom_scroll_speed), min_distance, max_distance);
     break;
   case Event::Type::Key:
+    if (event.key().action == Event::Action::Pressed) {
+      for (const auto &toggle : toggles_) {
+        if (event.key().scan_code == toggle.key) {
+          *toggle.value = !*toggle.value;
+          std::cout << toggle.name << ": " << (*toggle.value ? "on" : "off") << std::endl;
+        }
+      }
+    }
     if (event.key().action == Event::Action::Released) {
       for (const auto &parameter : parameters_) {
         if (event.key().scan_code == parameter.decrease || event.key().scan_code == parameter.increase) {
@@ -133,14 +155,19 @@ void DemoScene::update(const std::uint64_t timestamp) {
     *parameter.value =
         std::clamp(*parameter.value + direction * parameter.speed * seconds, parameter.min, parameter.max);
   }
+
+  animate(seconds);
 }
 
 void DemoScene::print_help() const {
   std::cout << title_ << "\n"
-            << "  left mouse button: rotate, right mouse button or wheel: zoom\n";
+            << "  " << mouse_help() << "\n";
   for (const auto &parameter : parameters_) {
     std::cout << "  " << parameter.name << ": hold " << key_name(parameter.decrease) << " / "
               << key_name(parameter.increase) << " (" << *parameter.value << ")\n";
+  }
+  for (const auto &toggle : toggles_) {
+    std::cout << "  " << toggle.name << ": press " << key_name(toggle.key) << "\n";
   }
   std::cout << std::flush;
 }

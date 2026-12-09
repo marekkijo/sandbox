@@ -24,6 +24,15 @@ struct Parameter {
 };
 
 /**
+ * @brief An on/off switch of the demo, flipped by a key press.
+ */
+struct Toggle {
+  std::string name{};
+  bool *value{};
+  gp::misc::Event::ScanCode key{};
+};
+
+/**
  * @brief Base of all MSc demos.
  *
  * Reproduces the controls of the original GLUT programs: the left mouse button rotates the scene, the right mouse
@@ -44,8 +53,30 @@ protected:
 
   virtual void draw(const glm::mat4 &projection, const glm::mat4 &view) = 0;
 
+  /**
+   * @brief Called once per frame before draw().
+   */
+  virtual void animate(const float /*seconds*/) {}
+
+  /**
+   * @brief Lets a demo give a mouse button its own meaning. Return true when the drag was handled; otherwise the left
+   * button rotates and the right button zooms.
+   */
+  virtual bool on_mouse_drag(const gp::misc::Event::MouseButton /*button*/, const float /*dx*/, const float /*dy*/) {
+    return false;
+  }
+
+  /**
+   * @brief Text printed with the controls, describing the mouse.
+   */
+  virtual std::string mouse_help() const;
+
   void add_parameter(Parameter parameter);
+  void add_toggle(Toggle toggle);
   void set_distance(const float distance);
+  void set_rotation(const glm::vec2 &rotation);
+  void zoom(const float delta);
+  float distance() const;
 
   glm::vec4 clear_color_{0.0f, 0.0f, 0.0f, 1.0f};
 
@@ -59,6 +90,7 @@ private:
 
   std::string title_{};
   std::vector<Parameter> parameters_{};
+  std::vector<Toggle> toggles_{};
 
   glm::mat4 projection_{1.0f};
   glm::vec2 rotation_{20.0f, 0.0f}; /**< Degrees around X and Y. */
