@@ -484,12 +484,13 @@ private:
       draw_list.AddLine(ImVec2{w - offset, h + 50.0f}, ImVec2{w + 50.0f, h - offset}, stripe_color, 25.0f);
     }
 
-    // DrawText(DT_RIGHT | DT_VCENTER | DT_SINGLELINE) into (w - 200, h - 200, w, h + 11) lays the text out as if it
-    // were not turned, then GDI turns it about its start.
+    // The DLL asks DrawText for DT_RIGHT | DT_VCENTER in (w - 200, h - 200, w, h + 11), but GDI placed the turned text
+    // in the corner itself, clear of the scene frame. It is centred on the diagonal 70 pixels in from the corner.
     const auto *text = "OpenGL";
     auto *font = fonts_.graphic;
     const auto size = font->CalcTextSizeA(graphic_font_size, FLT_MAX, 0.0f, text);
-    const auto origin = ImVec2{w - size.x, (h - 200.0f + h + 11.0f - size.y) * 0.5f};
+    const auto center = ImVec2{w - 70.0f, h - 70.0f};
+    const auto origin = ImVec2{center.x - size.x * 0.5f, center.y - size.y * 0.5f};
     const auto text_color = shaded(config_.crBaseColor, -25);
     const auto first_vertex = draw_list.VtxBuffer.Size;
     draw_list.AddText(font, graphic_font_size, origin, text_color, text);
@@ -503,9 +504,9 @@ private:
     const auto s = std::sin(glm::radians(45.0f));
     for (auto i = first_vertex; i < draw_list.VtxBuffer.Size; ++i) {
       auto &position = draw_list.VtxBuffer[i].pos;
-      const auto dx = position.x - origin.x;
-      const auto dy = position.y - origin.y;
-      position = ImVec2{origin.x + dx * c + dy * s, origin.y - dx * s + dy * c};
+      const auto dx = position.x - center.x;
+      const auto dy = position.y - center.y;
+      position = ImVec2{center.x + dx * c + dy * s, center.y - dx * s + dy * c};
     }
   }
 
