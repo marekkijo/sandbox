@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gp/gl/gl.hpp>
+#include <gp/gl/handle.hpp>
 
 #include <glm/glm.hpp>
 
@@ -21,15 +22,12 @@ public:
    */
   ShaderProgram();
 
-  /**
-   * @brief Destructor.
-   */
-  ~ShaderProgram();
+  ~ShaderProgram() = default;
 
   ShaderProgram(const ShaderProgram &) = delete;
   ShaderProgram &operator=(const ShaderProgram &) = delete;
-  ShaderProgram(ShaderProgram &&other) noexcept;
-  ShaderProgram &operator=(ShaderProgram &&other) noexcept;
+  ShaderProgram(ShaderProgram &&other) noexcept = default;
+  ShaderProgram &operator=(ShaderProgram &&other) noexcept = default;
 
   /**
    * @brief Get the ID of the shader program.
@@ -113,7 +111,7 @@ private:
    */
   void check_uniform_location(const std::string &name);
 
-  GLuint id_{};
+  Handle<deleters::Program> id_{};
   std::unordered_map<std::string, GLint> uniform_locations_{};
 };
 } // namespace gp::gl

@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gp/gl/gl.hpp>
+#include <gp/gl/handle.hpp>
 
 #include <string>
 
@@ -24,15 +25,12 @@ public:
    */
   Shader(const GLenum type, const std::string &code, const bool do_not_compile = false);
 
-  /**
-   * @brief Destructor for the Shader object.
-   */
-  ~Shader();
+  ~Shader() = default;
 
   Shader(const Shader &) = delete;
   Shader &operator=(const Shader &) = delete;
-  Shader(Shader &&other) noexcept;
-  Shader &operator=(Shader &&other) noexcept;
+  Shader(Shader &&other) noexcept = default;
+  Shader &operator=(Shader &&other) noexcept = default;
 
   /**
    * @brief Returns the ID of the shader object.
@@ -58,6 +56,6 @@ private:
    */
   void check_compile_status() const;
 
-  GLuint id_{};
+  Handle<deleters::Shader> id_{};
 };
 } // namespace gp::gl

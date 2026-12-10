@@ -14,3 +14,6 @@ add_test_target(sdl_tests FILES ${SDL_TESTS_FILES} DEPS utils gp)
 
 file(GLOB_RECURSE EVENT_TESTS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/event_tests/*")
 add_test_target(event_tests FILES ${EVENT_TESTS_FILES} DEPS gp)
+
+file(GLOB_RECURSE GL_TESTS_FILES "${CMAKE_CURRENT_SOURCE_DIR}/gl_tests/*")
+add_test_target(gl_tests FILES ${GL_TESTS_FILES} DEPS gp)

@@ -6,32 +6,9 @@
 #include <utility>
 
 namespace gp::gl {
-ShaderProgram::ShaderProgram() {
-  id_ = glCreateProgram();
-  if (id() == 0) {
-    throw std::runtime_error("Failed to create shader program");
-  }
-}
+ShaderProgram::ShaderProgram() { id_.reset(check_created(glCreateProgram(), "shader program")); }
 
-ShaderProgram::~ShaderProgram() { glDeleteProgram(id()); }
-
-ShaderProgram::ShaderProgram(ShaderProgram &&other) noexcept
-    : id_{other.id_}
-    , uniform_locations_{std::move(other.uniform_locations_)} {
-  other.id_ = 0;
-}
-
-ShaderProgram &ShaderProgram::operator=(ShaderProgram &&other) noexcept {
-  if (this != &other) {
-    glDeleteProgram(id());
-    id_ = other.id_;
-    uniform_locations_ = std::move(other.uniform_locations_);
-    other.id_ = 0;
-  }
-  return *this;
-}
-
-GLuint ShaderProgram::id() const { return id_; }
+GLuint ShaderProgram::id() const { return id_.get(); }
 
 void ShaderProgram::use() const { glUseProgram(id()); }
 
