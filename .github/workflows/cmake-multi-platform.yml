@@ -31,7 +31,8 @@ jobs:
             preset: xcode
           - os: macos-latest
             preset: ninja
-          - os: windows-latest
+          # windows-latest has Visual Studio 2026 now; the vs2022 preset needs Visual Studio 2022.
+          - os: windows-2022
             preset: vs2022
           - os: macos-latest
             preset: emscripten
