@@ -180,5 +180,6 @@ private:
   float flight_yaw_from_{};
   float flight_yaw_delta_{};
   float flight_pitch_{};
+  float flight_distance_{};
 };
 } // namespace real_chess

@@ -825,6 +825,11 @@ glm::vec2 RealChessScene::to_board(const glm::vec2 point) const {
 
 // The player who plays alone sits at their side of the board.
 void RealChessScene::face_player() {
+  if (flying_) {
+    // Back to the height and the distance the stopped flight started from.
+    camera_.rotation.x = flight_pitch_;
+    camera_.distance = flight_distance_;
+  }
   flying_ = false;
   flight_id_ = 0; // a flight still in the tweener ends without a word
   camera_.rotation.y = playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f;
@@ -855,6 +860,7 @@ void RealChessScene::fly_to_side_to_move() {
   flight_yaw_from_ = camera_.rotation.y;
   flight_yaw_delta_ = delta;
   flight_pitch_ = camera_.rotation.x;
+  flight_distance_ = camera_.distance;
   flight_ = 0.0f;
   flying_ = true;
   tweener::TWEEN flight(1400, tweener::INOUT_CUBIC, 0,
@@ -872,13 +878,16 @@ void RealChessScene::fly_to_side_to_move() {
   flight_id_ = tw.addTween(flight);
 }
 
-// The camera turns half round and rises over the middle of the board on the way.
+// The camera turns half round and rises over the middle of the board on the way, drawing back so that the whole
+// board and the captured pieces beside it stay in view.
 void RealChessScene::apply_flight() {
   if (!flying_) {
     return;
   }
+  const auto arc = flight_ >= 1.0f ? 0.0f : std::sin(pi * flight_);
   camera_.rotation.y = flight_yaw_from_ + flight_yaw_delta_ * flight_;
-  camera_.rotation.x = flight_pitch_ + (84.0f - flight_pitch_) * std::sin(pi * flight_);
+  camera_.rotation.x = flight_pitch_ + (84.0f - flight_pitch_) * arc;
+  camera_.distance = flight_distance_ * (1.0f + 0.35f * arc);
 }
 
 void RealChessScene::draw3D() {
