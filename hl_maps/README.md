@@ -1,6 +1,6 @@
 # Half-Life maps
 
-Levels I built for Half-Life in 2002 and 2003, when I was a teenager, in [QuArK](https://quark.sourceforge.io/) (the
+Levels I built for Half-Life in 2002 and 2003 in [QuArK](https://quark.sourceforge.io/) (the
 Quake Army Knife). They were small experiments with what the engine could do: doors on hinges opened by buttons, a
 rocket silo, soldiers and security guards set against each other, a scientist walking a scripted path, every weapon of
 the game in one room.
