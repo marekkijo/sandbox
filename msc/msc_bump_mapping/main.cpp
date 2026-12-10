@@ -6,12 +6,12 @@
 // that normal map. Here they are one demo: the normal map is generated from the grid at start, and G switches
 // between the two walls.
 
+#include <gp/gl/misc.hpp>
+#include <gp/sdl/image.hpp>
 #include <msc_common/demo_scene.hpp>
-#include <msc_common/image.hpp>
 #include <msc_common/mesh.hpp>
 #include <msc_common/movable_light.hpp>
 #include <msc_common/render_target.hpp>
-#include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/shader_program.hpp>
 #include <gp/gl/texture_object.hpp>
@@ -27,7 +27,7 @@ constexpr auto height_scale = 0.1f; // the height map moves vertices up to 0.1 a
 // The 512 x 512 grid of bumpMappingGeometry: x and y in -1..1, z from the height map, smooth normals averaged from
 // the neighboring triangles.
 msc::MeshData make_height_field(const std::string &path) {
-  const auto image = msc::load_image(path);
+  const auto image = gp::sdl::load_image(path);
   const auto width = image.width;
   const auto height = image.height;
 
@@ -104,15 +104,15 @@ private:
     wall_ = std::make_unique<msc::Mesh>(height_field);
     quad_ = std::make_unique<msc::Mesh>(make_quad());
     light_cube_ = std::make_unique<msc::Mesh>(msc::make_cube(0.025f));
-    color_texture_ = std::make_unique<gp::gl::TextureObject>(msc::load_texture("data/textures/color512.png"));
+    color_texture_ = std::make_unique<gp::gl::TextureObject>(gp::gl::load_texture("data/textures/color512.png"));
 
-    color_program_ = msc::create_program("shaders/common/color.vs", "shaders/common/color.fs");
-    geometry_program_ = msc::create_program("shaders/tex_mapping.vs", "shaders/tex_mapping.fs");
-    normal_program_ = msc::create_program("shaders/tex_mapping.vs", "shaders/normal_mapping.fs");
+    color_program_ = gp::gl::create_shader_program("shaders/common/color.vs", "shaders/common/color.fs");
+    geometry_program_ = gp::gl::create_shader_program("shaders/tex_mapping.vs", "shaders/tex_mapping.fs");
+    normal_program_ = gp::gl::create_shader_program("shaders/tex_mapping.vs", "shaders/normal_mapping.fs");
 
     // normalMapGenerator: the normals of the grid, rendered into a texture of the same size.
     normal_map_ = std::make_unique<msc::RenderTarget>(512, 512);
-    const auto generator = msc::create_program("shaders/normal_gen.vs", "shaders/normal_gen.fs");
+    const auto generator = gp::gl::create_shader_program("shaders/normal_gen.vs", "shaders/normal_gen.fs");
     normal_map_->bind();
     glClearColor(0.5f, 0.5f, 1.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);

@@ -5,11 +5,11 @@
 // (glass with reflection, refraction and chromatic dispersion inside a church). Both looks are here. The surface is
 // found by marching cubes every frame, as it was then.
 
+#include <gp/gl/misc.hpp>
 #include <metaballs_common/field.hpp>
 #include <metaballs_common/marching_cubes.hpp>
 #include <msc_common/demo_scene.hpp>
 #include <msc_common/environment_map.hpp>
-#include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
@@ -127,8 +127,8 @@ public:
 private:
   void setup() override {
     environment_map_ = std::make_unique<msc::EnvironmentMap>("data/cubemaps/church");
-    glass_program_ = msc::create_program("shaders/common/environment_object.vs", "shaders/glass.fs");
-    light_program_ = msc::create_program("shaders/light.vs", "shaders/light.fs");
+    glass_program_ = gp::gl::create_shader_program("shaders/common/environment_object.vs", "shaders/glass.fs");
+    light_program_ = gp::gl::create_shader_program("shaders/light.vs", "shaders/light.fs");
     mesh_ = std::make_unique<SurfaceMesh>();
   }
 

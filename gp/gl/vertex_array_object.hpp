@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gp/gl/gl.hpp>
+#include <gp/gl/handle.hpp>
 
 namespace gp::gl {
 /**
@@ -17,15 +18,12 @@ public:
    */
   VertexArrayObject();
 
-  /**
-   * @brief Destroys the VertexArrayObject and releases any associated resources.
-   */
-  ~VertexArrayObject();
+  ~VertexArrayObject() = default;
 
   VertexArrayObject(const VertexArrayObject &) = delete;
   VertexArrayObject &operator=(const VertexArrayObject &) = delete;
-  VertexArrayObject(VertexArrayObject &&other) noexcept;
-  VertexArrayObject &operator=(VertexArrayObject &&other) noexcept;
+  VertexArrayObject(VertexArrayObject &&other) noexcept = default;
+  VertexArrayObject &operator=(VertexArrayObject &&other) noexcept = default;
 
   /**
    * @brief Returns the ID of the VertexArrayObject.
@@ -51,6 +49,6 @@ public:
   static void unbind();
 
 private:
-  GLuint id_{};
+  Handle<deleters::VertexArray> id_{};
 };
 } // namespace gp::gl

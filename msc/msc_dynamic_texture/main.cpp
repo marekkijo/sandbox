@@ -3,10 +3,10 @@
 // The original copied the back buffer into the texture with glCopyTexImage2D; here the inner scene is rendered
 // straight into a framebuffer object.
 
+#include <gp/gl/misc.hpp>
 #include <msc_common/demo_scene.hpp>
 #include <msc_common/mesh.hpp>
 #include <msc_common/render_target.hpp>
-#include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
@@ -65,8 +65,8 @@ private:
 
     sharp_target_ = std::make_unique<msc::RenderTarget>(texture_size, texture_size, GL_NEAREST);
     smooth_target_ = std::make_unique<msc::RenderTarget>(texture_size, texture_size, GL_LINEAR);
-    color_program_ = msc::create_program("shaders/common/color.vs", "shaders/common/color.fs");
-    texture_program_ = msc::create_program("shaders/texture_mapping.vs", "shaders/texture_mapping.fs");
+    color_program_ = gp::gl::create_shader_program("shaders/common/color.vs", "shaders/common/color.fs");
+    texture_program_ = gp::gl::create_shader_program("shaders/texture_mapping.vs", "shaders/texture_mapping.fs");
   }
 
   void teardown() override {

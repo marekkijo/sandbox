@@ -4,66 +4,19 @@
 
 #include <gp/utils/utils.hpp>
 
-#include <boost/program_options.hpp>
-
-#include <iostream>
+#include <cstddef>
 #include <memory>
-#include <string>
+#include <vector>
 
-struct ProgramSetup {
-  bool exit{};
-
-  std::string maphead{};
-  std::string gamemaps{};
-  int width{};
-  int height{};
-};
-
-ProgramSetup process_args(const int argc, const char *const argv[]) {
-  boost::program_options::options_description desc("Wolf options");
-  desc.add_options()("help", "This help message");
-  desc.add_options()("maphead",
-                     boost::program_options::value<std::string>()->default_value("data/MAPHEAD.WL6"),
-                     "Wolf MAPHEAD filename");
-  desc.add_options()("gamemaps",
-                     boost::program_options::value<std::string>()->default_value("data/GAMEMAPS.WL6"),
-                     "Wolf GAMEMAPS filename");
-  desc.add_options()("width", boost::program_options::value<int>()->default_value(1520), "Width of the window");
-  desc.add_options()("height", boost::program_options::value<int>()->default_value(760), "Height of the window");
-
-  boost::program_options::variables_map vm;
-  boost::program_options::store(boost::program_options::parse_command_line(argc, argv, desc), vm);
-  boost::program_options::notify(vm);
-
-  if (vm.count("help")) {
-    desc.print(std::cout);
-    return {true};
-  }
-
-  return {false,
-          vm["maphead"].as<std::string>(),
-          vm["gamemaps"].as<std::string>(),
-          vm["width"].as<int>(),
-          vm["height"].as<int>()};
-}
-
-std::unique_ptr<gp::sdl::Scene2D> create_scene(const ProgramSetup &program_setup) {
-  auto raw_map_from_wolf = wolf::RawMapFromWolf{program_setup.maphead, program_setup.gamemaps};
-  auto raw_map = raw_map_from_wolf.create_map(0u);
-
-  auto scene = std::make_unique<wolf::GeometryTestScene>(std::move(raw_map));
-  scene->init(program_setup.width, program_setup.height, "Wolf: Geometry Test");
-  return scene;
-}
-
-int main(int argc, char *argv[]) {
+int main(int, char *[]) {
   gp::utils::set_working_directory();
 
-  const auto program_setup = process_args(argc, argv);
-  if (program_setup.exit) {
-    return 1;
+  auto raw_map_from_wolf = wolf::RawMapFromWolf{"data/MAPHEAD.WL6", "data/GAMEMAPS.WL6"};
+  auto maps = std::vector<std::unique_ptr<const wolf::RawMap>>{};
+  for (auto index = std::size_t{0}; index < raw_map_from_wolf.number_of_maps(); ++index) {
+    maps.push_back(raw_map_from_wolf.create_map(index));
   }
 
-  const auto scene = create_scene(program_setup);
-  return scene->exec();
+  auto scene = wolf::GeometryTestScene{std::move(maps)};
+  return scene.run(1520, 760);
 }

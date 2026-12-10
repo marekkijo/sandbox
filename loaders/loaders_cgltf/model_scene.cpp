@@ -76,12 +76,7 @@ void ModelScene::initialize(const int width, const int height) {
 
 void ModelScene::finalize() {
   shader_program_.reset();
-  sizes_.clear();
-  colors_.clear();
-  indices_buffers_.reset();
-  normals_buffers_.reset();
-  vertices_buffers_.reset();
-  vaos_.reset();
+  meshes_.clear();
 }
 
 void ModelScene::resize(const int width, const int height) {
@@ -115,46 +110,41 @@ void ModelScene::redraw() {
   const auto viewport_mat = projection_ * view;
   shader_program_->set_uniform("viewport", viewport_mat);
 
-  for (std::size_t i = 0; i < number_of_meshes_; i++) {
-    vaos_->bind(i);
-    shader_program_->set_uniform("color", colors_[i]);
+  for (const auto &mesh : meshes_) {
+    mesh.vao.bind();
+    shader_program_->set_uniform("color", mesh.color);
 
-    glDrawElements(GL_TRIANGLES, sizes_[i], GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, mesh.size, GL_UNSIGNED_INT, 0);
   }
 }
 
 void ModelScene::upload_data() {
-  number_of_meshes_ = model_->size();
+  const auto number_of_meshes = model_->size();
+  meshes_.clear();
+  meshes_.reserve(number_of_meshes);
 
-  vaos_ = std::make_unique<gp::gl::VertexArrayObjects>(number_of_meshes_);
-
-  vertices_buffers_ = std::make_unique<gp::gl::BufferObjects>(number_of_meshes_, GL_ARRAY_BUFFER);
-  normals_buffers_ = std::make_unique<gp::gl::BufferObjects>(number_of_meshes_, GL_ARRAY_BUFFER);
-  indices_buffers_ = std::make_unique<gp::gl::BufferObjects>(number_of_meshes_, GL_ELEMENT_ARRAY_BUFFER);
-
-  colors_.reserve(number_of_meshes_);
-  sizes_.reserve(number_of_meshes_);
-
-  for (std::size_t i = 0; i < number_of_meshes_; i++) {
+  for (std::size_t i = 0; i < number_of_meshes; i++) {
     const auto [vertices, normals, indices, color] = model_->get(i);
 
-    vaos_->bind(i);
+    auto &mesh = meshes_.emplace_back();
+    mesh.vao.bind();
 
-    vertices_buffers_->bind(i);
-    vertices_buffers_->set_data(vertices.size() * sizeof(vertices[0]), glm::value_ptr(vertices[0]), GL_STATIC_DRAW);
+    mesh.vertices.bind();
+    mesh.vertices.set_data(vertices.size() * sizeof(vertices[0]), glm::value_ptr(vertices[0]), GL_STATIC_DRAW);
     glVertexAttribPointer(0, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(0);
 
-    normals_buffers_->bind(i);
-    normals_buffers_->set_data(normals.size() * sizeof(normals[0]), glm::value_ptr(normals[0]), GL_STATIC_DRAW);
+    mesh.normals.bind();
+    mesh.normals.set_data(normals.size() * sizeof(normals[0]), glm::value_ptr(normals[0]), GL_STATIC_DRAW);
     glVertexAttribPointer(1, 3, GL_FLOAT, GL_FALSE, 0, nullptr);
     glEnableVertexAttribArray(1);
 
-    indices_buffers_->bind(i);
-    indices_buffers_->set_data(indices.size() * sizeof(indices[0]), indices.data(), GL_STATIC_DRAW);
+    mesh.indices.bind();
+    mesh.indices.set_data(indices.size() * sizeof(indices[0]), indices.data(), GL_STATIC_DRAW);
 
-    colors_.emplace_back(color);
-    sizes_.emplace_back(static_cast<GLsizei>(indices.size()));
+    mesh.color = color;
+    mesh.size = static_cast<GLsizei>(indices.size());
   }
+  gp::gl::VertexArrayObject::unbind();
 }
 } // namespace loaders

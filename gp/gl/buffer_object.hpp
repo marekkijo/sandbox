@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gp/gl/gl.hpp>
+#include <gp/gl/handle.hpp>
 
 namespace gp::gl {
 /**
@@ -14,15 +15,12 @@ public:
    */
   explicit BufferObject(const GLenum target);
 
-  /**
-   * @brief Destructor for BufferObject.
-   */
-  ~BufferObject();
+  ~BufferObject() = default;
 
   BufferObject(const BufferObject &) = delete;
   BufferObject &operator=(const BufferObject &) = delete;
-  BufferObject(BufferObject &&other) noexcept;
-  BufferObject &operator=(BufferObject &&other) noexcept;
+  BufferObject(BufferObject &&other) noexcept = default;
+  BufferObject &operator=(BufferObject &&other) noexcept = default;
 
   /**
    * @brief Returns the ID of the buffer object.
@@ -113,7 +111,7 @@ public:
   void get_parameter(const GLenum value, GLint64 *data) const;
 
 private:
-  GLuint id_{};
+  Handle<deleters::Buffer> id_{};
   GLenum target_{};
 };
 } // namespace gp::gl

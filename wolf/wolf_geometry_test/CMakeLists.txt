@@ -2,8 +2,7 @@ file(GLOB SRC_FILES CONFIGURE_DEPENDS *.cpp *.hpp)
 
 add_executable(wolf_geometry_test ${SRC_FILES})
 
-target_link_libraries(wolf_geometry_test wolf_common)
-target_link_libraries(wolf_geometry_test Boost::program_options)
+target_link_libraries(wolf_geometry_test wolf_common demo_kit)
 
 add_target_resources(wolf_geometry_test RESOURCES ${DATA_DIR} DESTINATIONS data)
 

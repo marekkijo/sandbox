@@ -12,38 +12,26 @@ bool inside_target{};
 
 RenderTarget::RenderTarget(const int width, const int height, const GLint filter)
     : width_{width}
-    , height_{height} {
-  glGenTextures(1, &texture_);
-  glBindTexture(GL_TEXTURE_2D, texture_);
-  glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, filter);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, filter);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-  glBindTexture(GL_TEXTURE_2D, 0);
-
-  glGenRenderbuffers(1, &depth_buffer_);
-  glBindRenderbuffer(GL_RENDERBUFFER, depth_buffer_);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
+    , height_{height}
+    , depth_buffer_{GL_DEPTH_COMPONENT24, width, height} {
+  texture_.bind();
+  texture_.set_image(0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, nullptr);
+  texture_.set_parameter(GL_TEXTURE_MIN_FILTER, filter);
+  texture_.set_parameter(GL_TEXTURE_MAG_FILTER, filter);
+  texture_.set_parameter(GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  texture_.set_parameter(GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+  texture_.unbind();
 
   GLint previous{};
   glGetIntegerv(GL_FRAMEBUFFER_BINDING, &previous);
-  glGenFramebuffers(1, &framebuffer_);
-  glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture_, 0);
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, depth_buffer_);
-  const auto status = glCheckFramebufferStatus(GL_FRAMEBUFFER);
+  framebuffer_.bind();
+  framebuffer_.attach(GL_COLOR_ATTACHMENT0, texture_);
+  framebuffer_.attach(GL_DEPTH_ATTACHMENT, depth_buffer_);
+  const auto complete = framebuffer_.is_complete();
   glBindFramebuffer(GL_FRAMEBUFFER, static_cast<GLuint>(previous));
-  if (status != GL_FRAMEBUFFER_COMPLETE) {
+  if (!complete) {
     throw std::runtime_error("Incomplete framebuffer");
   }
-}
-
-RenderTarget::~RenderTarget() {
-  glDeleteFramebuffers(1, &framebuffer_);
-  glDeleteRenderbuffers(1, &depth_buffer_);
-  glDeleteTextures(1, &texture_);
 }
 
 void RenderTarget::bind() const {
@@ -53,13 +41,13 @@ void RenderTarget::bind() const {
     glGetIntegerv(GL_VIEWPORT, saved_viewport.data());
     inside_target = true;
   }
-  glBindFramebuffer(GL_FRAMEBUFFER, framebuffer_);
+  framebuffer_.bind();
   glViewport(0, 0, width_, height_);
 }
 
 void RenderTarget::bind_texture(const GLuint unit) const {
   glActiveTexture(GL_TEXTURE0 + unit);
-  glBindTexture(GL_TEXTURE_2D, texture_);
+  texture_.bind();
 }
 
 int RenderTarget::width() const { return width_; }
