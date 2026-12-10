@@ -69,7 +69,7 @@ glm::vec3 pastel(const float hue) {
 class DepthOfFieldDemo : public msc::DemoScene {
 public:
   DepthOfFieldDemo()
-      : DemoScene{"Depth of field"} {
+      : DemoScene{"Depth of field", false} {
     using demo::Key;
     controls().range("Focal distance", dist_, 0.0f, 5.0f).keys(Key::L, Key::P).rate(0.4);
     controls().range("Focal range", dist_out_, 0.01f, 5.0f).keys(Key::K, Key::O).rate(0.4);

@@ -26,7 +26,8 @@ sunset, a studio lit by soft boxes, a checkerboard room).
 
 The demos are built on [`demo_kit`](../demo_kit): each lists its controls in a panel (`Tab` hides it), with the keys
 above, and on its page of the web gallery. Dragging rotates the scene, and the wheel or a pinch zooms. The scene turns
-slowly by itself until it is touched.
+slowly by itself until it is dragged; the "Auto-rotate" switch (`R`) turns that on again. In `msc_dynamic_texture` the
+cube inside the texture has its own switch (`T`), turned off by dragging that cube.
 
 A few demos have a second thing to drag, with the right mouse button or with two fingers:
 

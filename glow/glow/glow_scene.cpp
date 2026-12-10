@@ -385,11 +385,11 @@ void GlowScene::pointer_dragged(const glm::vec2 &delta) {
     set_pointer(pointer_position_);
     return;
   }
-  rotation_.y += delta.x * degrees_per_unit;
-  rotation_.x += delta.y * degrees_per_unit;
+  pointer_dragged_secondary(delta);
 }
 
 void GlowScene::pointer_dragged_secondary(const glm::vec2 &delta) {
+  turning_ = glm::bvec3{false}; // turned by hand: it stays where it was put until a "Rotate" switch is turned on again
   rotation_.y += delta.x * degrees_per_unit;
   rotation_.x += delta.y * degrees_per_unit;
 }

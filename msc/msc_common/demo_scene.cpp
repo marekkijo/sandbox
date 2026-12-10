@@ -3,6 +3,7 @@
 #include <gp/gl/gl.hpp>
 
 #include <algorithm>
+#include <cmath>
 #include <utility>
 
 namespace msc {
@@ -10,19 +11,26 @@ namespace {
 constexpr auto auto_rotation_speed = 6.0f; // degrees per second
 } // namespace
 
-DemoScene::DemoScene(std::string title)
-    : Scene{std::move(title)} {
+DemoScene::DemoScene(std::string title, const bool auto_rotate)
+    : Scene{std::move(title)}
+    , auto_rotate_{auto_rotate} {
+  if (auto_rotate) {
+    controls().toggle("Auto-rotate", auto_rotate_).keys(demo::Key::R);
+  }
   controls().pointer(demo::PointerInput::Drag, "Rotate");
   controls().pointer(demo::PointerInput::Zoom, "Zoom");
 }
 
-void DemoScene::pointer_dragged(const glm::vec2 &delta) { camera_.rotate(delta); }
+void DemoScene::pointer_dragged(const glm::vec2 &delta) {
+  auto_rotate_ = false;
+  camera_.rotate(delta);
+}
 
 void DemoScene::pointer_zoomed(const float factor) { camera_.zoom(factor); }
 
 void DemoScene::update(const float seconds) {
-  if (!pointer_used()) {
-    camera_.rotation.y += auto_rotation_speed * seconds;
+  if (auto_rotate_) {
+    camera_.rotation.y = std::fmod(camera_.rotation.y + auto_rotation_speed * seconds, 360.0f);
   }
   animate(seconds);
 }

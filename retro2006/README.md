@@ -23,7 +23,7 @@ The same ones in all programs:
 
 | | Mouse | Touch | Keys |
 | --- | --- | --- | --- |
-| Rotate | drag | one finger | `X`, `Y`, `Z` make the scene turn by itself |
+| Rotate | drag | one finger | `X`, `Y`, `Z` make the scene turn by itself; a drag stops it |
 | Move | drag with the right button | two fingers | |
 | Zoom | wheel | pinch | |
 | Motion blur | | | `B`, and `[` `]` for its length |

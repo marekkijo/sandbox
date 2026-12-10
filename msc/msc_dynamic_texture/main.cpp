@@ -28,6 +28,7 @@ public:
   DynamicTextureDemo()
       : DemoScene{"Dynamic texture"} {
     controls().toggle("Smooth texture filtering", smooth_).keys(demo::Key::F);
+    controls().toggle("Auto-rotate the cube in the texture", inner_auto_rotate_).keys(demo::Key::T);
     controls().pointer(demo::PointerInput::DragSecondary, "Turn the cube in the texture");
     camera_.rotation = {20.0f, 30.0f};
     camera_.distance = 4.0f;

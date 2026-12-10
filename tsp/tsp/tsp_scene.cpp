@@ -380,6 +380,7 @@ void TspScene::pointer_dragged(const glm::vec2 &delta) {
     return;
   }
   if (sphere()) {
+    turning_ = false;
     camera_.rotate(delta);
   }
 }
