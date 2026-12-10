@@ -87,21 +87,18 @@ msc::MeshData make_quad() {
 
 class BumpMappingDemo : public msc::DemoScene {
 public:
-  BumpMappingDemo() {
-    using gp::misc::Event;
-    add_toggle({"normal mapping (off: geometry)", &normal_mapping_, Event::ScanCode::G});
-    add_toggle({"wireframe", &wireframe_, Event::ScanCode::W});
-    add_parameter({"shininess", &shininess_, 1.0f, 200.0f, 20.0f, Event::ScanCode::N, Event::ScanCode::M});
-    set_rotation({-30.0f, 10.0f});
-    set_distance(1.5f);
+  BumpMappingDemo()
+      : DemoScene{"Bump mapping"} {
+    controls().choice("Bumps made by", technique_, {"Geometry", "Normal map"}).keys(demo::Key::G);
+    controls().toggle("Wireframe", wireframe_).keys(demo::Key::W);
+    controls().range("Shininess", shininess_, 1.0f, 200.0f).keys(demo::Key::N, demo::Key::M).rate(20.0);
+    controls().range("Light distance", light_.distance(), 0.2f, 3.0f).keys(demo::Key::K, demo::Key::L).rate(1.0);
+    controls().pointer(demo::PointerInput::DragSecondary, "Move the light");
+    camera_.rotation = {-30.0f, 10.0f};
+    camera_.distance = 1.5f;
   }
 
 private:
-  std::string mouse_help() const override {
-    return "left mouse button: rotate, right mouse button: move the light, middle mouse button: light distance (x) "
-           "and zoom (y), wheel: zoom";
-  }
-
   void setup() override {
     const auto height_field = make_height_field("data/textures/bump512.png");
     wall_ = std::make_unique<msc::Mesh>(height_field);
@@ -135,25 +132,21 @@ private:
     wall_.reset();
   }
 
-  bool on_mouse_drag(const gp::misc::Event::MouseButton button, const float dx, const float dy) override {
-    if (button == gp::misc::Event::MouseButton::Middle) {
-      zoom(dy * 0.005f);
-    }
-    return light_.drag(button, dx, dy);
-  }
+  void pointer_dragged_secondary(const glm::vec2 &delta) override { light_.drag(delta); }
 
   void draw(const glm::mat4 &projection, const glm::mat4 &view) override {
     color_program_->use();
-    color_program_->set_uniform("model_view_proj", projection * light_.model_view(distance()));
+    color_program_->set_uniform("model_view_proj", projection * light_.model_view(camera_.distance));
     color_program_->set_uniform("color", glm::vec4{1.0f});
     light_cube_->draw();
 
-    auto &program = normal_mapping_ ? *normal_program_ : *geometry_program_;
+    const auto normal_mapping = technique_ == 1;
+    auto &program = normal_mapping ? *normal_program_ : *geometry_program_;
     program.use();
     program.set_uniform("model_view_proj", projection * view);
     program.set_uniform("model_view", view);
     program.set_uniform("model_view_it", glm::inverseTranspose(view));
-    program.set_uniform("light_position", light_.eye_position(distance()));
+    program.set_uniform("light_position", light_.eye_position(camera_.distance));
     program.set_uniform("global_ambient", glm::vec3{0.1f});
     program.set_uniform("light_color", glm::vec3{1.0f});
     program.set_uniform("ke", glm::vec3{0.01f});
@@ -164,13 +157,13 @@ private:
     program.set_uniform("color_decal", 0);
     glActiveTexture(GL_TEXTURE0);
     color_texture_->bind();
-    if (normal_mapping_) {
+    if (normal_mapping) {
       program.set_uniform("normal_decal", 1);
       normal_map_->bind_texture(1);
       glActiveTexture(GL_TEXTURE0);
     }
 
-    const auto &mesh = normal_mapping_ ? *quad_ : *wall_;
+    const auto &mesh = normal_mapping ? *quad_ : *wall_;
     if (wireframe_) {
       mesh.draw_wireframe();
     } else {
@@ -178,7 +171,7 @@ private:
     }
   }
 
-  bool normal_mapping_{false};
+  int technique_{0};
   bool wireframe_{false};
   float shininess_{10.0f};
   msc::MovableLight light_{
@@ -199,5 +192,5 @@ private:
 
 int main(int, char *[]) {
   BumpMappingDemo demo;
-  return demo.run("Bump Mapping: geometry / normal map");
+  return demo.run();
 }

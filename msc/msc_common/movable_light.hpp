@@ -1,7 +1,5 @@
 #pragma once
 
-#include <gp/misc/event.hpp>
-
 #include <glm/glm.hpp>
 
 namespace msc {
@@ -14,10 +12,14 @@ public:
   MovableLight(const glm::vec2 &rotation, const float distance);
 
   /**
-   * @brief Right mouse button turns the light, middle mouse button (horizontal drag) changes its distance. Returns
-   * true when the drag was used.
+   * @brief Turns the light around the object by a drag.
    */
-  bool drag(const gp::misc::Event::MouseButton button, const float dx, const float dy);
+  void drag(const glm::vec2 &delta);
+
+  /**
+   * @brief The distance from the center, for a control of the demo.
+   */
+  float &distance();
 
   /**
    * @brief Model view matrix of the light marker, for a camera at the given distance from the center.

@@ -27,11 +27,10 @@ constexpr auto balls = std::array<Ball, 4>{
 class FresnelDemo : public msc::EnvironmentDemo {
 public:
   FresnelDemo()
-      : EnvironmentDemo{"fresnel.fs"} {
-    using gp::misc::Event;
-    add_parameter({"eta", &eta_, 0.0f, 2.0f, 0.2f, Event::ScanCode::L, Event::ScanCode::P});
-    add_parameter({"fresnel", &fresnel_, 0.0f, 5.0f, 0.2f, Event::ScanCode::N, Event::ScanCode::M});
-    set_distance(4.5f);
+      : EnvironmentDemo{"Fresnel effect", "fresnel.fs"} {
+    controls().range("Index of refraction ratio", eta_, 0.0f, 2.0f).keys(demo::Key::L, demo::Key::P).rate(0.2);
+    controls().range("Fresnel factor", fresnel_, 0.0f, 5.0f).keys(demo::Key::N, demo::Key::M).rate(0.5);
+    camera_.distance = 4.5f;
   }
 
 private:
@@ -62,5 +61,5 @@ private:
 
 int main(int, char *[]) {
   FresnelDemo demo;
-  return demo.run("Fresnel Effect");
+  return demo.run();
 }

@@ -19,21 +19,18 @@
 namespace {
 class LightingDemo : public msc::DemoScene {
 public:
-  LightingDemo() {
-    using gp::misc::Event;
-    add_toggle({"per-fragment lighting", &per_fragment_, Event::ScanCode::V});
-    add_toggle({"wireframe", &wireframe_, Event::ScanCode::W});
-    add_parameter({"shininess", &shininess_, 1.0f, 200.0f, 40.0f, Event::ScanCode::N, Event::ScanCode::M});
-    set_rotation({-45.0f, 10.0f});
-    set_distance(4.0f);
+  LightingDemo()
+      : DemoScene{"Blinn-Phong lighting"} {
+    controls().toggle("Per fragment lighting", per_fragment_).keys(demo::Key::V);
+    controls().toggle("Wireframe", wireframe_).keys(demo::Key::W);
+    controls().range("Shininess", shininess_, 1.0f, 200.0f).keys(demo::Key::N, demo::Key::M).rate(40.0);
+    controls().range("Light distance", light_.distance(), 1.1f, 4.0f).keys(demo::Key::K, demo::Key::L).rate(1.0);
+    controls().pointer(demo::PointerInput::DragSecondary, "Move the light");
+    camera_.rotation = {-45.0f, 10.0f};
+    camera_.distance = 4.0f;
   }
 
 private:
-  std::string mouse_help() const override {
-    return "left mouse button: rotate, right mouse button: move the light, middle mouse button: light distance (x) "
-           "and zoom (y), wheel: zoom";
-  }
-
   void setup() override {
     sphere_ = std::make_unique<msc::Mesh>(msc::make_sphere(1.0f, 10, 10));
     light_cube_ = std::make_unique<msc::Mesh>(msc::make_cube(0.025f));
@@ -50,16 +47,11 @@ private:
     sphere_.reset();
   }
 
-  bool on_mouse_drag(const gp::misc::Event::MouseButton button, const float dx, const float dy) override {
-    if (button == gp::misc::Event::MouseButton::Middle) {
-      zoom(dy * 0.005f);
-    }
-    return light_.drag(button, dx, dy);
-  }
+  void pointer_dragged_secondary(const glm::vec2 &delta) override { light_.drag(delta); }
 
   void draw(const glm::mat4 &projection, const glm::mat4 &view) override {
-    const auto light_model_view = light_.model_view(distance());
-    const auto light_eye_position = light_.eye_position(distance());
+    const auto light_model_view = light_.model_view(camera_.distance);
+    const auto light_eye_position = light_.eye_position(camera_.distance);
 
     color_program_->use();
     color_program_->set_uniform("model_view_proj", projection * light_model_view);
@@ -104,5 +96,5 @@ private:
 
 int main(int, char *[]) {
   LightingDemo demo;
-  return demo.run("Lighting: per vertex / per fragment");
+  return demo.run();
 }
