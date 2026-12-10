@@ -10,6 +10,7 @@ file(
 
 add_executable(real_chess ${SRC_FILES} ${ORIGINAL_FILES})
 target_link_libraries(real_chess gp demo_kit tweener)
+target_include_directories(real_chess PRIVATE ${CGLTF_INCLUDE_DIRS})
 if(EMSCRIPTEN)
   target_link_options(real_chess PRIVATE "-sALLOW_MEMORY_GROWTH=1")
 endif()
@@ -24,6 +25,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "Clang")
 elseif(NOT MSVC)
   set_source_files_properties(
     ${ORIGINAL_FILES} PROPERTIES COMPILE_OPTIONS "-w;-Wno-narrowing;-O2")
+endif()
+
+# cgltf, compiled here: not our code either.
+if(NOT MSVC)
+  set_source_files_properties(cgltf_impl.cpp PROPERTIES COMPILE_OPTIONS "-w")
 endif()
 
 add_target_resources(real_chess RESOURCES data DESTINATIONS data)
