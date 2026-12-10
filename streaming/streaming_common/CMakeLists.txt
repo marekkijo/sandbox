@@ -9,7 +9,7 @@ find_package(libyuv CONFIG REQUIRED)
 
 target_link_libraries(
   streaming_common
-  PUBLIC gp
+  PUBLIC gp gp_ffmpeg gp_json
   PRIVATE yuv)
 
 target_compile_definitions(

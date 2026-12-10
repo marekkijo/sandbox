@@ -33,7 +33,7 @@ The repo is a **C++23 sandbox** of independent graphical/multimedia demo applica
 
 | Directory | Purpose |
 |-----------|---------|
-| `gp/` | **General Purpose library** — static lib linked by all modules. Contains SDL scene base classes, OpenGL helpers, FFmpeg RAII wrappers, GLM math utilities, JSON helpers, and `gp::utils`. |
+| `gp/` | **General Purpose library** — static lib linked by all modules. Contains SDL scene base classes, OpenGL RAII wrappers, input events, GLM math utilities and `gp::utils`. `gp_json` (events to and from JSON) and `gp_ffmpeg` (FFmpeg RAII wrappers, desktop only) are separate libraries in the same directory, linked only by `streaming`. |
 | `ai/` | Neural-network demos (`ai_common` lib + `ai_pong` executable). |
 | `loaders/` | Asset loaders: `loaders_assimp` (Assimp) and `loaders_cgltf` (cgltf), both expose a `Model`/`ModelScene` API under `namespace loaders`. |
 | `streaming/` | WebRTC video streaming pipeline — signaling server, streamer (encoder side), receiver (decoder side), and an encode/decode test binary. **Excluded from Emscripten builds.** |
@@ -43,7 +43,8 @@ The repo is a **C++23 sandbox** of independent graphical/multimedia demo applica
 ### `gp` library internals
 
 - **Scene base classes** (`gp/sdl/`): `gp::sdl::Scene2D` and `gp::sdl::Scene3D`. Subclass one, override `loop(const misc::Event &event)`, call `init(width, height, title)` then `exec()`.
-- **FFmpeg RAII** (`gp/ffmpeg/ffmpeg.hpp`): `UniqueAVCodecContext`, `UniqueAVPacket`, `UniqueAVFrame`, `UniqueSwsContext`, `UniqueAVCodecParserContext` — all in `namespace gp::ffmpeg`.
+- **FFmpeg RAII** (`gp/ffmpeg/ffmpeg.hpp`, library `gp_ffmpeg`): `UniqueAVCodecContext`, `UniqueAVPacket`, `UniqueAVFrame`, `UniqueSwsContext`, `UniqueAVCodecParserContext` — all in `namespace gp::ffmpeg`.
+- **OpenGL RAII** (`gp/gl/`): `TextureObject`, `BufferObject`, `VertexArrayObject`, `Shader`, `ShaderProgram`, `Framebuffer`, `Renderbuffer` and `Sampler` own their object through `gp::gl::Handle`: move-only, deleted once. `gp/gl/misc.hpp` builds shader programs from files or source and loads textures.
 - **Working directory** (`gp/utils/utils.hpp`): Every executable calls `gp::utils::set_working_directory()` at the top of `main()` so that relative paths like `data/` and `shaders/` resolve from the binary's directory.
 
 ### CMake conventions
