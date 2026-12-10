@@ -8,19 +8,23 @@
 
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
+#include <gp/gl/texture_object.hpp>
 #include <gp/gl/vertex_array_object.hpp>
+
+#include <SDL3_ttf/SDL_ttf.h>
 
 #include <glm/glm.hpp>
 
+#include <map>
 #include <memory>
-#include <optional>
+#include <string>
 #include <vector>
 
 namespace tictactoe3d {
 /**
- * @brief TicTacToe 3D: noughts and crosses in a cube. The cube is only looked at, turned with the mouse; a move is
- * chosen in the helper view beside it, where every slice of the cube lies flat. The slice and the cell under the
- * pointer light up in the cube.
+ * @brief TicTacToe 3D: noughts and crosses in a cube, rebuilt from a video of the original. On the left the boards:
+ * every plane of the cube that holds a line, laid out flat; a click on one opens it large, and a click on a cell
+ * there places the mark. On the right, the cube in 3D (turned with the mouse) and the author.
  */
 class TicTacToeScene : public demo::Scene {
 public:
@@ -43,13 +47,28 @@ private:
   };
 
   /**
-   * @brief One quad of the helper view: a filled cell, a cross or a ring.
+   * @brief One quad of the 2D view, a shape drawn by the fragment shader (see the kinds there).
    */
   struct Quad {
     glm::vec4 rect;
     glm::vec4 color;
     float kind;
+    float width;
   };
+
+  /**
+   * @brief A plane of the cube: its cells, row by row, as indices of the game.
+   */
+  struct Plane {
+    std::vector<int> cells;
+  };
+
+  struct Label {
+    std::unique_ptr<gp::gl::TextureObject> texture;
+    glm::vec2 size{};
+  };
+
+  using FontPtr = std::unique_ptr<TTF_Font, decltype(&TTF_CloseFont)>;
 
   void setup() override;
   void teardown() override;
@@ -67,22 +86,26 @@ private:
   void undo();
   bool computer_to_move() const;
   void place(const int cell);
+  void make_planes();
 
   void layout();
+  void open_fonts();
+  Rect board_rect(const int plane) const;
   /**
-   * @brief The cell under a point of the helper view, as an index of the game, or -1.
+   * @brief The cell under a point of the large board, as an index of the game, or -1.
    */
   int cell_at(const glm::vec2 &point) const;
-  /**
-   * @brief The cell of the game at a row and column of a slice of the helper view.
-   */
-  int cell_of(const int slice, const int row, const int column) const;
-  int slice_of(const int cell) const;
+  int plane_at(const glm::vec2 &point) const;
   glm::vec3 cell_center(const int cell) const;
 
-  void draw_cube(const Rect &viewport);
-  void draw_helper();
-  void draw_mark(const Mark mark, const glm::mat4 &model, const glm::vec3 &color, const float glow);
+  void draw_cube();
+  void draw_star_or_ball(const Mark mark, const glm::mat4 &model, const float glow);
+  void draw_boards(std::vector<Quad> &quads);
+  void draw_board(std::vector<Quad> &quads, const int plane, const Rect &rect, const bool large);
+  void draw_author();
+  void draw_quads(const std::vector<Quad> &quads);
+  const Label &label(const std::string &text, const int font);
+  void draw_text(const std::string &text, const int font, const glm::vec2 &position, const glm::vec4 &color);
 
   Game game_{3};
   Computer computer_{};
@@ -92,22 +115,26 @@ private:
   int players_{};
   int level_{1};
   bool center_rule_{true};
-  int slice_axis_{};
-  bool show_lines_{true};
+  bool show_author_{true};
 
+  std::vector<Plane> planes_{};
+  int open_plane_{-1}; /**< The plane shown large, or -1 for all of them */
+
+  Rect boards_rect_{};
   Rect cube_rect_{};
-  Rect helper_rect_{};
-  Rect status_rect_{};
-  float cell_pixels_{};
-  int slice_columns_{1};
-  std::vector<Rect> slice_rects_{};
+  Rect author_rect_{};
+  std::vector<Rect> separators_{};
+  float board_pitch_{};
+  float board_size_{};
+  glm::vec2 boards_origin_{};
 
   int hovered_cell_{-1};
-  int hovered_slice_{-1};
+  int hovered_plane_{-1};
   glm::vec2 pointer_{};
   glm::vec2 press_position_{};
-  float press_travel_{};
   bool pressed_{};
+  bool cube_press_{};    /**< The press began on the cube */
+  bool dragging_cube_{}; /**< The cube is being turned: its trackball circle shows */
 
   float computer_delay_{};
   float time_{};
@@ -115,14 +142,19 @@ private:
 
   std::unique_ptr<gp::gl::ShaderProgram> lit_program_{};
   std::unique_ptr<gp::gl::ShaderProgram> flat_program_{};
-  std::unique_ptr<gp::gl::ShaderProgram> helper_program_{};
-  std::unique_ptr<Mesh> torus_{};
-  std::unique_ptr<Mesh> capsule_{};
+  std::unique_ptr<gp::gl::ShaderProgram> shape_program_{};
+  std::unique_ptr<gp::gl::ShaderProgram> text_program_{};
+  std::unique_ptr<Mesh> rod_{};
+  std::unique_ptr<Mesh> ball_{};
+  std::unique_ptr<Mesh> star_{};
   std::unique_ptr<Mesh> box_{};
-  std::unique_ptr<Lines> lattice_{};
-  std::unique_ptr<Lines> highlight_lines_{};
-  std::unique_ptr<gp::gl::VertexArrayObject> helper_vao_{};
-  std::unique_ptr<gp::gl::BufferObject> helper_corners_{};
-  std::unique_ptr<gp::gl::BufferObject> helper_quads_{};
+  std::unique_ptr<gp::gl::VertexArrayObject> shape_vao_{};
+  std::unique_ptr<gp::gl::BufferObject> shape_corners_{};
+  std::unique_ptr<gp::gl::BufferObject> shape_quads_{};
+  std::unique_ptr<gp::gl::VertexArrayObject> text_vao_{};
+
+  std::vector<FontPtr> fonts_{};
+  std::vector<float> font_sizes_{};
+  std::map<std::pair<int, std::string>, Label> labels_{};
 };
 } // namespace tictactoe3d
