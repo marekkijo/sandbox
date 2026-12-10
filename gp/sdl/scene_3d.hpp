@@ -19,11 +19,24 @@ public:
   void init(const int width, const int height, const std::string &title, const bool async = false);
   int exec(const bool async_init = false);
 
+  /**
+   * @brief Asks for a window with as many pixels as the display has (a Retina display, a phone). Call before init().
+   *
+   * The Init and Resize events and width() and height() are in pixels; the mouse and finger coordinates are in window
+   * coordinates, pixel_density() times smaller.
+   */
+  void set_high_pixel_density(const bool enabled);
+
 protected:
   virtual void loop(const misc::Event &event) = 0;
 
   int width() const;
   int height() const;
+  float pixel_density() const;
+  /**
+   * @brief Starts or stops the TextInput events.
+   */
+  void set_text_input(const bool enabled) const;
 
   std::uint64_t timestamp() const;
   void swap_buffers() const;
@@ -38,6 +51,7 @@ private:
   int width_{};
   int height_{};
   std::string title_{};
+  bool high_pixel_density_{};
 
   std::shared_ptr<internal::SDLContext> ctx_;
   std::shared_ptr<internal::SDLWindow> wnd_;

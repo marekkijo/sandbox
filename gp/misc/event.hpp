@@ -27,7 +27,9 @@ public:
     MouseMove,   /**< Mouse moved */
     MouseScroll, /**< Mouse scroll event */
     Key,         /**< Key press/release */
-    DragDrop     /**< File drag and drop */
+    DragDrop,    /**< File drag and drop */
+    Finger,      /**< Finger touched, moved on or left a touch screen */
+    TextInput    /**< Text typed by the user */
   };
 
   /**
@@ -356,6 +358,23 @@ public:
     std::string filepath; /**< Path of a dragged and dropped file */
   };
 
+  /**
+   * @brief One finger on a touch screen. Several fingers are told apart by their id.
+   */
+  struct FingerData {
+    Action action;           /**< Pressed when the finger touches, Released when it leaves, None while it moves */
+    std::uint64_t finger_id; /**< Stays the same from the press to the release of one finger */
+    float x;                 /**< X-coordinate (window-relative, in the units of the mouse coordinates). */
+    float y;                 /**< Y-coordinate (window-relative, in the units of the mouse coordinates). */
+    float x_rel;             /**< Relative X movement. */
+    float y_rel;             /**< Relative Y movement. */
+    float pressure;          /**< From 0 to 1 */
+  };
+
+  struct TextInputData {
+    std::string text; /**< The typed text, UTF-8 encoded */
+  };
+
   Event(const Type type, const std::uint64_t timestamp);
   Event(const Event &other);
   Event(Event &&other) noexcept;
@@ -378,6 +397,10 @@ public:
   const KeyData &key() const;
   DragDropData &drag_drop();
   const DragDropData &drag_drop() const;
+  FingerData &finger();
+  const FingerData &finger() const;
+  TextInputData &text_input();
+  const TextInputData &text_input() const;
 
 private:
   void copy(const Event &other);
@@ -407,6 +430,8 @@ private:
     MouseScrollData mouse_scroll_; /**< Mouse scroll event */
     KeyData key_;                  /**< Key event */
     DragDropData drag_drop_;       /**< Drag and drop event */
+    FingerData finger_;            /**< Finger event */
+    TextInputData text_input_;     /**< Text input event */
   };
 };
 } // namespace gp::misc

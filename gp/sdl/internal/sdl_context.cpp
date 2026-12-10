@@ -38,7 +38,7 @@ int SDLContext::exec() const {
     misc::Event event(misc::Event::Type::Init, timestamp());
     for (const auto &[wnd_id, callback] : window_event_callbacks_) {
       const auto wnd = SDL_GetWindowFromID(wnd_id);
-      SDL_GetWindowSize(wnd, &event.init().width, &event.init().height);
+      SDL_GetWindowSizeInPixels(wnd, &event.init().width, &event.init().height);
       callback(event);
     }
   }
@@ -162,6 +162,42 @@ int SDLContext::exec_loop(bool &quit_flag) const {
         break;
       }
       event.key().scan_code = to_scan_code(sdl_event.key.scancode);
+      forward_event_to_window(wnd_id, event);
+    } break;
+    case SDL_EVENT_FINGER_DOWN:
+    case SDL_EVENT_FINGER_UP:
+    case SDL_EVENT_FINGER_CANCELED:
+    case SDL_EVENT_FINGER_MOTION: {
+      const auto wnd_id = sdl_event.tfinger.windowID;
+      misc::Event event(misc::Event::Type::Finger, timestamp());
+      switch (sdl_event.type) {
+      case SDL_EVENT_FINGER_DOWN:
+        event.finger().action = misc::Event::Action::Pressed;
+        break;
+      case SDL_EVENT_FINGER_UP:
+      case SDL_EVENT_FINGER_CANCELED:
+        event.finger().action = misc::Event::Action::Released;
+        break;
+      default:
+        event.finger().action = misc::Event::Action::None;
+        break;
+      }
+      // SDL reports fingers in 0..1 of the window; the mouse is in window coordinates.
+      auto width = 0;
+      auto height = 0;
+      SDL_GetWindowSize(SDL_GetWindowFromID(wnd_id), &width, &height);
+      event.finger().finger_id = sdl_event.tfinger.fingerID;
+      event.finger().x = sdl_event.tfinger.x * static_cast<float>(width);
+      event.finger().y = sdl_event.tfinger.y * static_cast<float>(height);
+      event.finger().x_rel = sdl_event.tfinger.dx * static_cast<float>(width);
+      event.finger().y_rel = sdl_event.tfinger.dy * static_cast<float>(height);
+      event.finger().pressure = sdl_event.tfinger.pressure;
+      forward_event_to_window(wnd_id, event);
+    } break;
+    case SDL_EVENT_TEXT_INPUT: {
+      const auto wnd_id = sdl_event.text.windowID;
+      misc::Event event(misc::Event::Type::TextInput, timestamp());
+      event.text_input().text = sdl_event.text.text;
       forward_event_to_window(wnd_id, event);
     } break;
     case SDL_EVENT_DROP_FILE: {

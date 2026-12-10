@@ -15,7 +15,9 @@ misc::Event::Type from_string(const std::string &type_string) {
       {  "MouseMove",   misc::Event::Type::MouseMove},
       {"MouseScroll", misc::Event::Type::MouseScroll},
       {        "Key",         misc::Event::Type::Key},
-      {   "DragDrop",    misc::Event::Type::DragDrop}
+      {   "DragDrop",    misc::Event::Type::DragDrop},
+      {     "Finger",      misc::Event::Type::Finger},
+      {  "TextInput",   misc::Event::Type::TextInput}
   };
   const auto it = type_map.find(type_string);
   if (it != type_map.end()) {
@@ -458,6 +460,27 @@ const std::string &from_scan_code(const misc::Event::ScanCode scan_code) {
   }
   return none_string;
 }
+
+misc::Event::Action to_action(const std::string &action) {
+  if (action == "Pressed") {
+    return misc::Event::Action::Pressed;
+  }
+  if (action == "Released") {
+    return misc::Event::Action::Released;
+  }
+  return misc::Event::Action::None;
+}
+
+std::string from_action(const misc::Event::Action action) {
+  switch (action) {
+  case misc::Event::Action::Pressed:
+    return "Pressed";
+  case misc::Event::Action::Released:
+    return "Released";
+  default:
+    return "None";
+  }
+}
 } // namespace
 
 misc::Event to_event(const nlohmann::json &json_event) {
@@ -491,7 +514,7 @@ misc::Event to_event(const nlohmann::json &json_event) {
       event.mouse_button().action = misc::Event::Action::None;
     }
     const auto button = mouse_button.at("button");
-    if (button == "Pressed") {
+    if (button == "Left") {
       event.mouse_button().button = misc::Event::MouseButton::Left;
     } else if (button == "Middle") {
       event.mouse_button().button = misc::Event::MouseButton::Middle;
@@ -530,6 +553,20 @@ misc::Event to_event(const nlohmann::json &json_event) {
   case misc::Event::Type::DragDrop: {
     const auto drag_drop = json_event.at("drag_drop");
     event.drag_drop().filepath = drag_drop.at("filepath");
+  } break;
+  case misc::Event::Type::Finger: {
+    const auto finger = json_event.at("finger");
+    event.finger().action = to_action(finger.at("action"));
+    event.finger().finger_id = finger.at("finger_id");
+    event.finger().x = finger.at("x");
+    event.finger().y = finger.at("y");
+    event.finger().x_rel = finger.at("x_rel");
+    event.finger().y_rel = finger.at("y_rel");
+    event.finger().pressure = finger.at("pressure");
+  } break;
+  case misc::Event::Type::TextInput: {
+    const auto text_input = json_event.at("text_input");
+    event.text_input().text = text_input.at("text");
   } break;
   default:
     throw std::runtime_error("Unhandled event type occurred");
@@ -652,6 +689,26 @@ nlohmann::json from_event(const misc::Event &event) {
 
     json_event["drag_drop"] = nlohmann::json{
         {"filepath", event.drag_drop().filepath}
+    };
+    break;
+  case misc::Event::Type::Finger:
+    json_event["type"] = "Finger";
+
+    json_event["finger"] = nlohmann::json{
+        {   "action", from_action(event.finger().action)},
+        {"finger_id",           event.finger().finger_id},
+        {        "x",                   event.finger().x},
+        {        "y",                   event.finger().y},
+        {    "x_rel",               event.finger().x_rel},
+        {    "y_rel",               event.finger().y_rel},
+        { "pressure",            event.finger().pressure}
+    };
+    break;
+  case misc::Event::Type::TextInput:
+    json_event["type"] = "TextInput";
+
+    json_event["text_input"] = nlohmann::json{
+        {"text", event.text_input().text}
     };
     break;
   default:
