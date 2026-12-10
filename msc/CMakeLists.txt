@@ -1,10 +1,16 @@
 set(SOLUTION_FOLDER msc)
 # Adds a demo executable from the sources and shaders in the current directory.
 # DATA lists the directories of msc/data the demo loads files from; only those
-# are packaged with it. Also used by demos outside this directory that build on
-# msc_common.
+# are packaged with it. WEB_DATA, when given, replaces DATA in the web build:
+# there the cube maps that are not packaged are fetched from the page when they
+# are picked (see msc_common/environment_map.cpp). Also used by demos outside
+# this directory that build on msc_common.
 function(add_msc_demo target_name)
-  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "DATA")
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "DATA;WEB_DATA")
+  if(EMSCRIPTEN AND (DEFINED ARG_WEB_DATA OR "WEB_DATA" IN_LIST
+                                               ARG_KEYWORDS_MISSING_VALUES))
+    set(ARG_DATA ${ARG_WEB_DATA})
+  endif()
   set(MSC_DATA_DIR ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/data)
   set(MSC_COMMON_SHADERS_DIR
       ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/msc_common/shaders)

@@ -69,6 +69,47 @@ MeshData make_torus(const float inner_radius, const float outer_radius, const in
   return data;
 }
 
+MeshData make_torus_knot(const int p,
+                         const int q,
+                         const float radius,
+                         const float tube_radius,
+                         const int segments,
+                         const int sides) {
+  const auto curve = [p, q, radius](const float t) {
+    const auto qt = static_cast<float>(q) * t;
+    const auto pt = static_cast<float>(p) * t;
+    const auto r = radius * (2.0f + std::cos(qt)) / 3.0f;
+    return glm::vec3{r * std::cos(pt), r * std::sin(pt), radius * std::sin(qt) / 3.0f};
+  };
+
+  MeshData data;
+  data.vertices.reserve(static_cast<std::size_t>((segments + 1) * (sides + 1)));
+
+  for (auto segment = 0; segment <= segments; ++segment) {
+    const auto v = static_cast<float>(segment) / static_cast<float>(segments);
+    const auto t = v * glm::two_pi<float>();
+    // A frame along the path: the tangent, and two directions across it (as three.js builds its torus knot).
+    const auto here = curve(t);
+    const auto ahead = curve(t + 0.01f);
+    const auto tangent = ahead - here;
+    const auto binormal = glm::normalize(glm::cross(tangent, ahead + here));
+    const auto across = glm::normalize(glm::cross(binormal, tangent));
+    for (auto side = 0; side <= sides; ++side) {
+      const auto u = static_cast<float>(side) / static_cast<float>(sides);
+      const auto phi = u * glm::two_pi<float>();
+      const auto normal = across * std::cos(phi) + binormal * std::sin(phi);
+      data.vertices.push_back({
+          here + normal * tube_radius,
+          normal,
+          {u, v}
+      });
+    }
+  }
+
+  add_grid_indices(data, sides, segments);
+  return data;
+}
+
 MeshData make_cube(const float half_size) {
   struct Face {
     glm::vec3 normal;
@@ -100,6 +141,56 @@ MeshData make_cube(const float half_size) {
       data.vertices.push_back({position, face.normal, (corner + 1.0f) * 0.5f});
     }
     data.indices.insert(data.indices.end(), {base, base + 1, base + 2, base + 2, base + 1, base + 3});
+  }
+  return data;
+}
+
+MeshData make_rounded_cube(const float half_size, const int divisions) {
+  struct Side {
+    glm::vec3 normal;
+    glm::vec3 u;
+    glm::vec3 v;
+  };
+
+  // The same sides as make_cube(), so the triangles turn the same way.
+  constexpr auto sides = std::array<Side, 6>{
+      {
+       {{1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f}},
+       {{-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+       {{0.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}},
+       {{0.0f, -1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
+       {{0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+       {{0.0f, 0.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+       }
+  };
+
+  MeshData data;
+  for (const auto &side : sides) {
+    MeshData grid;
+    for (auto row = 0; row <= divisions; ++row) {
+      const auto v = static_cast<float>(row) / static_cast<float>(divisions);
+      for (auto column = 0; column <= divisions; ++column) {
+        const auto u = static_cast<float>(column) / static_cast<float>(divisions);
+        // A point of the cube, pushed out along its direction onto the superellipsoid.
+        const auto on_cube = side.normal + side.u * (2.0f * u - 1.0f) + side.v * (2.0f * v - 1.0f);
+        const auto direction = glm::normalize(on_cube);
+        const auto squared = direction * direction;
+        const auto unit = direction / std::sqrt(std::sqrt(glm::dot(squared, squared)));
+        // The gradient of x^4 + y^4 + z^4.
+        const auto normal = glm::normalize(unit * unit * unit);
+        grid.vertices.push_back({
+            unit * half_size,
+            normal,
+            {u, v}
+        });
+      }
+    }
+    add_grid_indices(grid, divisions, divisions);
+    const auto base = static_cast<GLuint>(data.vertices.size());
+    data.vertices.insert(data.vertices.end(), grid.vertices.begin(), grid.vertices.end());
+    for (const auto index : grid.indices) {
+      data.indices.push_back(base + index);
+    }
   }
   return data;
 }
