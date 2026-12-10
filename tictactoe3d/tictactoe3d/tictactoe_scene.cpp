@@ -650,13 +650,23 @@ void TicTacToeScene::draw() {
             Status,
             {boards_rect_.x + margin, boards_rect_.y + margin * 0.6f},
             glm::vec4{0.9f, 0.9f, 0.9f, 1.0f});
-  const auto hint = open_plane_ < 0 ? std::string{"Click a board to open it"}
-                                    : std::string{"Click a cell to place the mark, beside the board to go back"};
-  draw_text(
-      hint,
-      Status,
-      {boards_rect_.x + margin, boards_rect_.y + boards_rect_.height - font_sizes_[Status] * 1.6f - margin * 0.4f},
-      hint_color);
+  // The hint in two lines when one is too wide for the left side.
+  auto hints = std::vector<std::string>{};
+  if (open_plane_ < 0) {
+    hints.emplace_back("Click a board to open it");
+  } else if (label("Click a cell to place the mark, beside the board to go back", Status).size.x <
+             boards_rect_.width - 2.0f * margin) {
+    hints.emplace_back("Click a cell to place the mark, beside the board to go back");
+  } else {
+    hints.emplace_back("Click a cell to place the mark,");
+    hints.emplace_back("beside the board to go back");
+  }
+  auto hint_y = boards_rect_.y + boards_rect_.height - margin * 0.4f -
+                font_sizes_[Status] * 1.6f * static_cast<float>(hints.size());
+  for (const auto &hint : hints) {
+    draw_text(hint, Status, {boards_rect_.x + margin, hint_y}, hint_color);
+    hint_y += font_sizes_[Status] * 1.6f;
+  }
 
   draw_info();
 }
