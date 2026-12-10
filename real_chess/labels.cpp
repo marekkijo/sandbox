@@ -73,6 +73,8 @@ void Labels::define(const int id, std::vector<LabelPart> parts) {
   rendered_.erase(id);
 }
 
+bool Labels::has(const int id) const { return parts_.contains(id); }
+
 void Labels::set_pixel_height(const int pixels) {
   const auto height = std::max(8, pixels);
   if (height == pixel_height_) {
