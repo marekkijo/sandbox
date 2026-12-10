@@ -501,11 +501,10 @@ bool RealChessScene::isYourTurn() const {
 }
 
 void RealChessScene::loadTextures() {
-  static constexpr std::array<const char *, 30> names{
+  // The captions and buttons (16 and up) are drawn by Labels, from a font.
+  static constexpr std::array<const char *, 16> names{
       "whiteKing", "whiteQueen",  "whiteRook",   "whiteKnight", "whiteBishop", "whitePawn", "blackKing", "blackQueen",
-      "blackRook", "blackKnight", "blackBishop", "blackPawn",   "board",       "border1",   "border2",   "border3",
-      "check",     "checkmate",   "pat",         "whiteWin",    "blackWin",    "CvC",       "PvC",       "CvP",
-      "PvP",       "easy",        "normal",      "hard",        "again",     "draw"};
+      "blackRook", "blackKnight", "blackBishop", "blackPawn",   "board",       "border1",   "border2",   "border3"};
 
   using SurfacePtr = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
   for (std::size_t i = 0; i < names.size(); ++i) {
@@ -802,11 +801,6 @@ void RealChessScene::defineLabels() {
 // promotion buttons).
 void RealChessScene::drawLabelled(const int texid, const float x, const float y, const float z, const float w,
                                   const float h) {
-  if (!labels_->has(texid)) {
-    bindTexture(texid);
-    drawBlock(x, y, z, w, h);
-    return;
-  }
   const auto aspect = labels_->bind(texid);
   const auto fitted_w = std::min(w, h * aspect);
   drawBlock(x, y, z, fitted_w, fitted_w / aspect);

@@ -31,7 +31,6 @@ public:
   Labels &operator=(const Labels &) = delete;
 
   void define(int id, std::vector<LabelPart> parts);
-  bool has(int id) const;
 
   // The height of a label of one scene unit, in pixels; a change renders the labels again when they are used.
   void set_pixel_height(int pixels);

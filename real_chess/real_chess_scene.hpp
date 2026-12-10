@@ -161,7 +161,7 @@ private:
   glm::vec2 lastPos{}; // of the mouse or the finger, in pixels of the window
   glm::vec2 lastPress{};
 
-  std::array<std::unique_ptr<gp::gl::TextureObject>, 30> textures_{};
+  std::array<std::unique_ptr<gp::gl::TextureObject>, 16> textures_{};
   std::unique_ptr<gp::gl::VertexArrayObject> vao_{};
   std::unique_ptr<gp::gl::BufferObject> vbo_{};
   std::unique_ptr<gp::gl::ShaderProgram> program_{};
