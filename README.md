@@ -14,13 +14,13 @@ keyboard or fingers.
 | [`retro2006`](retro2006) | 2006 | Eight small OpenGL programs from my first year with graphics: shapes from points, snow, a solar system, lighting, Koch snowflakes, an STL viewer, motion blur. Rewritten from OpenGL 1.1 to shaders |
 | [`glow`](glow) | 2007 | Glow, a screensaver of glowing points (blurred sprites added together), with far more to change than it had: ways of moving, shapes morphed with tweener, sprites, blending, colors, trails and bloom. Rebuilt from its settings window and a video, as the source is lost |
 | [`msc`](msc) | 2009 | The demos of my master's thesis on programming the GPU: reflection, refraction, the Fresnel effect, chromatic dispersion, lighting, render to texture, depth of field, bump mapping, vertex animation. Ported from GLUT and nVidia Cg |
-| [`metaballs`](metaballs) | 2009 | Balls that merge into one surface, by marching cubes, as glass or painted. Rebuilt from a video and a few shaders, as the source is lost |
+| [`metaballs`](metaballs) | 2008 to 2009 | Balls that merge into one surface, by marching cubes, as glass or painted. Rebuilt from a video and a few shaders, as the source is lost |
 | [`real_chess`](real_chess) | 2010 | Chess against the computer, with my own chess engine and animation library. Ported from Qt 4 |
 | [`tweener`](tweener) | 2010 | That animation library on its own: 31 easing functions for int, float and double values, with a demo that plots them live and moves a point with any of them |
 | [`tictactoe3d`](tictactoe3d) | | Noughts and crosses in a cube of 3, 4 or 5 cells a side, against the computer or a friend. The cube is turned with the mouse; moves are chosen in its slices laid out flat. Rebuilt from a video |
 | [`tsp`](tsp) | | The travelling salesman problem solved by a ring of neurons, a self-organizing map of Kohonen, compared with 2-opt, on a plane or a sphere. Rebuilt from a video |
 | [`clouds`](clouds) | | A cloud of blurred sprites, sorted and lit by a light that turns around it: an amateur experiment of mine, rebuilt from a video |
-| [`wolf`](wolf) | 2024 to 2026 | A raycaster in the style of the shooters of the early 1990s, and a program that turns their flat sprites into voxel models |
+| [`wolf`](wolf) | 2023 to 2026 | A raycaster in the style of the shooters of the early 1990s, and a program that turns their flat sprites into voxel models |
 | [`ai`](ai) | 2024 to 2026 | A Pong paddle that teaches itself to play, by Q-learning or by neuroevolution, with the learning explained step by step |
 | [`glass`](glass) | 2026 | Light through glass, refracted as many times as it really is, with a different index for every wavelength; turbid and graded glass; caustics. A new take on the dispersion and metaballs demos of 2009 |
 | [`streaming`](streaming) | 2024 to 2026 | Streams a rendered scene as video over WebRTC from one program to another (desktop only) |
