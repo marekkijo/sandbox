@@ -57,6 +57,7 @@ add_subdirectory(msc)
 add_subdirectory(wolf)
 add_subdirectory(real_chess)
 add_subdirectory(retro2006)
+add_subdirectory(tweener)
 
 # Copy compile_commands.json to the source directory if using Ninja or
 # Makefiles. compile_commands.json is used by clang-tidy and other tools to
