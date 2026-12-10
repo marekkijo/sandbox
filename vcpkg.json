@@ -19,6 +19,7 @@
     "libyuv",
     "nlohmann-json",
     "sdl3",
-    "sdl3-ttf"
+    "sdl3-ttf",
+    "stb"
   ]
 }
