@@ -104,7 +104,20 @@ constexpr auto models = std::array<Model, 4>{
      }
 };
 
-constexpr auto cube_maps = std::array{"data/cubemaps/lake", "data/cubemaps/church"};
+// After the photographed backgrounds of msc::EnvironmentMap come three drawn by the shader itself, brighter than a
+// photograph can be: a studio with soft boxes, a sunset and a checkerboard room. The generated maps of the same names
+// in EnvironmentMap are left out.
+constexpr auto shader_backgrounds = std::array{"Studio", "Sunset", "Checkerboard"};
+
+std::vector<std::string> photographed_backgrounds() {
+  auto names = std::vector<std::string>{};
+  for (const auto &name : msc::background_names()) {
+    if (std::find(shader_backgrounds.begin(), shader_backgrounds.end(), name) == shader_backgrounds.end()) {
+      names.push_back(name);
+    }
+  }
+  return names;
+}
 
 std::string read_file(const std::string &path) {
   auto file = std::ifstream{path, std::ios::binary};
@@ -318,7 +331,10 @@ public:
     });
     controls().range("Samples per frame", samples_, 1, 16).keys(Key::Number9, Key::Number0);
     controls().choice("Resolution", resolution_, {"Full", "Half", "Quarter"}).keys(Key::C);
-    controls().choice("Background", environment_, {"Lake", "Church", "Studio", "Sunset", "Checkerboard"}).keys(Key::B);
+    auto background_names = photographed_backgrounds();
+    photographed_count_ = static_cast<int>(background_names.size());
+    background_names.insert(background_names.end(), shader_backgrounds.begin(), shader_backgrounds.end());
+    controls().choice("Background", environment_, background_names).keys(Key::B);
     controls().range("Background brightness", environment_brightness_, 0.1f, 4.0f).keys(Key::Q, Key::W);
     controls().toggle("Floor and lamp", floor_on_).keys(Key::F);
     controls().range("Lamp size", lamp_radius_, 0.05f, 1.0f).keys(Key::Number7, Key::Number8).when([this] {
@@ -360,7 +376,7 @@ private:
     display_.reset();
     accumulator_.reset();
     meshes_.clear();
-    cube_maps_.clear();
+    environment_map_.reset();
   }
 
   void update(const float seconds) override {
@@ -402,6 +418,10 @@ private:
     const auto lamp_radiance = glm::vec3{1.0f, 0.96f, 0.9f} * lamp_brightness_ * 6.0f / (lamp_radius_ * lamp_radius_);
     const auto balls = ball_positions();
 
+    // A photographed map may still be on its way on a web page: the previous one is shown until it arrives.
+    environment_map().select(environment_ < photographed_count_ ? photographed_index(environment_) : 0);
+    const auto shown_map = static_cast<float>(environment_map().texture().id());
+
     // Anything that changes the picture starts the adding up again.
     const auto state = std::vector<float>{static_cast<float>(renderer_),
                                           static_cast<float>(shape_),
@@ -435,7 +455,8 @@ private:
                                           camera[1].z,
                                           time_,
                                           static_cast<float>(width),
-                                          static_cast<float>(height)};
+                                          static_cast<float>(height),
+                                          shown_map};
     if (state != last_state_) {
       last_state_ = state;
       frames_ = 0;
@@ -454,7 +475,8 @@ private:
     u.set("camera_position", glm::vec3{camera[3]});
     u.set("camera_basis", glm::mat3{camera});
     u.set("tan_half_fov", glm::vec2{tan_y * aspect, tan_y});
-    u.set("environment", environment_);
+    // 0: the cube map; 2, 3, 4: studio, sunset, checkerboard room in the shader
+    u.set("environment", environment_ < photographed_count_ ? 0 : environment_ - photographed_count_ + 2);
     u.set("cube_map", 1);
     u.set("environment_brightness", environment_brightness_ * (environment_ == 1 ? 2.0f : 1.0f));
     u.set("floor_on", floor_on_ ? 1 : 0);
@@ -478,11 +500,7 @@ private:
     u.set("wavelengths", wavelengths_);
 
     glActiveTexture(GL_TEXTURE1);
-    if (environment_ < static_cast<int>(cube_maps.size())) {
-      cube_map(environment_).bind();
-    } else {
-      cube_map(0).bind(); // not read, but the sampler has something to point at
-    }
+    environment_map().texture().bind();
     if (is_mesh()) {
       const auto &mesh = this->mesh(shape_ - static_cast<int>(sdf_shapes.size()));
       glActiveTexture(GL_TEXTURE2);
@@ -575,12 +593,18 @@ private:
     return *textures;
   }
 
-  const gp::gl::TextureObject &cube_map(const int index) {
-    auto &texture = cube_maps_[index];
-    if (!texture) {
-      texture = msc::load_cube_map(cube_maps[static_cast<std::size_t>(index)]);
+  msc::EnvironmentMap &environment_map() {
+    if (!environment_map_) {
+      environment_map_ = std::make_unique<msc::EnvironmentMap>(0);
     }
-    return *texture;
+    return *environment_map_;
+  }
+
+  /** The index in msc::background_names() of the n-th photographed background. */
+  static int photographed_index(const int n) {
+    const auto name = photographed_backgrounds()[static_cast<std::size_t>(n)];
+    const auto &all = msc::background_names();
+    return static_cast<int>(std::find(all.begin(), all.end(), name) - all.begin());
   }
 
   int renderer_{PathTracer};
@@ -621,7 +645,8 @@ private:
   std::unique_ptr<gp::gl::ShaderProgram> display_{};
   std::unique_ptr<Accumulator> accumulator_{};
   std::map<int, std::unique_ptr<MeshTextures>> meshes_{};
-  std::map<int, std::unique_ptr<gp::gl::TextureObject>> cube_maps_{};
+  std::unique_ptr<msc::EnvironmentMap> environment_map_{};
+  int photographed_count_{};
   std::unique_ptr<gp::gl::VertexArrayObject> empty_vao_{}; // created with the OpenGL context
 };
 } // namespace

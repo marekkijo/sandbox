@@ -55,7 +55,7 @@ uniform vec3 camera_position;
 uniform mat3 camera_basis; // right, up, backwards
 uniform vec2 tan_half_fov;
 
-uniform int environment; // 0, 1: the cube map; 2 studio; 3 sunset; 4 checkerboard room
+uniform int environment; // 0: the cube map; 2 studio; 3 sunset; 4 checkerboard room
 uniform samplerCube cube_map;
 uniform float environment_brightness;
 
@@ -142,7 +142,7 @@ float checker(vec2 p) {
 
 vec3 environment_color(vec3 d) {
   vec3 c;
-  if (environment <= 1) {
+  if (environment == 0) {
     c = srgb_to_linear(texture(cube_map, d).rgb);
   } else if (environment == 2) { // studio: a dark room with three soft boxes
     c = vec3(0.03, 0.032, 0.035) + vec3(0.04) * max(d.y, 0.0);
@@ -196,7 +196,7 @@ vec3 environment_color(vec3 d) {
 
 // The light that reaches a diffuse surface from the environment, roughly (no shadow but the floor's own).
 vec3 ambient_light(vec3 n) {
-  if (environment <= 1) {
+  if (environment == 0) {
     return srgb_to_linear(textureLod(cube_map, n, 8.0).rgb) * environment_brightness;
   }
   vec3 sum = environment_color(n) * 0.4;

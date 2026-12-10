@@ -43,6 +43,9 @@ a lens) or meshes: four models of the [STL viewer](../retro2006) of 2006. A mesh
 hierarchy built when it is picked and kept in float textures ([mesh](glass_common/mesh.hpp)), with normals smoothed
 across edges that are not creases.
 
+The backgrounds are the photographed cube maps of the [thesis demos](../msc) (on a web page fetched when picked) and three
+drawn by the shader itself, brighter than a photograph: a studio with soft boxes, a sunset and a checkerboard room.
+
 The floor and the lamp make caustics: light focused by the glass onto the floor, split into colors. The lamp is
 sampled directly from the floor; through the glass its light only arrives along paths that pass the glass, which is
 what makes the caustics.
