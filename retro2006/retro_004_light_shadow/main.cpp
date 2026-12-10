@@ -1,184 +1,76 @@
-#include "oglscene.h"
-#include "glenv.h"
+// Light and shading (2006): four solids built triangle by triangle with their normals, lit by one light with a
+// sharp highlight, flat or smooth shaded.
 
-using namespace std;
+#include <retro_common/scene.hpp>
+#include <retro_common/solids.hpp>
 
-OGLSCENE GLScene;
+#include <array>
+#include <memory>
 
-void GLEnvProc(UINT, UINT, LONG);
+namespace {
+constexpr auto quality = 50;
 
-int main(int argc, char *argv[])
-{
-   GLENVINIT glenvinit;
-   glenvinit.crBaseColor=GLENV_COL_SYSTEM;
-   glenvinit.lpfnProcFun=GLEnvProc;
-   glenvinit.uiSceneType=GLENV_ST_NORMAL;
-   glenvinit.lpstrHeader="OpenGL Environment - Light&Shadow&MotionBlur";
-   glenvinit.bGraphic=true;
-   glenvinit.uiTimerMS=33;
-   glenvinit.uiSizeX=800;
-   glenvinit.uiSizeY=600;
-   InitEnvironment(&glenvinit);
-}
+class LightScene : public retro::Scene {
+public:
+  LightScene()
+      : Scene{"Light and shading"} {
+    distance_ = 150.0f;
+    min_distance_ = 60.0f;
+    max_distance_ = 800.0f;
+    far_plane_ = 5000.0f;
+    rotation_ = {20.0f, 0.0f, 0.0f};
+    turning_.y = true;
+    blur_frames_ = 3.0f;
+    max_blur_frames_ = 30.0f;
 
-void GLEnvProc(UINT id, UINT message, LONG param)
-{
-   switch(message)
-   {
-      case GLENV_MAIN_CREATE:
-         DelAllButtons();
-         GLScene.ResetValues();
-         AddButton("Draw Sphere", 100);
-         AddButton("Draw Cone", 101);
-         AddButton("Draw Box", 102);
-         AddButton("Draw Cylinder", 103);
-         break;
-      case GLENV_SCENE_CREATESCENE:
-         GLScene.Create((HWND)param);
-         break;
-      case GLENV_SCENE_SIZE:
-         {
-            SCSIZE *scsize=(SCSIZE*)param;
-            GLScene.Resize(scsize->cX, scsize->cY);
-         }
-         break;
-      case GLENV_SCENE_TIMER:
-         GLScene.Timer();
-         break;
-      case GLENV_SCENE_MOUSEMOVE:
-         {
-            MMOVEPT *MMove=(MMOVEPT *)param;
-            switch(MMove->uiButt)
-            {
-               case GLENV_MB_LEFT:
-                  GLScene.Move1(MMove->fX, MMove->fY);
-                  break;
-               case GLENV_MB_RIGHT:
-                  GLScene.Move2(MMove->fX, MMove->fY);
-                  break;
-               case GLENV_MB_MIDDLE:
-                  GLScene.Move3(MMove->fX, MMove->fY);
-                  break;
-               default:
-                  break;
-            }
-         }
-         break;
-      case GLENV_SCENE_MWHEELMOVE:
-         switch(LOWORD(param))
-         {
-            case GLENV_WHEEL_UP:
-               GLScene.Wheel(true);
-               break;
-            case GLENV_WHEEL_DOWN:
-               GLScene.Wheel(false);
-               break;
-            default:
-               break;
-         }
-         break;
-      case GLENV_SCENE_PAINT:
-         GLScene.Redraw();
-         break;
-      case GLENV_MAIN_DESTROY:
-         GLScene.Destroy((HWND)param);
-         break;
-      case GLENV_MAIN_VALUECHANGE:
-         {
-            double *value=(double *)param;
-            switch(id)
-            {
-               case 100:
-                  GLScene.SetAPasses((float)*value);
-                  break;
-               default:
-                  break;
-            }
-         }
-         break;
-      case GLENV_MAIN_BUTTONPUSHED:
-         switch(id)
-         {
-            case 100:
-               DelAllButtons();
-               DelAllEdits();
-               AddButton("Back", 110);
-               AddButton("Rotate X", 120);
-               AddButton("Rotate Y", 121);
-               AddButton("Rotate Z", 122);
-               AddButton("MotionBlur", 130);
-               AddButton("Smooth/Flat", 131);
-               AddEdit("MotionBlur :", 100);
-               SetValued((double)GLScene._AccumPasses, 100);
-               GLScene._WhatDraw=1;
-               break;
-            case 101:
-               DelAllButtons();
-               DelAllEdits();
-               AddButton("Back", 110);
-               AddButton("Rotate X", 120);
-               AddButton("Rotate Y", 121);
-               AddButton("Rotate Z", 122);
-               AddButton("MotionBlur", 130);
-               AddButton("Smooth/Flat", 131);
-               AddEdit("MotionBlur :", 100);
-               SetValued((double)GLScene._AccumPasses, 100);
-               GLScene._WhatDraw=2;
-               break;
-            case 102:
-               DelAllButtons();
-               DelAllEdits();
-               AddButton("Back", 110);
-               AddButton("Rotate X", 120);
-               AddButton("Rotate Y", 121);
-               AddButton("Rotate Z", 122);
-               AddButton("MotionBlur", 130);
-               AddEdit("MotionBlur :", 100);
-               SetValued((double)GLScene._AccumPasses, 100);
-               GLScene._WhatDraw=3;
-               break;
-            case 103:
-               DelAllButtons();
-               DelAllEdits();
-               AddButton("Back", 110);
-               AddButton("Rotate X", 120);
-               AddButton("Rotate Y", 121);
-               AddButton("Rotate Z", 122);
-               AddButton("MotionBlur", 130);
-               AddButton("Smooth/Flat", 131);
-               AddEdit("MotionBlur :", 100);
-               SetValued((double)GLScene._AccumPasses, 100);
-               GLScene._WhatDraw=4;
-               break;
-            case 110:
-               DelAllButtons();
-               DelAllEdits();
-               GLScene.ResetValues();
-               AddButton("Draw Sphere", 100);
-               AddButton("Draw Cone", 101);
-               AddButton("Draw Box", 102);
-               AddButton("Draw Cylinder", 103);
-               break;
-            case 120:
-               GLScene._xRot=GLScene._xRot?false:true;
-               break;
-            case 121:
-               GLScene._yRot=GLScene._yRot?false:true;
-               break;
-            case 122:
-               GLScene._zRot=GLScene._zRot?false:true;
-               break;
-            case 130:
-               GLScene.MotionBlur();
-               break;
-            case 131:
-               GLScene.Smooth();
-               break;
-            default:
-               break;
-         }
-         break;
-      default:
-         break;
-   }
+    controls().choice("Solid", solid_, {"Sphere", "Cone", "Box", "Cylinder"}).keys(demo::Key::Left, demo::Key::Right);
+    add_turn_controls(true, true, true);
+    controls().toggle("Smooth shading", smooth_).keys(demo::Key::S);
+    add_blur_controls();
+  }
+
+private:
+  void create() override {
+    solids_[0] = std::make_unique<retro::Shape>(retro::make_sphere(40.0f, quality));
+    solids_[1] = std::make_unique<retro::Shape>(retro::make_cone(30.0f, 80.0f, quality));
+    solids_[2] = std::make_unique<retro::Shape>(retro::make_box(60.0f));
+    solids_[3] = std::make_unique<retro::Shape>(retro::make_cylinder(30.0f, 80.0f, quality));
+  }
+
+  void destroy() override {
+    for (auto &solid : solids_) {
+      solid.reset();
+    }
+  }
+
+  void paint(retro::Painter &painter, const glm::mat4 &view) override {
+    constexpr auto colors = std::array{
+        glm::vec3{1.0f, 0.5f, 0.0f},
+        glm::vec3{0.5f, 1.0f, 0.0f},
+        glm::vec3{0.0f, 0.5f, 1.0f},
+        glm::vec3{0.0f, 1.0f, 0.5f}
+    };
+    const auto index = static_cast<std::size_t>(solid_);
+    painter.set_model_view(view);
+    painter.set_color(colors[index]);
+    painter.set_smooth(smooth_);
+    painter.set_light(retro::Light{
+        .position = {1.0f, 1.0f, 1.0f, 0.0f},
+        .ambient = glm::vec3{0.5f},
+        .diffuse = glm::vec3{0.7f},
+        .specular = glm::vec3{1.0f},
+        .shininess = 128.0f
+    });
+    painter.draw(*solids_[index]);
+  }
+
+  int solid_{0};
+  bool smooth_{};
+  std::array<std::unique_ptr<retro::Shape>, 4> solids_{};
+};
+} // namespace
+
+int main(int, char *[]) {
+  LightScene scene;
+  return scene.run();
 }
