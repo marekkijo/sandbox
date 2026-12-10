@@ -2,7 +2,6 @@
 
 #include "cheng/chessengine.h"
 #include "chess_3d.hpp"
-#include "labels.hpp"
 #include "tweener/tweener.h"
 
 #include <demo_kit/orbit_camera.hpp>
@@ -125,8 +124,10 @@ private:
   void ray(glm::vec2 point, glm::vec3 &origin, glm::vec3 &direction) const;
   void draw3D();
   void face_player();
-  void defineLabels();
-  void drawLabelled(int texid, float x, float y, float z, float w, float h);
+  // After a move, the camera flies over the board to the side that moves next (when both sides are players, or both
+  // the computer); the flight is a tween of flight_ from 0 to 1.
+  void fly_to_side_to_move();
+  void apply_flight();
   GLButton_ID selectionButts(glm::vec2 pt) const;
   void selectionPools(glm::vec2 pt, signed char *pool) const;
   void selectionMoves(glm::vec2 pt, signed char *pool) const;
@@ -170,9 +171,13 @@ private:
   int view_{}; // 0: the 2D view of 2010, 1: 3D with the Khronos set, 2: 3D with the turned pieces
   demo::OrbitCamera camera_{};
   std::unique_ptr<Chess3D> chess3d_{};
-  std::unique_ptr<Labels> labels_{};
   std::unique_ptr<gp::gl::TextureObject> shadow_{}; // a soft round spot under each piece
   float drag_travel_{};
   bool dragging_{};
+  float flight_{1.0f};
+  bool flying_{};
+  float flight_yaw_from_{};
+  float flight_yaw_delta_{};
+  float flight_pitch_{};
 };
 } // namespace real_chess

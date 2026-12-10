@@ -21,45 +21,38 @@
     },
     {
       "type": "SCALAR",
-      "componentType": 5125,
-      "count": 100584,
+      "componentType": 5123,
+      "count": 4806,
       "bufferView": 0,
       "byteOffset": 54120
     },
     {
       "type": "SCALAR",
       "componentType": 5123,
-      "count": 4806,
-      "bufferView": 0,
-      "byteOffset": 456456
-    },
-    {
-      "type": "SCALAR",
-      "componentType": 5123,
       "count": 14166,
       "bufferView": 0,
-      "byteOffset": 466068
+      "byteOffset": 63732
     },
     {
       "type": "SCALAR",
       "componentType": 5123,
       "count": 17274,
       "bufferView": 0,
-      "byteOffset": 494400
+      "byteOffset": 92064
     },
     {
       "type": "SCALAR",
       "componentType": 5123,
       "count": 7344,
       "bufferView": 0,
-      "byteOffset": 528948
+      "byteOffset": 126612
     },
     {
       "type": "SCALAR",
       "componentType": 5123,
       "count": 22428,
       "bufferView": 0,
-      "byteOffset": 543636
+      "byteOffset": 141300
     },
     {
       "type": "VEC3",
@@ -88,20 +81,12 @@
       "byteOffset": 8
     },
     {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 10185,
-      "normalized": true,
-      "bufferView": 1,
-      "byteOffset": 16
-    },
-    {
       "type": "VEC2",
       "componentType": 5123,
       "count": 10185,
       "normalized": true,
       "bufferView": 1,
-      "byteOffset": 24
+      "byteOffset": 16
     },
     {
       "type": "VEC3",
@@ -130,69 +115,19 @@
       "byteOffset": 8
     },
     {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 4937,
-      "normalized": true,
-      "bufferView": 2,
-      "byteOffset": 16
-    },
-    {
       "type": "VEC2",
       "componentType": 5123,
       "count": 4937,
       "normalized": true,
       "bufferView": 2,
-      "byteOffset": 24
-    },
-    {
-      "type": "VEC3",
-      "componentType": 5122,
-      "count": 80576,
-      "normalized": true,
-      "bufferView": 3,
-      "byteOffset": 0
-    },
-    {
-      "type": "VEC3",
-      "componentType": 5122,
-      "count": 80576,
-      "max": [
-        32767,
-        860,
-        32767
-      ],
-      "min": [
-        -32767,
-        -860,
-        -32767
-      ],
-      "normalized": true,
-      "bufferView": 3,
-      "byteOffset": 8
-    },
-    {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 80576,
-      "normalized": true,
-      "bufferView": 3,
       "byteOffset": 16
-    },
-    {
-      "type": "VEC2",
-      "componentType": 5123,
-      "count": 80576,
-      "normalized": true,
-      "bufferView": 3,
-      "byteOffset": 24
     },
     {
       "type": "VEC3",
       "componentType": 5122,
       "count": 869,
       "normalized": true,
-      "bufferView": 4,
+      "bufferView": 3,
       "byteOffset": 0
     },
     {
@@ -210,31 +145,23 @@
         -32287
       ],
       "normalized": true,
-      "bufferView": 4,
+      "bufferView": 3,
       "byteOffset": 8
-    },
-    {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 869,
-      "normalized": true,
-      "bufferView": 4,
-      "byteOffset": 16
     },
     {
       "type": "VEC2",
       "componentType": 5123,
       "count": 869,
       "normalized": true,
-      "bufferView": 4,
-      "byteOffset": 24
+      "bufferView": 3,
+      "byteOffset": 16
     },
     {
       "type": "VEC3",
       "componentType": 5122,
       "count": 3901,
       "normalized": true,
-      "bufferView": 5,
+      "bufferView": 4,
       "byteOffset": 0
     },
     {
@@ -252,31 +179,23 @@
         -27711
       ],
       "normalized": true,
-      "bufferView": 5,
+      "bufferView": 4,
       "byteOffset": 8
-    },
-    {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 3901,
-      "normalized": true,
-      "bufferView": 5,
-      "byteOffset": 16
     },
     {
       "type": "VEC2",
       "componentType": 5123,
       "count": 3901,
       "normalized": true,
-      "bufferView": 5,
-      "byteOffset": 24
+      "bufferView": 4,
+      "byteOffset": 16
     },
     {
       "type": "VEC3",
       "componentType": 5122,
       "count": 11529,
       "normalized": true,
-      "bufferView": 6,
+      "bufferView": 5,
       "byteOffset": 0
     },
     {
@@ -294,31 +213,23 @@
         -18106
       ],
       "normalized": true,
-      "bufferView": 6,
+      "bufferView": 5,
       "byteOffset": 8
-    },
-    {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 11529,
-      "normalized": true,
-      "bufferView": 6,
-      "byteOffset": 16
     },
     {
       "type": "VEC2",
       "componentType": 5123,
       "count": 11529,
       "normalized": true,
-      "bufferView": 6,
-      "byteOffset": 24
+      "bufferView": 5,
+      "byteOffset": 16
     },
     {
       "type": "VEC3",
       "componentType": 5122,
       "count": 1916,
       "normalized": true,
-      "bufferView": 7,
+      "bufferView": 6,
       "byteOffset": 0
     },
     {
@@ -336,31 +247,23 @@
         -19734
       ],
       "normalized": true,
-      "bufferView": 7,
+      "bufferView": 6,
       "byteOffset": 8
-    },
-    {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 1916,
-      "normalized": true,
-      "bufferView": 7,
-      "byteOffset": 16
     },
     {
       "type": "VEC2",
       "componentType": 5123,
       "count": 1916,
       "normalized": true,
-      "bufferView": 7,
-      "byteOffset": 24
+      "bufferView": 6,
+      "byteOffset": 16
     },
     {
       "type": "VEC3",
       "componentType": 5122,
       "count": 6713,
       "normalized": true,
-      "bufferView": 8,
+      "bufferView": 7,
       "byteOffset": 0
     },
     {
@@ -378,87 +281,72 @@
         -12817
       ],
       "normalized": true,
-      "bufferView": 8,
+      "bufferView": 7,
       "byteOffset": 8
-    },
-    {
-      "type": "VEC4",
-      "componentType": 5122,
-      "count": 6713,
-      "normalized": true,
-      "bufferView": 8,
-      "byteOffset": 16
     },
     {
       "type": "VEC2",
       "componentType": 5123,
       "count": 6713,
       "normalized": true,
-      "bufferView": 8,
-      "byteOffset": 24
+      "bufferView": 7,
+      "byteOffset": 16
     }
   ],
   "bufferViews": [
     {
       "buffer": 0,
       "byteOffset": 0,
-      "byteLength": 588492,
+      "byteLength": 186156,
       "target": 34963
     },
     {
       "buffer": 0,
-      "byteOffset": 588492,
-      "byteLength": 285180,
-      "byteStride": 28,
+      "byteOffset": 186156,
+      "byteLength": 203700,
+      "byteStride": 20,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 873672,
-      "byteLength": 138236,
-      "byteStride": 28,
+      "byteOffset": 389856,
+      "byteLength": 98740,
+      "byteStride": 20,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 1011908,
-      "byteLength": 2256128,
-      "byteStride": 28,
+      "byteOffset": 488596,
+      "byteLength": 17380,
+      "byteStride": 20,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 3268036,
-      "byteLength": 24332,
-      "byteStride": 28,
+      "byteOffset": 505976,
+      "byteLength": 78020,
+      "byteStride": 20,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 3292368,
-      "byteLength": 109228,
-      "byteStride": 28,
+      "byteOffset": 583996,
+      "byteLength": 230580,
+      "byteStride": 20,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 3401596,
-      "byteLength": 322812,
-      "byteStride": 28,
+      "byteOffset": 814576,
+      "byteLength": 38320,
+      "byteStride": 20,
       "target": 34962
     },
     {
       "buffer": 0,
-      "byteOffset": 3724408,
-      "byteLength": 53648,
-      "byteStride": 28,
-      "target": 34962
-    },
-    {
-      "buffer": 0,
-      "byteOffset": 3778056,
-      "byteLength": 187964,
-      "byteStride": 28,
+      "byteOffset": 852896,
+      "byteLength": 134260,
+      "byteStride": 20,
       "target": 34962
     }
   ],
@@ -468,12 +356,40 @@
       "minFilter": 9987,
       "wrapS": 10497,
       "wrapT": 10497
+    },
+    {
+      "wrapS": 10497,
+      "wrapT": 10497
     }
   ],
   "textures": [
     {
+      "source": 2,
+      "sampler": 0
+    },
+    {
+      "source": 3,
+      "sampler": 0
+    },
+    {
+      "source": 4,
+      "sampler": 0
+    },
+    {
+      "source": 5,
+      "sampler": 0
+    },
+    {
+      "source": 6,
+      "sampler": 1
+    },
+    {
       "source": 6,
       "sampler": 0
+    },
+    {
+      "source": 7,
+      "sampler": 1
     },
     {
       "source": 7,
@@ -496,508 +412,209 @@
       "sampler": 0
     },
     {
-      "source": 12,
-      "sampler": 0
-    },
-    {
-      "source": 13,
-      "sampler": 0
-    },
-    {
-      "source": 14,
-      "sampler": 0
-    },
-    {
-      "source": 15,
-      "sampler": 0
-    },
-    {
-      "source": 16,
-      "sampler": 0
-    },
-    {
-      "source": 17,
-      "sampler": 0
-    },
-    {
-      "source": 18,
-      "sampler": 0
-    },
-    {
-      "source": 19,
-      "sampler": 0
-    },
-    {
-      "source": 20,
-      "sampler": 0
-    },
-    {
-      "source": 21,
-      "sampler": 0
-    },
-    {
-      "source": 22,
-      "sampler": 0
-    },
-    {
-      "source": 23,
-      "sampler": 0
-    },
-    {
-      "source": 24,
-      "sampler": 0
-    },
-    {
-      "source": 25,
-      "sampler": 0
-    },
-    {
-      "source": 26,
-      "sampler": 0
-    },
-    {
-      "source": 27,
-      "sampler": 0
-    },
-    {
-      "source": 28,
-      "sampler": 0
-    },
-    {
-      "source": 29,
-      "sampler": 0
-    },
-    {
-      "source": 30,
-      "sampler": 0
-    },
-    {
-      "source": 31,
-      "sampler": 0
-    },
-    {
-      "source": 32,
-      "sampler": 0
-    },
-    {
-      "source": 3,
-      "sampler": 0
-    },
-    {
-      "source": 4,
-      "sampler": 0
-    },
-    {
-      "source": 5,
-      "sampler": 0
-    },
-    {
-      "source": 0,
-      "sampler": 0
-    },
-    {
       "source": 1,
       "sampler": 0
     },
     {
-      "source": 2,
+      "source": 0,
       "sampler": 0
     }
   ],
   "images": [
     {
       "mimeType": "image/png",
-      "uri": "bishop_white_color.png"
+      "uri": "bishop_white.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "bishop_white_normal.png"
+      "uri": "bishop_black.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "bishop_white_orm.png"
+      "uri": "king_black.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "bishop_black_color.png"
+      "uri": "king_white.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "bishop_black_normal.png"
+      "uri": "queen_black.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "bishop_black_orm.png"
+      "uri": "queen_white.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "king_black_color.png"
+      "uri": "pawn_body_white.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "king_black_normal.png"
+      "uri": "pawn_body_black.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "king_black_orm.png"
+      "uri": "castle_black.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "king_white_color.png"
+      "uri": "castle_white.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "king_white_normal.png"
+      "uri": "knight_black.png"
     },
     {
       "mimeType": "image/png",
-      "uri": "king_white_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "queen_black_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "queen_black_normal.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "queen_black_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "queen_white_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "queen_white_normal.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "queen_white_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "chessboard_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "chessboard_normal.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "chessboard_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "pawn_top_white_normal.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "pawn_top_white_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "pawn_body_white_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "pawn_body_black_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "castle_black_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "castle_black_normal.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "castle_black_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "castle_white_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "knight_black_color.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "knight_black_normal.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "knight_black_orm.png"
-    },
-    {
-      "mimeType": "image/png",
-      "uri": "knight_white_color.png"
+      "uri": "knight_white.png"
     }
   ],
   "buffers": [
     {
       "uri": "chess.bin",
-      "byteLength": 3966020
+      "byteLength": 987156
     }
   ],
   "materials": [
     {
       "name": "King_Black",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
           "index": 0
-        },
-        "metallicRoughnessTexture": {
-          "index": 2
         }
-      },
-      "normalTexture": {
-        "index": 1
-      },
-      "occlusionTexture": {
-        "index": 2
       }
     },
     {
       "name": "King_White",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 3
-        },
-        "metallicRoughnessTexture": {
-          "index": 5
+          "index": 1
         }
-      },
-      "normalTexture": {
-        "index": 4
-      },
-      "occlusionTexture": {
-        "index": 5
       }
     },
     {
       "name": "Queen_Black",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 6
-        },
-        "metallicRoughnessTexture": {
-          "index": 8
+          "index": 2
         }
-      },
-      "normalTexture": {
-        "index": 7
-      },
-      "occlusionTexture": {
-        "index": 8
       }
     },
     {
       "name": "Queen_White",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 9
-        },
-        "metallicRoughnessTexture": {
-          "index": 11
+          "index": 3
         }
-      },
-      "normalTexture": {
-        "index": 10
-      },
-      "occlusionTexture": {
-        "index": 11
-      }
-    },
-    {
-      "name": "Chessboard",
-      "pbrMetallicRoughness": {
-        "baseColorTexture": {
-          "index": 12
-        },
-        "metallicRoughnessTexture": {
-          "index": 14
-        }
-      },
-      "normalTexture": {
-        "index": 13
-      },
-      "occlusionTexture": {
-        "index": 14
       }
     },
     {
       "name": "Pawn_Top_White",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [
-          1,
-          1,
-          0.828000009059906,
-          1
-        ],
-        "metallicRoughnessTexture": {
-          "index": 16
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 4
         }
-      },
-      "normalTexture": {
-        "index": 15
       }
     },
     {
       "name": "Pawn_Body_White",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 17
-        },
-        "metallicRoughnessTexture": {
-          "index": 16
+          "index": 5
         }
-      },
-      "normalTexture": {
-        "index": 15
-      },
-      "occlusionTexture": {
-        "index": 16
       }
     },
     {
       "name": "Pawn_Top_Black",
       "pbrMetallicRoughness": {
-        "baseColorFactor": [
-          0.2994999885559082,
-          0.5,
-          0.44999998807907104,
-          1
-        ],
-        "metallicRoughnessTexture": {
-          "index": 16
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
+        "baseColorTexture": {
+          "index": 6
         }
-      },
-      "normalTexture": {
-        "index": 15
       }
     },
     {
       "name": "Pawn_Body_Black",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 18
-        },
-        "metallicRoughnessTexture": {
-          "index": 16
+          "index": 7
         }
-      },
-      "normalTexture": {
-        "index": 15
-      },
-      "occlusionTexture": {
-        "index": 16
       }
     },
     {
       "name": "Castle_Black",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 19
-        },
-        "metallicRoughnessTexture": {
-          "index": 21
+          "index": 8
         }
-      },
-      "normalTexture": {
-        "index": 20
-      },
-      "occlusionTexture": {
-        "index": 21
       }
     },
     {
       "name": "Castle_White",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 22
-        },
-        "metallicRoughnessTexture": {
-          "index": 21
+          "index": 9
         }
-      },
-      "normalTexture": {
-        "index": 20
-      },
-      "occlusionTexture": {
-        "index": 21
       }
     },
     {
       "name": "Knight_Black",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 23
-        },
-        "metallicRoughnessTexture": {
-          "index": 25
+          "index": 10
         }
-      },
-      "normalTexture": {
-        "index": 24
-      },
-      "occlusionTexture": {
-        "index": 25
       }
     },
     {
       "name": "Knight_White",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 26
-        },
-        "metallicRoughnessTexture": {
-          "index": 25
+          "index": 11
         }
-      },
-      "normalTexture": {
-        "index": 24
-      },
-      "occlusionTexture": {
-        "index": 25
       }
     },
     {
       "name": "Bishop_Black",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 27
-        },
-        "metallicRoughnessTexture": {
-          "index": 29
+          "index": 12
         }
-      },
-      "normalTexture": {
-        "index": 28
-      },
-      "occlusionTexture": {
-        "index": 29
       }
     },
     {
       "name": "Bishop_White",
       "pbrMetallicRoughness": {
+        "roughnessFactor": 0.35,
+        "metallicFactor": 0,
         "baseColorTexture": {
-          "index": 30
-        },
-        "metallicRoughnessTexture": {
-          "index": 32
+          "index": 13
         }
-      },
-      "normalTexture": {
-        "index": 31
-      },
-      "occlusionTexture": {
-        "index": 32
       }
     }
   ],
@@ -1007,10 +624,9 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 8,
-            "POSITION": 9,
-            "TANGENT": 10,
-            "TEXCOORD_0": 11
+            "NORMAL": 7,
+            "POSITION": 8,
+            "TEXCOORD_0": 9
           },
           "mode": 4,
           "material": 0,
@@ -1023,10 +639,9 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 8,
-            "POSITION": 9,
-            "TANGENT": 10,
-            "TEXCOORD_0": 11
+            "NORMAL": 7,
+            "POSITION": 8,
+            "TEXCOORD_0": 9
           },
           "mode": 4,
           "material": 1,
@@ -1039,10 +654,9 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 12,
-            "POSITION": 13,
-            "TANGENT": 14,
-            "TEXCOORD_0": 15
+            "NORMAL": 10,
+            "POSITION": 11,
+            "TEXCOORD_0": 12
           },
           "mode": 4,
           "material": 2,
@@ -1055,10 +669,9 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 12,
-            "POSITION": 13,
-            "TANGENT": 14,
-            "TEXCOORD_0": 15
+            "NORMAL": 10,
+            "POSITION": 11,
+            "TEXCOORD_0": 12
           },
           "mode": 4,
           "material": 3,
@@ -1067,14 +680,13 @@
       ]
     },
     {
-      "name": "Chessboard",
+      "name": "Pawn_Top_Shared",
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 16,
-            "POSITION": 17,
-            "TANGENT": 18,
-            "TEXCOORD_0": 19
+            "NORMAL": 13,
+            "POSITION": 14,
+            "TEXCOORD_0": 15
           },
           "mode": 4,
           "material": 4,
@@ -1083,14 +695,13 @@
       ]
     },
     {
-      "name": "Pawn_Top_Shared",
+      "name": "Pawn_Body_Shared",
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 20,
-            "POSITION": 21,
-            "TANGENT": 22,
-            "TEXCOORD_0": 23
+            "NORMAL": 16,
+            "POSITION": 17,
+            "TEXCOORD_0": 18
           },
           "mode": 4,
           "material": 5,
@@ -1099,30 +710,28 @@
       ]
     },
     {
-      "name": "Pawn_Body_Shared",
-      "primitives": [
-        {
-          "attributes": {
-            "NORMAL": 24,
-            "POSITION": 25,
-            "TANGENT": 26,
-            "TEXCOORD_0": 27
-          },
-          "mode": 4,
-          "material": 6,
-          "indices": 4
-        }
-      ]
-    },
-    {
       "name": "Pawn_Top_Shared",
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 20,
-            "POSITION": 21,
-            "TANGENT": 22,
-            "TEXCOORD_0": 23
+            "NORMAL": 13,
+            "POSITION": 14,
+            "TEXCOORD_0": 15
+          },
+          "mode": 4,
+          "material": 6,
+          "indices": 2
+        }
+      ]
+    },
+    {
+      "name": "Pawn_Body_Shared",
+      "primitives": [
+        {
+          "attributes": {
+            "NORMAL": 16,
+            "POSITION": 17,
+            "TEXCOORD_0": 18
           },
           "mode": 4,
           "material": 7,
@@ -1131,14 +740,13 @@
       ]
     },
     {
-      "name": "Pawn_Body_Shared",
+      "name": "Castle_Shared",
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 24,
-            "POSITION": 25,
-            "TANGENT": 26,
-            "TEXCOORD_0": 27
+            "NORMAL": 19,
+            "POSITION": 20,
+            "TEXCOORD_0": 21
           },
           "mode": 4,
           "material": 8,
@@ -1151,26 +759,24 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 28,
-            "POSITION": 29,
-            "TANGENT": 30,
-            "TEXCOORD_0": 31
+            "NORMAL": 19,
+            "POSITION": 20,
+            "TEXCOORD_0": 21
           },
           "mode": 4,
           "material": 9,
-          "indices": 5
+          "indices": 4
         }
       ]
     },
     {
-      "name": "Castle_Shared",
+      "name": "Knight_Shared",
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 28,
-            "POSITION": 29,
-            "TANGENT": 30,
-            "TEXCOORD_0": 31
+            "NORMAL": 22,
+            "POSITION": 23,
+            "TEXCOORD_0": 24
           },
           "mode": 4,
           "material": 10,
@@ -1183,26 +789,24 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 32,
-            "POSITION": 33,
-            "TANGENT": 34,
-            "TEXCOORD_0": 35
+            "NORMAL": 22,
+            "POSITION": 23,
+            "TEXCOORD_0": 24
           },
           "mode": 4,
           "material": 11,
-          "indices": 6
+          "indices": 5
         }
       ]
     },
     {
-      "name": "Knight_Shared",
+      "name": "Bishop_Shared",
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 32,
-            "POSITION": 33,
-            "TANGENT": 34,
-            "TEXCOORD_0": 35
+            "NORMAL": 25,
+            "POSITION": 26,
+            "TEXCOORD_0": 27
           },
           "mode": 4,
           "material": 12,
@@ -1215,30 +819,13 @@
       "primitives": [
         {
           "attributes": {
-            "NORMAL": 36,
-            "POSITION": 37,
-            "TANGENT": 38,
-            "TEXCOORD_0": 39
+            "NORMAL": 25,
+            "POSITION": 26,
+            "TEXCOORD_0": 27
           },
           "mode": 4,
           "material": 13,
-          "indices": 7
-        }
-      ]
-    },
-    {
-      "name": "Bishop_Shared",
-      "primitives": [
-        {
-          "attributes": {
-            "NORMAL": 36,
-            "POSITION": 37,
-            "TANGENT": 38,
-            "TEXCOORD_0": 39
-          },
-          "mode": 4,
-          "material": 14,
-          "indices": 7
+          "indices": 6
         }
       ]
     }
@@ -1301,20 +888,6 @@
       "mesh": 3
     },
     {
-      "name": "Chessboard",
-      "translation": [
-        0,
-        0.0092575178599823,
-        0
-      ],
-      "scale": [
-        0.3527080714702606,
-        0.3527080714702606,
-        0.3527080714702606
-      ],
-      "mesh": 4
-    },
-    {
       "name": "Pawn_Body_W1",
       "translation": [
         0.21845926344394684,
@@ -1322,8 +895,8 @@
         -0.15599016845226288
       ],
       "children": [
-        6,
-        49
+        5,
+        48
       ]
     },
     {
@@ -1338,7 +911,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W2",
@@ -1348,8 +921,8 @@
         -0.15608981251716614
       ],
       "children": [
-        8,
-        50
+        7,
+        49
       ]
     },
     {
@@ -1364,7 +937,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W3",
@@ -1374,8 +947,8 @@
         -0.09414908289909364
       ],
       "children": [
-        10,
-        51
+        9,
+        50
       ]
     },
     {
@@ -1390,7 +963,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W4",
@@ -1400,8 +973,8 @@
         -0.03124999813735485
       ],
       "children": [
-        12,
-        52
+        11,
+        51
       ]
     },
     {
@@ -1416,7 +989,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W5",
@@ -1426,8 +999,8 @@
         -0.1564261019229889
       ],
       "children": [
-        14,
-        53
+        13,
+        52
       ]
     },
     {
@@ -1442,7 +1015,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W6",
@@ -1452,8 +1025,8 @@
         -0.1562434285879135
       ],
       "children": [
-        16,
-        54
+        15,
+        53
       ]
     },
     {
@@ -1468,7 +1041,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W7",
@@ -1478,8 +1051,8 @@
         -0.1564216911792755
       ],
       "children": [
-        18,
-        55
+        17,
+        54
       ]
     },
     {
@@ -1494,7 +1067,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_W8",
@@ -1504,8 +1077,8 @@
         -0.15629565715789795
       ],
       "children": [
-        20,
-        56
+        19,
+        55
       ]
     },
     {
@@ -1520,7 +1093,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 5
+      "mesh": 4
     },
     {
       "name": "Pawn_Body_B1",
@@ -1530,8 +1103,8 @@
         0.15638446807861328
       ],
       "children": [
-        22,
-        57
+        21,
+        56
       ]
     },
     {
@@ -1546,7 +1119,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B2",
@@ -1556,8 +1129,8 @@
         0.15617261826992035
       ],
       "children": [
-        24,
-        58
+        23,
+        57
       ]
     },
     {
@@ -1572,7 +1145,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B3",
@@ -1582,8 +1155,8 @@
         0.1562785506248474
       ],
       "children": [
-        26,
-        59
+        25,
+        58
       ]
     },
     {
@@ -1598,7 +1171,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B4",
@@ -1608,8 +1181,8 @@
         0.09357181191444396
       ],
       "children": [
-        28,
-        60
+        27,
+        59
       ]
     },
     {
@@ -1624,7 +1197,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B5",
@@ -1634,8 +1207,8 @@
         0.15634210407733917
       ],
       "children": [
-        30,
-        61
+        29,
+        60
       ]
     },
     {
@@ -1650,7 +1223,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B6",
@@ -1660,8 +1233,8 @@
         0.15609847009181976
       ],
       "children": [
-        32,
-        62
+        31,
+        61
       ]
     },
     {
@@ -1676,7 +1249,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B7",
@@ -1686,8 +1259,8 @@
         0.15625736117362976
       ],
       "children": [
-        34,
-        63
+        33,
+        62
       ]
     },
     {
@@ -1702,7 +1275,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Pawn_Body_B8",
@@ -1712,8 +1285,8 @@
         0.15628913044929504
       ],
       "children": [
-        36,
-        64
+        35,
+        63
       ]
     },
     {
@@ -1728,7 +1301,7 @@
         0.011043807491660118,
         0.011043807491660118
       ],
-      "mesh": 7
+      "mesh": 6
     },
     {
       "name": "Castle_B1",
@@ -1742,7 +1315,7 @@
         0.04854016564786434,
         0.04854016564786434
       ],
-      "mesh": 9
+      "mesh": 8
     },
     {
       "name": "Castle_B2",
@@ -1756,7 +1329,7 @@
         0.04854016564786434,
         0.04854016564786434
       ],
-      "mesh": 9
+      "mesh": 8
     },
     {
       "name": "Castle_W1",
@@ -1770,7 +1343,7 @@
         0.04854016564786434,
         0.04854016564786434
       ],
-      "mesh": 10
+      "mesh": 9
     },
     {
       "name": "Castle_W2",
@@ -1784,7 +1357,7 @@
         0.04854016564786434,
         0.04854016564786434
       ],
-      "mesh": 10
+      "mesh": 9
     },
     {
       "name": "Knight_B1",
@@ -1798,7 +1371,7 @@
         0.04994242452085018,
         0.04994242452085018
       ],
-      "mesh": 11
+      "mesh": 10
     },
     {
       "name": "Knight_B2",
@@ -1812,7 +1385,7 @@
         0.04994242452085018,
         0.04994242452085018
       ],
-      "mesh": 11
+      "mesh": 10
     },
     {
       "name": "Knight_W1",
@@ -1832,7 +1405,7 @@
         0.04994242452085018,
         0.049942424520850376
       ],
-      "mesh": 12
+      "mesh": 11
     },
     {
       "name": "Knight_W2",
@@ -1852,7 +1425,7 @@
         0.04994242452085018,
         0.049942424520850376
       ],
-      "mesh": 12
+      "mesh": 11
     },
     {
       "name": "Bishop_B1",
@@ -1866,7 +1439,7 @@
         0.06201696489006281,
         0.06201696489006281
       ],
-      "mesh": 13
+      "mesh": 12
     },
     {
       "name": "Bishop_B2",
@@ -1880,7 +1453,7 @@
         0.06201696489006281,
         0.06201696489006281
       ],
-      "mesh": 13
+      "mesh": 12
     },
     {
       "name": "Bishop_W1",
@@ -1894,7 +1467,7 @@
         0.06201696489006281,
         0.06201696489006281
       ],
-      "mesh": 14
+      "mesh": 13
     },
     {
       "name": "Bishop_W2",
@@ -1908,7 +1481,7 @@
         0.06201696489006281,
         0.06201696489006281
       ],
-      "mesh": 14
+      "mesh": 13
     },
     {
       "translation": [
@@ -1921,7 +1494,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -1934,7 +1507,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -1947,7 +1520,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -1960,7 +1533,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -1973,7 +1546,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -1986,7 +1559,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -1999,7 +1572,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -2012,7 +1585,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 6
+      "mesh": 5
     },
     {
       "translation": [
@@ -2025,7 +1598,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2038,7 +1611,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2051,7 +1624,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2064,7 +1637,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2077,7 +1650,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2090,7 +1663,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2103,7 +1676,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     },
     {
       "translation": [
@@ -2116,7 +1689,7 @@
         0.024879952892661095,
         0.024879952892661095
       ],
-      "mesh": 8
+      "mesh": 7
     }
   ],
   "scenes": [
@@ -2127,22 +1700,22 @@
         2,
         3,
         4,
-        5,
-        7,
-        9,
-        11,
-        13,
-        15,
-        17,
-        19,
-        21,
-        23,
-        25,
-        27,
-        29,
-        31,
-        33,
-        35,
+        6,
+        8,
+        10,
+        12,
+        14,
+        16,
+        18,
+        20,
+        22,
+        24,
+        26,
+        28,
+        30,
+        32,
+        34,
+        36,
         37,
         38,
         39,
@@ -2153,8 +1726,7 @@
         44,
         45,
         46,
-        47,
-        48
+        47
       ]
     }
   ],

@@ -19,6 +19,8 @@ constexpr auto pi = 3.14159265358979f;
 constexpr auto khronos_square = 0.0625f;
 constexpr auto turned_board_top = 0.25f;
 constexpr auto lathe_segments = 48;
+constexpr auto lathe_v_scale = 0.6f;
+constexpr auto marble_size = 512;
 
 using Vertex = Chess3D::Vertex;
 
@@ -42,10 +44,6 @@ void lathe(Geometry &geometry, const std::vector<glm::vec2> &profile) {
     float va, vb;
   };
   std::vector<Segment> segments;
-  auto length = 0.0f;
-  for (std::size_t i = 0; i + 1 < profile.size(); ++i) {
-    length += glm::length(profile[i + 1] - profile[i]);
-  }
   auto travelled = 0.0f;
   for (std::size_t i = 0; i + 1 < profile.size(); ++i) {
     const auto d = profile[i + 1] - profile[i];
@@ -53,9 +51,10 @@ void lathe(Geometry &geometry, const std::vector<glm::vec2> &profile) {
       continue;
     }
     const auto n = glm::normalize(glm::vec2{d.y, -d.x});
-    const auto va = travelled / length;
+    // v runs along the profile, in units, so that the texture has the same scale on every piece.
+    const auto va = travelled * lathe_v_scale;
     travelled += glm::length(d);
-    segments.push_back({profile[i], profile[i + 1], n, n, va, travelled / length});
+    segments.push_back({profile[i], profile[i + 1], n, n, va, travelled * lathe_v_scale});
   }
   // Smooth joints share the mean of the two normals.
   for (std::size_t i = 0; i + 1 < segments.size(); ++i) {
@@ -76,8 +75,9 @@ void lathe(Geometry &geometry, const std::vector<glm::vec2> &profile) {
     for (auto i = 0; i < lathe_segments; ++i) {
       const auto a0 = 2.0f * pi * static_cast<float>(i) / lathe_segments;
       const auto a1 = 2.0f * pi * static_cast<float>(i + 1) / lathe_segments;
-      const auto u0 = static_cast<float>(i) / lathe_segments;
-      const auto u1 = static_cast<float>(i + 1) / lathe_segments;
+      // The texture goes round twice.
+      const auto u0 = 2.0f * static_cast<float>(i) / lathe_segments;
+      const auto u1 = 2.0f * static_cast<float>(i + 1) / lathe_segments;
       geometry.quad(make(segment.a, segment.na, a0, u0, segment.va), make(segment.a, segment.na, a1, u1, segment.va),
                     make(segment.b, segment.nb, a1, u1, segment.vb), make(segment.b, segment.nb, a0, u0, segment.vb));
     }
@@ -185,6 +185,62 @@ void extrude(Geometry &geometry, const std::vector<glm::vec2> &shape, const floa
                   {to_world(b, -half_thickness), normal, {1, 1}, {}},
                   {to_world(a, -half_thickness), normal, {0, 1}, {}});
   }
+}
+
+// Value noise on a lattice that wraps around every period cells, so that the texture tiles.
+float lattice(const int x, const int y, const int period, const unsigned seed) {
+  auto h = static_cast<unsigned>(((x % period) + period) % period) * 374761393u +
+           static_cast<unsigned>(((y % period) + period) % period) * 668265263u + seed * 2246822519u;
+  h = (h ^ (h >> 13)) * 1274126177u;
+  return static_cast<float>((h ^ (h >> 16)) & 0xffffu) / 65535.0f;
+}
+
+float noise(const glm::vec2 p, const int period, const unsigned seed) {
+  const auto cell = glm::floor(p);
+  const auto f = p - cell;
+  const auto s = f * f * (3.0f - 2.0f * f);
+  const auto x = static_cast<int>(cell.x);
+  const auto y = static_cast<int>(cell.y);
+  const auto a = glm::mix(lattice(x, y, period, seed), lattice(x + 1, y, period, seed), s.x);
+  const auto b = glm::mix(lattice(x, y + 1, period, seed), lattice(x + 1, y + 1, period, seed), s.x);
+  return glm::mix(a, b, s.y);
+}
+
+// Fractal noise over the unit square, tiling.
+float fbm(const glm::vec2 uv, const unsigned seed) {
+  auto sum = 0.0f;
+  auto amplitude = 0.5f;
+  auto period = 4;
+  for (auto octave = 0; octave < 5; ++octave) {
+    sum += amplitude * noise(uv * static_cast<float>(period), period, seed + static_cast<unsigned>(octave));
+    amplitude *= 0.5f;
+    period *= 2;
+  }
+  return sum;
+}
+
+// A tiling marble: soft clouds of the base color crossed by veins.
+std::vector<std::uint8_t> marble(const glm::vec3 base, const glm::vec3 cloud, const glm::vec3 vein, const unsigned seed) {
+  std::vector<std::uint8_t> pixels(static_cast<std::size_t>(marble_size) * marble_size * 4);
+  for (auto y = 0; y < marble_size; ++y) {
+    for (auto x = 0; x < marble_size; ++x) {
+      const auto uv = (glm::vec2{static_cast<float>(x), static_cast<float>(y)} + 0.5f) / static_cast<float>(marble_size);
+      const auto clouds = fbm(uv, seed);
+      const auto turbulence = fbm(uv + 0.37f, seed + 11u);
+      // Whole numbers of waves across the square keep it tiling.
+      const auto wave = std::sin(2.0f * pi * (uv.x + 2.0f * uv.y) + 9.0f * turbulence);
+      const auto thin = std::pow(1.0f - std::abs(wave), 10.0f);
+      const auto fine = std::pow(1.0f - std::abs(std::sin(2.0f * pi * (3.0f * uv.x - uv.y) + 14.0f * clouds)), 24.0f);
+      auto color = glm::mix(base, cloud, glm::smoothstep(0.35f, 0.75f, clouds));
+      color = glm::mix(color, vein, std::min(1.0f, 0.75f * thin + 0.35f * fine));
+      auto *p = &pixels[(static_cast<std::size_t>(y) * marble_size + x) * 4];
+      for (auto i = 0; i < 3; ++i) {
+        p[i] = static_cast<std::uint8_t>(std::lround(std::clamp(color[i], 0.0f, 1.0f) * 255.0f));
+      }
+      p[3] = 255;
+    }
+  }
+  return pixels;
 }
 
 // The common foot of the turned pieces.
@@ -339,16 +395,21 @@ const gp::gl::TextureObject *Chess3D::texture(const std::string &path) {
                 static_cast<std::size_t>(rgba->w) * 4);
   }
   // glTF puts (0, 0) at the top left corner of an image, which is the first row given to OpenGL.
+  return texture(path, rgba->w, rgba->h, pixels);
+}
+
+const gp::gl::TextureObject *Chess3D::texture(const std::string &name, const int width, const int height,
+                                              const std::vector<std::uint8_t> &pixels) {
   auto texture = std::make_unique<gp::gl::TextureObject>(GL_TEXTURE_2D);
   texture->bind();
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-  texture->set_image(0, GL_RGBA8, rgba->w, rgba->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
+  texture->set_image(0, GL_RGBA8, width, height, 0, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data());
   glGenerateMipmap(GL_TEXTURE_2D);
   texture->set_parameter(GL_TEXTURE_MAG_FILTER, GL_LINEAR);
   texture->set_parameter(GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
   texture->set_parameter(GL_TEXTURE_WRAP_S, GL_REPEAT);
   texture->set_parameter(GL_TEXTURE_WRAP_T, GL_REPEAT);
-  return textures_.emplace(path, std::move(texture)).first->second.get();
+  return textures_.insert_or_assign(name, std::move(texture)).first->second.get();
 }
 
 Chess3D::Mesh Chess3D::make_mesh(const std::vector<Vertex> &vertices,
@@ -483,10 +544,7 @@ void Chess3D::load_khronos(PieceSet &pieces) {
     }
   };
 
-  auto board_range = glm::vec2{1e9f, -1e9f};
-  const auto *board = find_node(data, "Chessboard");
-  add_node(pieces.board, board, glm::vec3{0.0f}, add_node, board, board_range);
-  // The squares are where the pieces stand (the frame around them is a little higher).
+  // The pieces stand on the board of 2010, at the height their feet have in the set.
   auto squares = 1e9f;
 
   for (auto color = 0; color < 2; ++color) {
@@ -509,16 +567,16 @@ void Chess3D::load_khronos(PieceSet &pieces) {
     }
   }
   pieces.board_top = squares;
+  add_board(pieces);
 }
 
-void Chess3D::load_turned(PieceSet &pieces) {
-  pieces.board_top = turned_board_top;
-
+void Chess3D::add_board(PieceSet &pieces) {
   // The board of 2010 on a block of dark wood, 12 x 12 squares like the scene of the 2D view.
+  const auto top_y = pieces.board_top;
   Geometry top;
   constexpr auto half = 6.0f;
   const auto corner = [&](const float x, const float z) {
-    return Vertex{{x, turned_board_top, z}, {0, 1, 0}, {(x + half) / (2 * half), (half - z) / (2 * half)}, {}};
+    return Vertex{{x, top_y, z}, {0, 1, 0}, {(x + half) / (2 * half), (half - z) / (2 * half)}, {}};
   };
   top.quad(corner(-half, half), corner(half, half), corner(half, -half), corner(-half, -half));
   Material board_material;
@@ -527,18 +585,27 @@ void Chess3D::load_turned(PieceSet &pieces) {
   pieces.board.push_back(make_mesh(top.vertices, top.indices, board_material));
 
   Geometry sides;
-  box(sides, {0.0f, turned_board_top / 2.0f - 0.001f, 0.0f}, {half, turned_board_top / 2.0f, half});
+  box(sides, {0.0f, top_y / 2.0f - 0.001f, 0.0f}, {half, top_y / 2.0f, half});
   Material wood;
   wood.base_color = {0.11f, 0.055f, 0.025f, 1.0f};
   wood.roughness = 0.6f;
   pieces.board.push_back(make_mesh(sides.vertices, sides.indices, wood));
+}
 
+void Chess3D::load_turned(PieceSet &pieces) {
+  pieces.board_top = turned_board_top;
+
+  add_board(pieces);
+
+  // White and black marble, made here rather than loaded.
   Material ivory;
-  ivory.base_color = {0.72f, 0.62f, 0.45f, 1.0f};
-  ivory.roughness = 0.38f;
+  ivory.roughness = 0.3f;
+  ivory.color = texture("marble:white", marble_size, marble_size,
+                        marble({0.93f, 0.91f, 0.86f}, {0.84f, 0.82f, 0.78f}, {0.52f, 0.5f, 0.5f}, 7u));
   Material ebony;
-  ebony.base_color = {0.03f, 0.025f, 0.022f, 1.0f};
-  ebony.roughness = 0.3f;
+  ebony.roughness = 0.25f;
+  ebony.color = texture("marble:black", marble_size, marble_size,
+                        marble({0.05f, 0.05f, 0.055f}, {0.11f, 0.1f, 0.1f}, {0.42f, 0.4f, 0.38f}, 23u));
   for (auto type = 0; type < 6; ++type) {
     auto geometry = turned_piece(type);
     for (auto &v : geometry.vertices) {

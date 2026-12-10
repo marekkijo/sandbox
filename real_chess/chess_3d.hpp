@@ -8,6 +8,7 @@
 #include <glm/glm.hpp>
 
 #include <array>
+#include <cstdint>
 #include <map>
 #include <memory>
 #include <string>
@@ -19,8 +20,9 @@ namespace real_chess {
 class Chess3D {
 public:
   enum class Set {
-    Khronos, // "A Beautiful Game", the Khronos glTF sample chess set (CC BY 4.0)
-    Turned,  // pieces turned on a lathe in code, on the board of 2010
+    Khronos, // the pieces of "A Beautiful Game", the Khronos glTF sample chess set (CC BY 4.0)
+    Turned,  // pieces turned on a lathe in code, of marble made in code
+    // Both stand on the board of 2010.
   };
 
   struct Piece {
@@ -30,7 +32,7 @@ public:
     float scale{1.0f};
   };
 
-  // board_texture: the board of 2010, put on the board of the turned set.
+  // board_texture: the board of 2010, which both sets stand on.
   explicit Chess3D(const gp::gl::TextureObject *board_texture);
   ~Chess3D();
 
@@ -84,6 +86,9 @@ private:
   void load_khronos(PieceSet &set);
   void load_turned(PieceSet &set);
   const gp::gl::TextureObject *texture(const std::string &path);
+  const gp::gl::TextureObject *texture(const std::string &name, int width, int height,
+                                       const std::vector<std::uint8_t> &pixels);
+  void add_board(PieceSet &set);
   static Mesh make_mesh(const std::vector<Vertex> &vertices, const std::vector<std::uint32_t> &indices,
                         const Material &material);
   void draw_model(const Model &model, const glm::mat4 &transform);

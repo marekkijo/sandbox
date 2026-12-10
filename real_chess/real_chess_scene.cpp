@@ -21,18 +21,8 @@ constexpr auto scene_half_size = 6.0f;
 
 constexpr auto drag_threshold = 8.0f; // window units before a press becomes a turn of the 3D board
 constexpr auto piece_radius = 0.42f;  // of the cylinder a piece is picked by in 3D
+constexpr auto pi = 3.14159265358979f;
 
-// The colors of the captions of 2010.
-const LabelPart orange(const std::string &text) {
-  return {text, {1.0f, 0.78f, 0.32f}, {0.95f, 0.38f, 0.04f}, {0.32f, 0.1f, 0.0f}};
-}
-const LabelPart white_piece(const std::string &text) {
-  return {text, {1.0f, 1.0f, 1.0f}, {0.72f, 0.72f, 0.76f}, {0.04f, 0.04f, 0.05f}};
-}
-const LabelPart black_piece(const std::string &text) {
-  return {text, {0.38f, 0.38f, 0.42f}, {0.06f, 0.06f, 0.08f}, {0.92f, 0.92f, 0.92f}};
-}
-const LabelPart versus() { return {" vs. ", {1.0f, 0.4f, 0.4f}, {0.62f, 0.0f, 0.0f}, {0.14f, 0.0f, 0.0f}}; }
 
 bool inside(const glm::vec2 pt, const float x, const float y, const float w, const float h) {
   return pt.x >= x - w / 2.0f && pt.x <= x + w / 2.0f && pt.y >= y - h / 2.0f && pt.y <= y + h / 2.0f;
@@ -78,10 +68,12 @@ void afterTween(const tweener::TWEENid id, void *obj) {
     switch (gui->engine.actState) {
     case STATE_NOTHING:
       gui->genPending = true;
+      gui->fly_to_side_to_move();
       break;
     case STATE_CHECK:
       gui->gfxList.push_back(gui->gfxTab[GFXID_CHECK]);
       gui->genPending = true;
+      gui->fly_to_side_to_move();
       break;
     case STATE_PAT:
       gui->gfxList.push_back(gui->gfxTab[GFXID_PAT]);
@@ -132,8 +124,6 @@ void RealChessScene::setup() {
   initObjects();
 
   chess3d_ = std::make_unique<Chess3D>(textures_[12].get());
-  labels_ = std::make_unique<Labels>("data/Sniglet-ExtraBold.ttf");
-  defineLabels();
 
   // A round soft shadow, darkest in the middle.
   constexpr auto shadow_size = 64;
@@ -173,7 +163,6 @@ void RealChessScene::setup() {
 
 void RealChessScene::teardown() {
   chess3d_.reset();
-  labels_.reset();
   shadow_.reset();
   program_.reset();
   vbo_.reset();
@@ -194,6 +183,7 @@ void RealChessScene::update(const float /*seconds*/) {
 
 void RealChessScene::draw() {
   tw.makeStep();
+  apply_flight();
 
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
   glEnable(GL_DEPTH_TEST);
@@ -207,7 +197,6 @@ void RealChessScene::draw() {
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   // The board is a square in the middle of the window (the 3D view uses the whole window, the menus stay in the square).
   const auto side = std::min(width(), height());
-  labels_->set_pixel_height(static_cast<int>(static_cast<float>(side) / (2.0f * scene_half_size)));
   if (is3D()) {
     draw3D();
     glClear(GL_DEPTH_BUFFER_BIT);
@@ -734,15 +723,17 @@ void RealChessScene::drawButts() {
       setColor(0.0f, 0.75f, 0.0f, 0.75f);
       drawButtHiLight(butt);
     }
+    bindTexture(butt.texid);
     setColor(1.0f, 1.0f, 1.0f, 1.0f);
-    drawLabelled(butt.texid, butt.x, butt.y, 21.0f, butt.w, butt.h);
+    drawBlock(butt.x, butt.y, 21.0f, butt.w, butt.h);
   }
 }
 
 void RealChessScene::drawGFX() {
   for (const auto &gfx : gfxList) {
+    bindTexture(gfx.texid);
     setColor(1.0f, 1.0f, 1.0f, 1.0f);
-    drawLabelled(gfx.texid, gfx.x, gfx.y, 30.0f, gfx.w, gfx.h);
+    drawBlock(gfx.x, gfx.y, 30.0f, gfx.w, gfx.h);
   }
 }
 
@@ -779,38 +770,6 @@ void RealChessScene::setColor(const float r, const float g, const float b, const
 }
 
 void RealChessScene::setTexturing(const bool enabled) { program_->set_uniform("use_texture", enabled ? 1 : 0); }
-
-// The captions and the buttons with text: the texts and colors of the images of 2010, drawn from a font.
-void RealChessScene::defineLabels() {
-  labels_->define(16, {orange("Check")});
-  labels_->define(17, {orange("Checkmate")});
-  labels_->define(18, {orange("Stalemate")});
-  labels_->define(19, {white_piece("White wins")});
-  labels_->define(20, {black_piece("Black wins")});
-  labels_->define(21, {white_piece("CPU"), versus(), black_piece("CPU")});
-  labels_->define(22, {white_piece("Player"), versus(), black_piece("CPU")});
-  labels_->define(23, {white_piece("CPU"), versus(), black_piece("Player")});
-  labels_->define(24, {white_piece("Player"), versus(), black_piece("Player")});
-  labels_->define(25, {{"Easy", {0.62f, 1.0f, 0.5f}, {0.08f, 0.62f, 0.1f}, {0.0f, 0.16f, 0.0f}}});
-  labels_->define(26, {{"Normal", {0.5f, 0.6f, 1.0f}, {0.06f, 0.12f, 0.72f}, {0.95f, 0.95f, 1.0f}}});
-  labels_->define(27, {{"Hard", {1.0f, 0.42f, 0.42f}, {0.68f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}}});
-  labels_->define(28, {{"Again???", {0.5f, 0.6f, 1.0f}, {0.06f, 0.12f, 0.72f}, {0.95f, 0.95f, 1.0f}}});
-  labels_->define(29, {orange("Draw")});
-}
-
-// A label fitted into the rectangle with its own proportions, or the image of 2010 for the rest (the pieces of the
-// promotion buttons).
-void RealChessScene::drawLabelled(const int texid, const float x, const float y, const float z, const float w,
-                                  const float h) {
-  if (!labels_->has(texid)) {
-    bindTexture(texid);
-    drawBlock(x, y, z, w, h);
-    return;
-  }
-  const auto aspect = labels_->bind(texid);
-  const auto fitted_w = std::min(w, h * aspect);
-  drawBlock(x, y, z, fitted_w, fitted_w / aspect);
-}
 
 bool RealChessScene::is3D() const { return view_ != 0; }
 
@@ -865,7 +824,58 @@ glm::vec2 RealChessScene::to_board(const glm::vec2 point) const {
 }
 
 // The player who plays alone sits at their side of the board.
-void RealChessScene::face_player() { camera_.rotation.y = playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f; }
+void RealChessScene::face_player() {
+  flying_ = false;
+  camera_.rotation.y = playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f;
+}
+
+void RealChessScene::fly_to_side_to_move() {
+  if (playMode != BID_PLAYER_VS_PLAYER && playMode != BID_CPU_VS_CPU) {
+    return;
+  }
+  // A flight in progress ends first; its end looks again where the camera should be.
+  if (flying_) {
+    return;
+  }
+  const auto target = engine.actMoveColor == COLOR_WHITE ? 0.0f : 180.0f;
+  auto delta = std::fmod(target - camera_.rotation.y, 360.0f);
+  if (delta > 180.0f) {
+    delta -= 360.0f;
+  } else if (delta <= -180.0f) {
+    delta += 360.0f;
+  }
+  if (std::abs(delta) < 1.0f) {
+    return;
+  }
+  if (!is3D()) {
+    camera_.rotation.y = target;
+    return;
+  }
+  flight_yaw_from_ = camera_.rotation.y;
+  flight_yaw_delta_ = delta;
+  flight_pitch_ = camera_.rotation.x;
+  flight_ = 0.0f;
+  flying_ = true;
+  tweener::TWEEN flight(1400, tweener::INOUT_CUBIC, 0,
+                        [](tweener::TWEENid, void *obj) {
+                          auto *scene = static_cast<RealChessScene *>(obj);
+                          scene->apply_flight();
+                          scene->flying_ = false;
+                          scene->fly_to_side_to_move();
+                        },
+                        this);
+  flight.addParam(&flight_, 1.0f);
+  tw.addTween(flight);
+}
+
+// The camera turns half round and rises over the middle of the board on the way.
+void RealChessScene::apply_flight() {
+  if (!flying_) {
+    return;
+  }
+  camera_.rotation.y = flight_yaw_from_ + flight_yaw_delta_ * flight_;
+  camera_.rotation.x = flight_pitch_ + (84.0f - flight_pitch_) * std::sin(pi * flight_);
+}
 
 void RealChessScene::draw3D() {
   glViewport(0, 0, width(), height());
