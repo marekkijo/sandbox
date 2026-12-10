@@ -31,8 +31,8 @@ struct Lighting {
   Shading shading{Shading::Normals};
   glm::vec3 light{}; /**< Where the light is */
   glm::vec3 light_color{1.0f};
-  glm::vec3 shadow_color{0.35f, 0.4f, 0.5f};
-  float ambient{0.25f};
+  glm::vec3 shadow_color{0.25f, 0.28f, 0.36f};
+  float ambient{0.1f};
   float normal_jitter{0.3f}; /**< How far the normals tilt away from the direction out of the center */
   float density{1.0f};       /**< How much the cloud darkens the light passing it */
   float opacity{0.35f};

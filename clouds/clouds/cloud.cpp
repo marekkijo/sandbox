@@ -175,7 +175,9 @@ const std::vector<Sprite> &Cloud::light(const Lighting &lighting, const glm::vec
     if (lighting.shading != Shading::LightPath) {
       const auto out = glm::length(point.home) > 1e-4f ? glm::normalize(point.home) : glm::vec3{0.0f, 1.0f, 0.0f};
       const auto normal = glm::normalize(out + point.jitter * lighting.normal_jitter * 2.0f);
-      lit *= std::max(glm::dot(normal, to_light), 0.0f) * 0.85f + 0.15f;
+      // Half-Lambert: the far side fades out gradually instead of being cut off at the terminator.
+      const auto facing = 0.5f + 0.5f * glm::dot(normal, to_light);
+      lit *= facing * facing;
     }
     if (uses_path) {
       // March to the light through the grid and add up the cloud on the way.

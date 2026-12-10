@@ -107,7 +107,7 @@ struct LightColors {
 
 constexpr std::array<LightColors, 3> light_colors = {
     {
-     {{1.0f, 1.0f, 1.0f}, {0.3f, 0.33f, 0.4f}},
+     {{1.0f, 1.0f, 1.0f}, {0.22f, 0.25f, 0.33f}},
      {{1.0f, 0.75f, 0.5f}, {0.35f, 0.25f, 0.4f}},
      {{0.8f, 0.9f, 1.0f}, {0.12f, 0.15f, 0.25f}},
      }
@@ -265,7 +265,8 @@ void CloudsScene::draw() {
   }
 
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  // The alpha of the window stays 1: in the browser the page would show through the cloud.
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
   sprite_program_->use();
   sprite_program_->set_uniform("view", view);
   sprite_program_->set_uniform("projection", projection);
