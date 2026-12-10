@@ -40,7 +40,10 @@ void TextureObject::set_sub_image(const GLint level,
   glTexSubImage2D(target(), level, xoffset, yoffset, width, height, format, type, data);
 }
 
-void TextureObject::get_image(const GLint level, const GLenum format, const GLenum type, void *data) const {
+void TextureObject::get_image([[maybe_unused]] const GLint level,
+                              [[maybe_unused]] const GLenum format,
+                              [[maybe_unused]] const GLenum type,
+                              [[maybe_unused]] void *data) const {
 #ifndef __EMSCRIPTEN__
   glGetTexImage(target(), level, format, type, data);
 #else
@@ -64,7 +67,7 @@ void TextureObject::set_parameter(const GLenum pname, const GLint *params) const
   glTexParameteriv(target(), pname, params);
 }
 
-void TextureObject::set_parameter_I(const GLenum pname, const GLint *params) const {
+void TextureObject::set_parameter_I([[maybe_unused]] const GLenum pname, [[maybe_unused]] const GLint *params) const {
 #ifndef __EMSCRIPTEN__
   glTexParameterIiv(target(), pname, params);
 #else
@@ -72,7 +75,7 @@ void TextureObject::set_parameter_I(const GLenum pname, const GLint *params) con
 #endif
 }
 
-void TextureObject::set_parameter_I(const GLenum pname, const GLuint *params) const {
+void TextureObject::set_parameter_I([[maybe_unused]] const GLenum pname, [[maybe_unused]] const GLuint *params) const {
 #ifndef __EMSCRIPTEN__
   glTexParameterIuiv(target(), pname, params);
 #else
@@ -88,7 +91,7 @@ void TextureObject::get_parameter(const GLenum pname, GLint *params) const {
   glGetTexParameteriv(target(), pname, params);
 }
 
-void TextureObject::get_parameter_I(const GLenum pname, GLint *params) const {
+void TextureObject::get_parameter_I([[maybe_unused]] const GLenum pname, [[maybe_unused]] GLint *params) const {
 #ifndef __EMSCRIPTEN__
   glGetTexParameterIiv(target(), pname, params);
 #else
@@ -96,7 +99,7 @@ void TextureObject::get_parameter_I(const GLenum pname, GLint *params) const {
 #endif
 }
 
-void TextureObject::get_parameter_I(const GLenum pname, GLuint *params) const {
+void TextureObject::get_parameter_I([[maybe_unused]] const GLenum pname, [[maybe_unused]] GLuint *params) const {
 #ifndef __EMSCRIPTEN__
   glGetTexParameterIuiv(target(), pname, params);
 #else
