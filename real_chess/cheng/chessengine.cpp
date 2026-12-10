@@ -1,5 +1,7 @@
 #include "chessengine.h"
 
+#include <algorithm>
+
 CHESSBOARD CHESSENGINE::chboard;
 
 CHESSENGINE::CHESSENGINE(void)
@@ -51,6 +53,9 @@ void CHESSENGINE::resetAll(void)
     iterCount = 0;
     actIterCount = 0;
     countingWag = 0;
+
+    posHistory.clear();
+    halfmoveClock = 0;
 }
 
 void CHESSENGINE::init(void)
@@ -91,6 +96,8 @@ void CHESSENGINE::init(void)
     chboard.bchess[13] = new BISHOP(COLOR_BLACK, 5, 7);
     chboard.bchess[14] = new KNIGHT(COLOR_BLACK, 6, 7);
     chboard.bchess[15] = new ROOK(  COLOR_BLACK, 7, 7);
+
+    posHistory.push_back(positionKey());
 }
 
 void CHESSENGINE::genMoves(void)
@@ -135,7 +142,12 @@ CHESSMOVE CHESSENGINE::useBestMove()
 
 void CHESSENGINE::useMove(list<CHESSMOVE>::iterator move)
 {
+    // A capture or a pawn move can't be undone: it resets the fifty-move count.
+    const bool irreversible = move->type != TYPE_NORMAL ||
+                              chboard.pools[move->srcx][move->srcy]->type == TYPE_PAWN;
     makeMove(move);
+    halfmoveClock = irreversible ? 0 : halfmoveClock + 1;
+    posHistory.push_back(positionKey());
     checkState();
 }
 
@@ -166,7 +178,23 @@ void CHESSENGINE::checkState()
             it ++;
     }
     if(mlist.empty())
+    {
         actState = actState == STATE_CHECK ? STATE_CHECKMATE : STATE_PAT;
+        return;
+    }
+
+    // The draws a game between two computers needs to end.
+    const unsigned long long key = posHistory.back();
+    int occurrences = 0;
+    for(vector<unsigned long long>::const_iterator it(posHistory.begin()); it != posHistory.end(); it ++)
+        if(*it == key)
+            occurrences ++;
+    if(occurrences >= 3)
+        actState = STATE_DRAW_REPETITION;
+    else if(halfmoveClock >= 100)
+        actState = STATE_DRAW_50_MOVES;
+    else if(insufficientMaterial())
+        actState = STATE_DRAW_MATERIAL;
 }
 
 void CHESSENGINE::calcMoves(void)
@@ -237,6 +265,8 @@ void CHESSENGINE::calcMoves(void)
 
     if(actIterCount == 0)
     {
+        if(iterCount > 0)
+            penalizeRepetitions(&mlist);
         sortMoves(&mlist);
         if(genCallback != 0)
             genCallback(genCallbackObject);
@@ -479,6 +509,107 @@ void CHESSENGINE::getCheckPoints(list<CHESSMOVE>::iterator move)
     {
         if(chboard.wchess[12]->isUnderAttack())
             *countingWag += actCalcColor != actMoveColor ? 20 : -80;
+    }
+}
+
+unsigned long long CHESSENGINE::positionKey()
+{
+    // FNV-1a over the squares and the state that decides the possible moves.
+    unsigned long long key = 14695981039346656037ULL;
+    const auto mix = [&key](unsigned int value)
+    {
+        key ^= value;
+        key *= 1099511628211ULL;
+    };
+    for(int x = 0; x < 8; x ++)
+        for(int y = 0; y < 8; y ++)
+        {
+            const CHESS *ch = chboard.pools[x][y];
+            mix(ch == 0 ? 0 : 1 + ch->color * 6 + ch->type);
+        }
+    mix(actMoveColor);
+    const CHESS *const kings[2] = {chboard.wchess[12], chboard.bchess[12]};
+    const CHESS *const rooks[4] = {chboard.wchess[8], chboard.wchess[15], chboard.bchess[8], chboard.bchess[15]};
+    for(int i = 0; i < 4; i ++)
+        mix(kings[i / 2]->mnum == 0 && rooks[i]->live && rooks[i]->mnum == 0);
+    // A pawn that has just jumped can be taken en passant only in this position.
+    mix(!mhist.empty() && mhist.back().type == TYPE_JUMP ? 1 + mhist.back().dstx : 0);
+    return key;
+}
+
+int CHESSENGINE::repetitionsAfter(list<CHESSMOVE>::iterator move)
+{
+    // Only a quiet move of a piece can bring back a position of the game.
+    if(move->type != TYPE_NORMAL || chboard.pools[move->srcx][move->srcy]->type == TYPE_PAWN)
+        return 0;
+    makeMove(move);
+    const unsigned long long key = positionKey();
+    undoMove();
+    int count = 0;
+    // Positions before the last capture or pawn move can't come back.
+    const size_t first = posHistory.size() > halfmoveClock + 1 ? posHistory.size() - halfmoveClock - 1 : 0;
+    for(size_t i = first; i < posHistory.size(); i ++)
+        if(posHistory[i] == key)
+            count ++;
+    return count;
+}
+
+double CHESSENGINE::materialBalance()
+{
+    static const double values[6] = {0.0, 9.0, 5.0, 3.0, 3.0, 1.0}; // king, queen, rook, knight, bishop, pawn
+    double balance = 0.0;
+    for(int i = 0; i < 16; i ++)
+    {
+        if(chboard.wchess[i]->live)
+            balance += values[chboard.wchess[i]->type];
+        if(chboard.bchess[i]->live)
+            balance -= values[chboard.bchess[i]->type];
+    }
+    return actMoveColor == COLOR_WHITE ? balance : -balance;
+}
+
+bool CHESSENGINE::insufficientMaterial()
+{
+    // A lone king against a king, with at most one bishop or knight on the board.
+    int minors = 0;
+    for(int i = 0; i < 16; i ++)
+    {
+        const CHESS *const pieces[2] = {chboard.wchess[i], chboard.bchess[i]};
+        for(int j = 0; j < 2; j ++)
+        {
+            if(!pieces[j]->live || pieces[j]->type == TYPE_KING)
+                continue;
+            if(pieces[j]->type != TYPE_BISHOP && pieces[j]->type != TYPE_KNIGHT)
+                return false;
+            minors ++;
+        }
+    }
+    return minors <= 1;
+}
+
+void CHESSENGINE::penalizeRepetitions(list<CHESSMOVE> *mlist)
+{
+    if(mlist->empty())
+        return;
+    double lo = mlist->front().wag, hi = mlist->front().wag;
+    for(list<CHESSMOVE>::iterator it(mlist->begin()); it != mlist->end(); it ++)
+    {
+        lo = min(lo, it->wag);
+        hi = max(hi, it->wag);
+    }
+    // The values grow with the search depth, so the penalty follows their spread.
+    const double step = max(1.0, (hi - lo) / 2.0);
+    const double balance = materialBalance();
+    for(list<CHESSMOVE>::iterator it(mlist->begin()); it != mlist->end(); it ++)
+    {
+        const int repetitions = repetitionsAfter(it);
+        if(repetitions == 0)
+            continue;
+        if(repetitions >= 2)
+            // The third time ends the game in a draw: welcome when behind, avoided otherwise.
+            it->wag = balance < 0.0 ? hi + step : lo - step;
+        else
+            it->wag -= step;
     }
 }
 

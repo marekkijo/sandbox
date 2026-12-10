@@ -79,6 +79,12 @@ void afterTween(const tweener::TWEENid id, void *obj) {
       }
       gui->buttList.push_back(gui->buttTab[BID_AGAIN]);
       break;
+    case STATE_DRAW_REPETITION:
+    case STATE_DRAW_50_MOVES:
+    case STATE_DRAW_MATERIAL:
+      gui->gfxList.push_back(gui->gfxTab[GFXID_DRAW]);
+      gui->buttList.push_back(gui->buttTab[BID_AGAIN]);
+      break;
     }
   }
 }
@@ -383,11 +389,11 @@ bool RealChessScene::isYourTurn() const {
 }
 
 void RealChessScene::loadTextures() {
-  static constexpr std::array<const char *, 29> names{
+  static constexpr std::array<const char *, 30> names{
       "whiteKing", "whiteQueen",  "whiteRook",   "whiteKnight", "whiteBishop", "whitePawn", "blackKing", "blackQueen",
       "blackRook", "blackKnight", "blackBishop", "blackPawn",   "board",       "border1",   "border2",   "border3",
       "check",     "checkmate",   "pat",         "whiteWin",    "blackWin",    "CvC",       "PvC",       "CvP",
-      "PvP",       "easy",        "normal",      "hard",        "again"};
+      "PvP",       "easy",        "normal",      "hard",        "again",     "draw"};
 
   using SurfacePtr = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
   for (std::size_t i = 0; i < names.size(); ++i) {
@@ -443,6 +449,7 @@ void RealChessScene::initObjects() {
   gfxTab[GFXID_PAT] = {18, -5.1f, -5.5f, 4.0f, 1.0f};
   gfxTab[GFXID_WHITEWIN] = {19, -4.0f, -5.5f, 4.0f, 1.0f};
   gfxTab[GFXID_BLACKWIN] = {20, -4.0f, -5.5f, 4.0f, 1.0f};
+  gfxTab[GFXID_DRAW] = {29, -4.8f, -5.5f, 4.0f, 1.0f};
 }
 
 glm::vec2 RealChessScene::to_scene(const glm::vec2 point) const {

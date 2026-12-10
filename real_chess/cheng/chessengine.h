@@ -3,6 +3,7 @@
 
 #include <iostream>
 #include <list>
+#include <vector>
 #include <stdlib.h>
 #include <math.h>
 #include <time.h>
@@ -26,7 +27,14 @@ enum CHESS_STATE
     STATE_NOTHING,
     STATE_PAT,
     STATE_CHECK,
-    STATE_CHECKMATE
+    STATE_CHECKMATE,
+    /*
+    draws (added in 2026): threefold repetition, the fifty-move rule
+    and too little material to mate
+    */
+    STATE_DRAW_REPETITION,
+    STATE_DRAW_50_MOVES,
+    STATE_DRAW_MATERIAL
 };
 
 /*
@@ -47,6 +55,12 @@ public:
     unsigned int iterCount;
     unsigned int actIterCount;
     double *countingWag;
+    /*
+    the positions of the game so far (without the simulated moves) and
+    the half-moves since the last capture or pawn move (added in 2026)
+    */
+    vector<unsigned long long> posHistory;
+    unsigned int halfmoveClock;
     void (*genCallback)(void *pt);
     void *genCallbackObject;
 
@@ -114,6 +128,25 @@ public:
     */
     void getPoints(list<CHESSMOVE>::iterator move);
     void getCheckPoints(list<CHESSMOVE>::iterator move);
+    /*
+    added in 2026: the key of the current position (pieces, side to move,
+    castling rights and en passant)
+    */
+    unsigned long long positionKey();
+    /*
+    how many times the position after the move has already occurred in the game
+    */
+    int repetitionsAfter(list<CHESSMOVE>::iterator move);
+    /*
+    material advantage of the side to move; too little material to mate on either side
+    */
+    double materialBalance();
+    bool insufficientMaterial();
+    /*
+    makes the computer avoid moves that repeat a position, so it doesn't go
+    round in circles, unless it is behind and a draw by repetition saves it
+    */
+    void penalizeRepetitions(list<CHESSMOVE> *mlist);
 };
 
 /*

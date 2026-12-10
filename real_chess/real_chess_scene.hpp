@@ -40,7 +40,8 @@ enum GLGfx_ID {
   GFXID_CHECKMATE,
   GFXID_PAT,
   GFXID_WHITEWIN,
-  GFXID_BLACKWIN
+  GFXID_BLACKWIN,
+  GFXID_DRAW // added with the draw rules
 };
 
 struct GLButton {
@@ -129,7 +130,7 @@ private:
   std::list<GLButton> buttList;
   std::list<GLGfx> gfxList;
   std::array<GLButton, 12> buttTab{};
-  std::array<GLGfx, 5> gfxTab{};
+  std::array<GLGfx, 6> gfxTab{};
   std::array<CHESSFigure, 32> chTab{};
   GLButton_ID playMode{BID_NOTHING};
   bool isInit{};
@@ -139,7 +140,7 @@ private:
   glm::vec2 lastPos{}; // of the mouse or the finger, in pixels of the window
   glm::vec2 lastPress{};
 
-  std::array<std::unique_ptr<gp::gl::TextureObject>, 29> textures_{};
+  std::array<std::unique_ptr<gp::gl::TextureObject>, 30> textures_{};
   std::unique_ptr<gp::gl::VertexArrayObject> vao_{};
   std::unique_ptr<gp::gl::BufferObject> vbo_{};
   std::unique_ptr<gp::gl::ShaderProgram> program_{};
