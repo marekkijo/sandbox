@@ -54,6 +54,7 @@ add_subdirectory(gp)
 add_subdirectory(loaders)
 add_subdirectory(msc)
 add_subdirectory(wolf)
+add_subdirectory(real_chess)
 add_subdirectory(retro2006)
 
 # Copy compile_commands.json to the source directory if using Ninja or
