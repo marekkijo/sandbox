@@ -1,6 +1,6 @@
 # 3. Neuroewolucja krok po kroku
 
-[← Q-learning](2-q-learning.md) · [README](../README.md) · [Dalej: porównanie i eksperymenty →](4-porownanie-i-eksperymenty.md)
+[← Q-learning](2-q-learning.md) · [README](README.md) · [Dalej: porównanie i eksperymenty →](4-porownanie-i-eksperymenty.md)
 
 Kod: `core/evolution_trainer.cpp` (Pong), `../ai_common/neural_network.cpp` (sieć) i `../ai_common/evolution.cpp`
 (algorytm genetyczny).
@@ -133,4 +133,4 @@ piłkę mniej więcej tyle razy, bo piłka po każdym odbiciu przyspiesza do pew
 
 ---
 
-[← Q-learning](2-q-learning.md) · [README](../README.md) · [Dalej: porównanie i eksperymenty →](4-porownanie-i-eksperymenty.md)
+[← Q-learning](2-q-learning.md) · [README](README.md) · [Dalej: porównanie i eksperymenty →](4-porownanie-i-eksperymenty.md)

@@ -1,64 +1,67 @@
 # AI Pong
 
-Paletka na dole ekranu uczy się grać w Ponga sama, bez ani jednej linijki kodu mówiącej jej _jak_ grać.
-Aplikacja pokazuje dwie zupełnie różne metody uczenia, które można przełączać w locie i porównać:
+**English** · [Polski](docs/pl/README.md)
 
-- **Q-learning** (uczenie ze wzmocnieniem, ang. _reinforcement learning_): jeden agent gra tysiące piłek i zapisuje w tabeli,
-  który ruch w jakiej sytuacji się opłacał.
-- **Neuroewolucja** (algorytm genetyczny + sieć neuronowa): 25 małych sieci neuronowych gra jednocześnie, najlepsze
-  "przeżywają" i mają lekko zmienione potomstwo.
+The paddle at the bottom of the screen teaches itself to play Pong, without a single line of code telling it _how_ to
+play. The app shows two very different learning methods that can be switched on the fly and compared:
 
-Gdy agent się nauczy, w trybie **Play vs AI** można z nim zagrać: Ty sterujesz pomarańczową paletką na górze.
+- **Q-learning** (reinforcement learning): one agent plays thousands of balls and records in a table which move paid
+  off in which situation.
+- **Neuroevolution** (genetic algorithm + neural network): 25 small neural networks play at the same time, the best
+  ones "survive" and get slightly changed offspring.
 
-## Od czego zacząć czytanie
+Once the agent has learned, you can play against it in **Play vs AI**: you control the orange paddle at the top.
 
-Objaśnienia są pisane dla kogoś, kto nigdy nie miał do czynienia ze sztuczną inteligencją. Czytaj po kolei:
+## Where to start reading
 
-1. [Podstawy: agent, środowisko, nagroda](docs/1-podstawy.md): czym w ogóle jest "uczenie się" programu i dlaczego Pong.
-2. [Q-learning krok po kroku](docs/2-q-learning.md): tabela Q, równanie Bellmana na liczbach, eksploracja.
-3. [Neuroewolucja krok po kroku](docs/3-neuroewolucja.md): neuron, sieć, genom, selekcja i mutacja.
-4. [Porównanie, eksperymenty i słowniczek](docs/4-porownanie-i-eksperymenty.md): co z czym porównać, co pozmieniać w
-   kodzie, żeby zobaczyć, jak to działa, i dokąd iść dalej.
+The explanations are written for someone who has never dealt with artificial intelligence. Read them in order:
 
-## Sterowanie
+1. [Basics: agent, environment, reward](docs/1-basics.md): what "learning" means for a program, and why Pong.
+2. [Q-learning step by step](docs/2-q-learning.md): the Q table, the Bellman equation on numbers, exploration.
+3. [Neuroevolution step by step](docs/3-neuroevolution.md): neuron, network, genome, selection and mutation.
+4. [Comparison, experiments and glossary](docs/4-comparison-and-experiments.md): what to compare, what to change in the
+   code to see how it works, and where to go next.
 
-| Co                      | Klawiatura            | Mysz / dotyk                               |
-| ----------------------- | --------------------- | ------------------------------------------ |
-| Zmień metodę uczenia    | `Tab`                 | przyciski _Q-learning_ / _Neuroevolution_  |
-| Prędkość treningu       | `1` `2` `3` `4`       | przyciski _1x_ / _10x_ / _100x_ / _max_    |
-| Trening / gra z agentem | `P`                   | przyciski _Train_ / _Play vs AI_           |
-| Pauza                   | `Spacja`              | przycisk _Pause_                           |
-| Zacznij naukę od zera   | `R`                   | przycisk _Reset learning_                  |
-| Twoja paletka (gra)     | `←` `→` lub `A` `D`   | najedź myszą na pole albo przeciągnij palcem |
-| Wyjście (wersja natywna)| `Esc`                 |                                            |
+## Controls
 
-Prędkość _1x_ to czas rzeczywisty (120 kroków symulacji na sekundę). _max_ liczy tyle, ile zdąży w ~10 ms każdej klatki:
-Q-learning dochodzi wtedy do 30-45 odbić na piłkę w kilka sekund. Żeby _zobaczyć_ naukę, ustaw _100x_.
+| Action                    | Keyboard              | Mouse / touch                                  |
+| ------------------------- | --------------------- | ---------------------------------------------- |
+| Switch learning method    | `Tab`                 | _Q-learning_ / _Neuroevolution_ buttons        |
+| Training speed            | `1` `2` `3` `4`       | _1x_ / _10x_ / _100x_ / _max_ buttons          |
+| Train / play the agent    | `P`                   | _Train_ / _Play vs AI_ buttons                 |
+| Pause                     | `Space`               | _Pause_ button                                 |
+| Start learning from zero  | `R`                   | _Reset learning_ button                        |
+| Your paddle (play mode)   | `←` `→` or `A` `D`    | hover the mouse over the field or drag a finger |
+| Quit (native build)       | `Esc`                 |                                                |
 
-## Jak zbudować i uruchomić
+_1x_ is real time (120 simulation steps per second). _max_ computes as much as fits in ~10 ms of every frame: Q-learning
+then reaches 30-45 hits per ball within a few seconds. To _watch_ the learning, pick _100x_.
 
-Tak jak resztę repozytorium (patrz główny [README](../../README.md)), target nazywa się `ai_pong`:
+## Building and running
+
+Like the rest of the repository (see the main [README](../../README.md)), the target is called `ai_pong`:
 
 ```bash
 cmake --preset ninja && cmake --build --preset ninja --target ai_pong
-cmake --preset emscripten && cmake --build --preset emscripten --target ai_pong   # wersja WebAssembly
+cmake --preset emscripten && cmake --build --preset emscripten --target ai_pong   # WebAssembly build
 ```
 
-Testy (tylko build natywny): `ai_learning_tests` sprawdzają m.in., że obie metody rzeczywiście uczą się odbijać piłkę.
+Tests (native build only): `ai_learning_tests` check, among other things, that both methods really learn to hit the
+ball.
 
-## Mapa kodu
+## Code map
 
-| Plik                                   | Co robi                                                                         |
+| File                                   | What it does                                                                    |
 | -------------------------------------- | ------------------------------------------------------------------------------- |
-| `core/pong_env.*`                      | Sama gra, bez grafiki: "środowisko". Stały krok czasu 1/120 s.                  |
-| `core/trainer.*`                       | Wspólny interfejs obu metod uczenia (trenuj, zagraj, statystyki, wykres).       |
-| `core/q_learning_trainer.*`            | Q-learning: zamiana gry na stan, nagrody, pętla uczenia.                        |
-| `core/evolution_trainer.*`             | Neuroewolucja: populacja sieci, ocena, kolejne pokolenia.                       |
-| `../ai_common/q_table.*`               | Ogólna tabela Q i wzór aktualizacji, niezwiązane z Pongiem.                     |
-| `../ai_common/neural_network.*`        | Mała sieć neuronowa (warstwy, tanh) z dostępem do wag jako "genomu".            |
-| `../ai_common/evolution.*`             | Jeden krok algorytmu genetycznego: selekcja, elitaryzm, mutacja.                |
-| `pong_scene.*`, `text_cache.*`         | Okno, rysowanie, przyciski, wykres, sterowanie.                                 |
-| `../_tests_/learning_tests/`           | Testy jednostkowe.                                                              |
+| `core/pong_env.*`                      | The game itself, without graphics: the "environment". Fixed 1/120 s time step.  |
+| `core/trainer.*`                       | Common interface of both learning methods (train, play, stats, chart).          |
+| `core/q_learning_trainer.*`            | Q-learning: turning the game into a state, rewards, the learning loop.          |
+| `core/evolution_trainer.*`             | Neuroevolution: a population of networks, evaluation, next generations.         |
+| `../ai_common/q_table.*`               | Generic Q table and its update rule, unrelated to Pong.                         |
+| `../ai_common/neural_network.*`        | Small neural network (layers, tanh) with its weights accessible as a "genome".  |
+| `../ai_common/evolution.*`             | One step of a genetic algorithm: selection, elitism, mutation.                  |
+| `pong_scene.*`, `text_cache.*`         | Window, drawing, buttons, chart, controls.                                      |
+| `../_tests_/learning_tests/`           | Unit tests.                                                                     |
 
-Logika uczenia (`core/`, `ai_common/`) nie wie nic o oknie ani o rysowaniu. Dzięki temu da się ją testować i uruchamiać
-dowolnie szybko, a grafika tylko co klatkę "zagląda", co się dzieje.
+The learning logic (`core/`, `ai_common/`) knows nothing about windows or drawing. That makes it testable and lets it
+run as fast as possible, while the graphics only "peek" at what is going on once per frame.

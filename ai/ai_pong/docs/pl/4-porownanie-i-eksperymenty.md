@@ -1,6 +1,6 @@
 # 4. Porównanie, eksperymenty i słowniczek
 
-[← Neuroewolucja](3-neuroewolucja.md) · [README](../README.md)
+[← Neuroewolucja](3-neuroewolucja.md) · [README](README.md)
 
 ## Q-learning a neuroewolucja
 
@@ -101,4 +101,4 @@ w kodzie. Po zmianie zbuduj aplikację, ustaw _100x_ albo _max_ i patrz na wykre
 
 ---
 
-[← Neuroewolucja](3-neuroewolucja.md) · [README](../README.md)
+[← Neuroewolucja](3-neuroewolucja.md) · [README](README.md)

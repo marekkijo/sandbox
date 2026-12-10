@@ -1,6 +1,6 @@
 # 1. Podstawy: agent, środowisko, nagroda
 
-[← README](../README.md) · [Dalej: Q-learning →](2-q-learning.md)
+[← README](README.md) · [Dalej: Q-learning →](2-q-learning.md)
 
 ## Zwykły program kontra program, który się uczy
 
@@ -109,4 +109,4 @@ Godzina gry trwa wtedy ułamek sekundy.
 
 ---
 
-[← README](../README.md) · [Dalej: Q-learning →](2-q-learning.md)
+[← README](README.md) · [Dalej: Q-learning →](2-q-learning.md)

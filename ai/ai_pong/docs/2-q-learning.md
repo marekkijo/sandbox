@@ -1,163 +1,165 @@
-# 2. Q-learning krok po kroku
+# 2. Q-learning step by step
 
-[← Podstawy](1-podstawy.md) · [README](../README.md) · [Dalej: neuroewolucja →](3-neuroewolucja.md)
+[← Basics](1-basics.md) · [README](../README.md) · [Next: neuroevolution →](3-neuroevolution.md)
 
-Kod: `core/q_learning_trainer.cpp` (Pong) i `../ai_common/q_table.cpp` (sam algorytm).
+Code: `core/q_learning_trainer.cpp` (Pong) and `../ai_common/q_table.cpp` (the algorithm itself).
 
-## Idea w jednym zdaniu
+## The idea in one sentence
 
-Agent prowadzi **ściągawkę**: dla każdej sytuacji i każdego możliwego ruchu zapisuje liczbę mówiącą, **ile średnio
-punktów (nagrody) zbierze, jeśli w tej sytuacji wykona ten ruch, a potem będzie grał najlepiej, jak umie**. Grając,
-wybiera ruch z najwyższą liczbą, a po każdym kroku lekko poprawia ściągawkę.
+The agent keeps a **cheat sheet**: for every situation and every possible move it writes down a number saying **how
+many points (reward) it will collect on average if it makes this move in this situation and then plays as well as it
+can**. While playing it picks the move with the highest number, and after every step it slightly corrects the sheet.
 
-Tę ściągawkę nazywa się **tabelą Q**, a liczbę w niej **wartością Q** (Q od ang. _quality_, czyli "jakość" ruchu).
+This cheat sheet is called the **Q table**, and the number in it the **Q value** (Q for _quality_ of a move).
 
-## Krok 1: zamiana gry na skończoną listę sytuacji
+## Step 1: turning the game into a finite list of situations
 
-Tabela musi mieć skończenie wiele wierszy. Tymczasem w grze piłka może być w nieskończenie wielu miejscach
-(x = 0,31415..., 0,31416...). Dlatego **dzielimy świat na przegródki** (ang. _bins_), jak plansza do szachów.
-Robi to funkcja `QLearningTrainer::state_of()`:
+A table must have finitely many rows. In the game, however, the ball can be in infinitely many places
+(x = 0.31415..., 0.31416...). So we **split the world into bins**, like a chessboard. `QLearningTrainer::state_of()`
+does that:
 
-| Cecha | Ile przegródek | Jak |
+| Feature | Bins | How |
 | --- | --- | --- |
-| Pozycja piłki w poziomie (x) | 12 | pole podzielone na 12 równych pasków |
-| Pozycja piłki w pionie (y) | 12 | j.w. |
-| Kierunek lotu piłki | 4 | w lewo/prawo × w górę/w dół |
-| Gdzie jest piłka względem paletki | 12 | nierówne przegródki: drobne blisko paletki, grube daleko |
+| Horizontal ball position (x) | 12 | the field split into 12 equal stripes |
+| Vertical ball position (y) | 12 | likewise |
+| Direction of the ball | 4 | left/right × up/down |
+| Where the ball is relative to the paddle | 12 | uneven bins: fine near the paddle, coarse far away |
 
-Razem: 12 × 12 × 4 × 12 = **6912 sytuacji** (stanów). Dla każdej są 3 ruchy, więc tabela ma **20 736 liczb**.
-Na początku wszystkie są zerami: agent nic nie wie.
+Together: 12 × 12 × 4 × 12 = **6912 situations** (states). Each has 3 moves, so the table holds **20,736 numbers**.
+At the start all of them are zero: the agent knows nothing.
 
-Dlaczego przegródki "względem paletki" są nierówne? Bo gdy piłka jest 40 cm obok, nie ma znaczenia, czy to 40 czy 45 cm:
-i tak trzeba jechać w jej stronę. Ale gdy jest tuż obok, różnica 2 mm decyduje, czy trafimy krawędzią. Dokładność
-dajemy tam, gdzie jest potrzebna.
+Why are the "relative to the paddle" bins uneven? Because when the ball is far to the side, it does not matter whether
+it is 40 or 45 cm away: you have to move towards it either way. But when it is right next to the paddle, a difference
+of 2 mm decides whether you hit it with the edge. Precision goes where it is needed.
 
-Taki podział to **uproszczenie**: dwie trochę różne sytuacje trafiają do tej samej przegródki i agent traktuje je tak
-samo. To główne ograniczenie tej metody (więcej na końcu rozdziału).
+Such a split is a **simplification**: two slightly different situations land in the same bin and the agent treats them
+the same. This is the main limitation of the method (more at the end of the chapter).
 
-## Krok 2: wybór ruchu, czyli eksploracja kontra eksploatacja
+## Step 2: picking a move, or exploration versus exploitation
 
-Na początku tabela jest pusta (same zera), więc "najlepszy ruch" nic nie znaczy. Agent musi **próbować** różnych
-ruchów, żeby w ogóle się dowiedzieć, co działa. Ale gdyby zawsze ruszał się losowo, nigdy nie wykorzystałby tego, czego
-się nauczył.
+At first the table is empty (all zeros), so "the best move" means nothing. The agent has to **try** different moves to
+find out what works at all. But if it always moved randomly, it would never use what it has learned.
 
-To klasyczny dylemat **eksploracji** (próbuj nowego) i **eksploatacji** (rób to, co już wiesz, że działa). Ludzie mają
-ten sam problem: iść do ulubionej restauracji czy spróbować nowej?
+This is the classic dilemma of **exploration** (try something new) and **exploitation** (do what you already know
+works). People have the same problem: go to your favourite restaurant or try a new one?
 
-Rozwiązanie użyte tutaj nazywa się **ε-zachłannym wyborem** (ang. _epsilon-greedy_, funkcja
-`QTable::epsilon_greedy_action()`):
+The solution used here is called **epsilon-greedy** (`QTable::epsilon_greedy_action()`):
 
-- z prawdopodobieństwem **ε** (epsilon) wybierz ruch **losowy**,
-- w przeciwnym razie wybierz ruch z **najwyższą wartością Q**.
+- with probability **ε** (epsilon) pick a **random** move,
+- otherwise pick the move with the **highest Q value**.
 
-ε zaczyna od 1 (100% losowo), a po każdym epizodzie jest mnożony przez 0,995. Po 500 epizodach to ok. 8%, a po ~900
-zatrzymuje się na 1%. Na ekranie widać to jako `exploration`. Na początku paletka trzęsie się chaotycznie, a potem
-coraz pewniej jeździ pod piłkę.
+ε starts at 1 (100% random) and is multiplied by 0.995 after every episode. After 500 episodes it is about 8%, after
+~900 it stops at 1%. On screen this is `exploration`. At first the paddle shakes chaotically, then it moves under the
+ball with more and more confidence.
 
-## Krok 3: nauka, czyli równanie Bellmana
+## Step 3: learning, or the Bellman equation
 
-To serce całego algorytmu. Po każdym kroku agent zna:
+This is the heart of the whole algorithm. After every step the agent knows:
 
-- stan, w którym był (**s**),
-- ruch, który wykonał (**a**),
-- nagrodę, którą dostał (**r**),
-- stan, w którym się znalazł (**s'**).
+- the state it was in (**s**),
+- the move it made (**a**),
+- the reward it got (**r**),
+- the state it ended up in (**s'**).
 
-I poprawia jedną liczbę w tabeli (funkcja `QTable::update()`):
+And it corrects one number in the table (`QTable::update()`):
 
 ```
-cel        = r + γ · (największa wartość Q w nowym stanie s')
-Q(s, a)   ←  Q(s, a) + α · (cel − Q(s, a))
+target    = r + γ · (the highest Q value in the new state s')
+Q(s, a)  ←  Q(s, a) + α · (target − Q(s, a))
 ```
 
-Po polsku: _"ruch a w sytuacji s jest wart tyle, ile nagroda, którą dał od razu, plus to, co da się zdobyć dalej z
-miejsca, w które mnie zaprowadził"_. A ponieważ jedno doświadczenie może być przypadkiem, nie nadpisujemy starej
-wartości, tylko **przesuwamy ją trochę w stronę celu**.
+In words: _"move a in situation s is worth the reward it gave right away, plus whatever can be collected later from
+the place it led me to"_. And because a single experience may be luck, we do not overwrite the old value, we only
+**move it a little towards the target**.
 
-Dwa parametry:
+Two parameters:
 
-- **α (alfa), szybkość uczenia = 0,2.** Jaką część różnicy poprawiamy naraz. α = 1 oznacza "wierz tylko ostatniemu
-  doświadczeniu", α = 0 oznacza "niczego się nie ucz". 0,2 to kompromis między szybkością a odpornością na przypadek.
-- **γ (gamma), dyskonto = 0,99.** Ile warta jest nagroda, która przyjdzie krok później. Nagroda za 100 kroków jest
-  warta 0,99¹⁰⁰ ≈ 0,37 nagrody natychmiastowej. Dzięki temu agent woli odbić piłkę wcześniej niż później i suma nie
-  rośnie w nieskończoność. Ale 0,99 to dość dużo, by sięgnąć wzrokiem ~100 kroków naprzód, czyli tyle, ile leci piłka.
+- **α (alpha), learning rate = 0.2.** How much of the difference is corrected at once. α = 1 means "trust only the
+  latest experience", α = 0 means "learn nothing". 0.2 is a compromise between speed and robustness to luck.
+- **γ (gamma), discount = 0.99.** How much a reward one step later is worth. A reward 100 steps away is worth
+  0.99¹⁰⁰ ≈ 0.37 of an immediate one. Thanks to that the agent prefers hitting the ball sooner rather than later and
+  the sum does not grow forever. But 0.99 is high enough to see ~100 steps ahead, which is about how long the ball
+  flies.
 
-Jeśli epizod się skończył (piłka wypadła), to "dalej" już nic nie ma, więc cel to po prostu r.
+If the episode ended (the ball was missed), there is nothing "later", so the target is just r.
 
-### Przykład na liczbach: jak nagroda "wędruje wstecz"
+### An example with numbers: how the reward "travels backwards"
 
-Weźmy trzy kolejne sytuacje tuż przed odbiciem: **A → B → C**, a w C paletka odbija piłkę (nagroda +1).
-Na początku w tabeli same zera. Pomińmy dla jasności małą karę za odległość.
+Take three consecutive situations just before a hit: **A → B → C**, and in C the paddle hits the ball (reward +1).
+At the start the table is all zeros. For clarity, ignore the small distance penalty.
 
-**Pierwsza piłka, w której agent przypadkiem zagra A → B → C → odbicie:**
+**The first ball in which the agent happens to play A → B → C → hit:**
 
-- Krok A→B: nagroda 0, najlepsze Q w B = 0. Cel = 0. Q(A) zostaje 0.
-- Krok B→C: nagroda 0, najlepsze Q w C = 0. Cel = 0. Q(B) zostaje 0.
-- Krok C→odbicie: nagroda **+1**. Cel = 1 + 0,99 · 0 = 1. Q(C) = 0 + 0,2 · (1 − 0) = **0,2**.
+- Step A→B: reward 0, best Q in B = 0. Target = 0. Q(A) stays 0.
+- Step B→C: reward 0, best Q in C = 0. Target = 0. Q(B) stays 0.
+- Step C→hit: reward **+1**. Target = 1 + 0.99 · 0 = 1. Q(C) = 0 + 0.2 · (1 − 0) = **0.2**.
 
-Agent nauczył się tylko jednego: _ruch w sytuacji C był dobry_.
+The agent learned only one thing: _the move in situation C was good_.
 
-**Druga taka piłka:**
+**The second such ball:**
 
-- Krok A→B: cel = 0. Q(A) = 0.
-- Krok B→C: najlepsze Q w C to już 0,2! Cel = 0 + 0,99 · 0,2 = 0,198. Q(B) = 0 + 0,2 · 0,198 ≈ **0,04**.
-- Krok C→odbicie: cel = 1. Q(C) = 0,2 + 0,2 · (1 − 0,2) = **0,36**.
+- Step A→B: target = 0. Q(A) = 0.
+- Step B→C: the best Q in C is already 0.2! Target = 0 + 0.99 · 0.2 = 0.198. Q(B) = 0 + 0.2 · 0.198 ≈ **0.04**.
+- Step C→hit: target = 1. Q(C) = 0.2 + 0.2 · (1 − 0.2) = **0.36**.
 
-**Trzecia taka piłka:** Q(A) ≈ 0,008, Q(B) ≈ 0,10, Q(C) ≈ 0,49.
+**The third such ball:** Q(A) ≈ 0.008, Q(B) ≈ 0.10, Q(C) ≈ 0.49.
 
-Widać, jak informacja "tu jest nagroda" **rozlewa się wstecz** po kolejnych sytuacjach, z każdą piłką o jeden krok
-dalej. Po tysiącach piłek dociera aż do momentu serwu. Wtedy już w chwili, gdy piłka jest wysoko, w tabeli widać, że
-jazda w jej stronę jest warta więcej niż jazda w przeciwną. To właśnie rozwiązanie [problemu opóźnionej
-nagrody](1-podstawy.md#problem-opóźnionej-nagrody).
+You can see how the information "there is a reward here" **spreads backwards** through the situations, one step
+further with every ball. After thousands of balls it reaches the moment of the serve. Then already while the ball is
+high, the table shows that moving towards it is worth more than moving away. This is exactly the solution to the
+[delayed reward problem](1-basics.md#the-delayed-reward-problem).
 
-Tak samo działa kara -1: sytuacje, które prowadzą do wypuszczenia piłki, dostają coraz niższe wartości, a agent
-zaczyna ich unikać.
+The -1 penalty works the same way: situations that lead to a miss get lower and lower values, and the agent starts
+avoiding them.
 
-## Podpowiedź w nagrodzie (_reward shaping_)
+## Reward shaping: a hint in the reward
 
-Z samymi +1 i -1 agent też się uczy, ale wolno, bo przez ~100 kroków lotu piłki nie dostaje **żadnej** informacji.
-Dlatego, gdy piłka spada, agent dostaje w każdym kroku drobną karę proporcjonalną do odległości paletki od piłki
-(`distance_penalty = 0,01`, czyli najwyżej ok. -0,01 na krok). To jak "ciepło-zimno" w zabawie w szukanie.
+With only +1 and -1 the agent learns too, but slowly, because for the ~100 steps of the ball's flight it gets **no**
+information at all. So while the ball is falling, the agent gets a tiny penalty every step, proportional to the distance
+between the paddle and the ball (`distance_penalty = 0.01`, so at most about -0.01 per step). It is like "warmer,
+colder" in a hide-and-seek game.
 
-Kara jest **sto razy mniejsza** niż za wypuszczenie piłki, więc nie zmienia tego, co jest naprawdę ważne. Tylko
-przyspiesza naukę. W testach przy tym samym czasie treningu (ok. 500 minut gry) średnia liczba odbić wzrosła z ok. 5-10 do ok. 35.
+The penalty is **a hundred times smaller** than for missing the ball, so it does not change what really matters. It
+only speeds learning up. In tests, with the same training time (about 500 minutes of play), the average number of hits
+went up from about 5-10 to about 35.
 
-Uwaga, to broń obosieczna: zbyt mocna podpowiedź może nauczyć agenta czegoś innego, niż chcieliśmy (np. "trzymaj się
-pod piłką" zamiast "odbijaj"). Tutaj oba cele są prawie tym samym, więc jest bezpiecznie.
+Beware, it is a double-edged sword: a hint that is too strong can teach the agent something other than what we wanted
+(e.g. "stay under the ball" instead of "hit it"). Here both goals are almost the same, so it is safe.
 
-## Dlaczego to w ogóle działa
+## Why it works at all
 
-Matematycy udowodnili (C. Watkins, P. Dayan, 1992), że Q-learning **zawsze** znajduje najlepszą politykę, jeśli:
+Mathematicians proved (C. Watkins, P. Dayan, 1992) that Q-learning **always** finds the best policy if:
 
-1. każdą parę (sytuacja, ruch) wypróbuje się wystarczająco wiele razy (do tego służy eksploracja),
-2. szybkość uczenia α odpowiednio maleje w czasie,
-3. stan opisuje świat w pełni (cała potrzebna informacja jest w stanie).
+1. every (situation, move) pair is tried often enough (that is what exploration is for),
+2. the learning rate α decreases appropriately over time,
+3. the state fully describes the world (all needed information is in the state).
 
-W praktyce (i w tym projekcie) punkty 2 i 3 są spełnione tylko w przybliżeniu: α jest stałe, a przegródki gubią
-szczegóły. Dlatego agent gra bardzo dobrze, ale nie idealnie: czasem nie trafia piłki, która leci bardzo szybko i
-skośnie, bo dwie różne sytuacje wpadły mu do tej samej przegródki.
+In practice (and in this project) points 2 and 3 hold only approximately: α is constant and the bins lose detail. That
+is why the agent plays very well but not perfectly: sometimes it misses a very fast, steep ball, because two different
+situations fell into the same bin.
 
-## Co pokazuje ekran w trybie Q-learning
+## What the screen shows in Q-learning mode
 
-| Napis | Znaczenie |
+| Label | Meaning |
 | --- | --- |
-| `episode` | Ile piłek (epizodów) agent już rozegrał. |
-| `hits now, best` | Odbicia w obecnym epizodzie i rekord. Epizod jest ucinany przy 50 odbiciach. |
-| `avg hits (last 100)` | Średnia liczba odbić w ostatnich 100 epizodach: główna miara postępu. |
-| `exploration` | Obecne ε, czyli jaki procent ruchów jest losowy. |
-| `states seen` | Jaki procent z 6912 sytuacji agent już choć raz widział. Nie dojdzie do 100%, bo niektóre sytuacje są w tej grze niemożliwe. |
-| wykres | `avg hits` zapisywane co 10 epizodów. Typowy kształt: płasko przy zerze, potem gwałtowny wzrost i plateau. |
+| `episode` | How many balls (episodes) the agent has played. |
+| `hits now, best` | Hits in the current episode and the record. An episode is cut at 50 hits. |
+| `avg hits (last 100)` | Average hits over the last 100 episodes: the main measure of progress. |
+| `exploration` | The current ε, i.e. what percentage of moves is random. |
+| `states seen` | What percentage of the 6912 situations the agent has seen at least once. It will not reach 100%, because some situations are impossible in this game. |
+| chart | `avg hits` recorded every 10 episodes. Typical shape: flat near zero, then a steep rise and a plateau. |
 
-## Ograniczenia, czyli co dalej
+## Limitations, or what comes next
 
-Tabela działa, bo opis sytuacji jest mały. Gdyby dodać prędkość piłki (np. 5 przegródek) i pozycję przeciwnika
-(12 przegródek), tabela urosłaby 60 razy. A gdyby stanem był cały obraz ekranu, jak w grach Atari, liczba możliwych
-sytuacji byłaby większa niż liczba atomów we wszechświecie. To się nazywa **przekleństwo wymiarowości**.
+The table works because the description of the situation is small. Adding the ball speed (say 5 bins) and the
+opponent's position (12 bins) would make the table 60 times larger. And if the state were the whole screen image, as in
+Atari games, the number of possible situations would exceed the number of atoms in the universe. This is called the
+**curse of dimensionality**.
 
-Rozwiązanie: zamiast tabeli użyć **sieci neuronowej**, która dla dowolnej sytuacji _oszacuje_ wartości Q, i to
-rozsądnie także dla sytuacji, których nigdy nie widziała. Tak powstał **DQN** (_Deep Q-Network_, DeepMind 2013), od
-którego zaczęła się współczesna fala RL. Wzór uczenia zostaje ten sam, zmienia się tylko "ściągawka".
+The solution: instead of a table, use a **neural network** that _estimates_ the Q values for any situation, sensibly
+even for situations it has never seen. That is how **DQN** (_Deep Q-Network_, DeepMind 2013) was born, which started
+the modern wave of RL. The learning rule stays the same, only the "cheat sheet" changes.
 
 ---
 
-[← Podstawy](1-podstawy.md) · [README](../README.md) · [Dalej: neuroewolucja →](3-neuroewolucja.md)
+[← Basics](1-basics.md) · [README](../README.md) · [Next: neuroevolution →](3-neuroevolution.md)
