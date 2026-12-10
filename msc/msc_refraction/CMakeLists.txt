@@ -1,1 +1,1 @@
-add_msc_demo(msc_refraction)
+add_msc_demo(msc_refraction DATA cubemaps/lake)

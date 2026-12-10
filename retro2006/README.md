@@ -1,53 +1,68 @@
 # retro2006
 
-Eight small OpenGL programs I wrote in 2006, running again on today's
-desktops and in the browser. Each one is a scene with a control panel: buttons on the left to switch what is drawn and
-number fields for its parameters.
+Eight small OpenGL programs I wrote in 2006, when I was learning to program graphics, rewritten to run on today's
+desktops, in the browser and on a phone. They draw what they drew then; how they are written is new.
 
 | Program | What it shows |
 | --- | --- |
-| `retro_001_shapes` | A box, sphere, cylinder, a twisted shape and a function surface built from points; size and density are editable |
-| `retro_002_snow` | Snow of Koch fractal flakes, each drifting its own way down |
-| `retro_003_solar_system` | The planets and their moons on inclined orbits, with orbit lines and motion blur |
-| `retro_004_light_shadow` | A lit sphere, cone, box and cylinder with smooth or flat shading and motion blur |
-| `retro_005_snow_koch` | The snow again with fog, lighting and motion blur, plus a Koch fractal editor |
-| `retro_005_anaglyph` | The same with a red and green 3D view for anaglyph glasses |
-| `retro_006_stl_viewer` | A viewer for STL models, filled or as a wireframe |
-| `retro_008_motion_blur` | A spinning wireframe cube made of cubes, blurred through the accumulation buffer |
+| `retro_001_shapes` | A box, a sphere, a cylinder, a vase and the graph of a function as clouds of points and rings of lines; sizes and density can be changed |
+| `retro_002_snow` | Snow: every snowflake is a small Koch snowflake that drifts and tumbles at random |
+| `retro_003_solar_system` | The Sun, nine planets and 23 moons as lit spheres on tilted orbits, with orbit lines and motion blur |
+| `retro_004_light_shadow` | A sphere, a cone, a box and a cylinder built triangle by triangle, lit with a sharp highlight, flat or smooth shaded |
+| `retro_005_snow_koch` | The snow with light, fog and motion blur, and one Koch snowflake up close: its corners, steps and random spikes can be changed |
+| `retro_005_anaglyph` | The same drawn twice, in red and in green, for 3D glasses |
+| `retro_006_stl_viewer` | A viewer of binary STL models, solid or as a wireframe |
+| `retro_008_motion_blur` | A block of 512 spinning cubes with motion blur |
 
 One more program from that set, a bitmap loader, was left out: it was an unfinished experiment that never drew anything.
 
-## How they run today
+## Controls
 
-The programs were written against two things that no longer exist in a usable form:
+Every program lists its controls in a panel (`Tab` hides it) and on its page of the web gallery, each with its key.
+The same ones in all programs:
 
-- **glenv**, my own small Windows DLL. It opened a window, kept a panel of buttons and edit boxes next to the scene, and
-  sent everything (create, resize, timer ticks, mouse drags, button pushes, value changes) to one callback in the program.
-- **OpenGL 1.1**: `glBegin`/`glEnd`, the matrix stacks, fixed-function lighting and fog, polygon modes and the
-  accumulation buffer, none of which exist in WebGL 2 or the OpenGL core profile.
+| | Mouse | Touch | Keys |
+| --- | --- | --- | --- |
+| Rotate | drag | one finger | `X`, `Y`, `Z` make the scene turn by itself |
+| Move | drag with the right button | two fingers | |
+| Zoom | wheel | pinch | |
+| Motion blur | | | `B`, and `[` `]` for its length |
+| Choose a shape or a model | | | `←` `→` |
 
-`retro_common` recreates both, so the original code compiles with almost no changes (only the `#include <gl\gl.h>`
-paths and one file path in the STL viewer were edited):
+## What changed since 2006
 
-- [glenv.cpp](retro_common/glenv.cpp) implements the glenv API on SDL3 and Dear ImGui, through `gp::sdl::Scene3D`.
-  Its source is lost, so the look was read from the machine code of the old `glenv.dll`. Flat buttons sit in a column
-  on the left and get a raised bevel and bold text under the mouse. The scene is in a sunken frame in the middle, kept
-  at 4:3. Label edits are on the right. The bottom right corner has the diagonal stripes and "OpenGL" in the same
-  shades of the base color. The scene renders into an offscreen framebuffer, and the timer messages arrive every
-  `uiTimerMS`, as `WM_TIMER` did.
-- [legacy_gl.cpp](retro_common/legacy_gl.cpp) implements the OpenGL 1.1 calls the programs use. Immediate mode vertices
-  are turned into triangles on the CPU (keeping the vertex flat shading takes its color from), and one shader does the
-  per-vertex lighting of up to eight lights, color material, normalization and fog. Polygon line mode is done by
-  drawing the polygon edges, as OpenGL ES has no `glPolygonMode`. The accumulation buffer is a half float framebuffer.
-- [include](retro_common/include) holds `windows.h`, `glenv.h`, `GL/gl.h` and `GL/glu.h` with just what the programs
-  need.
+The programs were written for Windows against **glenv**, my own small DLL that opened a window with a column of
+buttons and edit boxes next to the scene, and against **OpenGL 1.1**: `glBegin`/`glEnd`, the matrix stacks, the
+lighting and fog of the fixed pipeline, polygon modes and the accumulation buffer. Neither exists in OpenGL ES 3 or
+WebGL 2. For a while this directory held a recreation of glenv and an emulation of OpenGL 1.1 that let the old
+sources compile nearly unchanged; it is in the history of the repository. Now the programs are written again:
 
-Dragging over the scene with the mouse rotates it, and in some programs the wheel zooms, as in the originals.
+- Buttons, edit boxes and three mouse buttons became the controls of [demo_kit](../demo_kit), which work with keys,
+  the mouse and touch.
+- Vertices go to the GPU once (or when a parameter changes) instead of one `glVertex` call at a time, every frame.
+  Snowflakes, planets and cubes are drawn as instances of one shape, in one draw call for all of them.
+- One shader lights per vertex with the numbers the programs gave to `glLight` and `glMaterial`, flat or smooth
+  shaded, with linear fog, so the pictures match. The solids keep their triangles and the order of their vertices,
+  which decides which normal a flat shaded triangle takes.
+- Motion blur was `glAccum`; now each frame is blended into a half float texture that keeps the history.
+- Animation follows the clock. The programs moved one step per tick of a 33 ms timer; the speeds are the same, at any
+  frame rate. The snow still moves in those steps and is drawn smoothly in between.
+- The Koch snowflake and the snow were three copies of the same files with small differences, with a hand-written
+  linked list for the snowflakes. There is one copy, with `std::vector`. Snowflakes that have fallen out of view are
+  removed; they used to pile up forever below the screen and slow the program down.
+- The STL viewer checks the size of a file before it reads it, fits every model to the view, and in the browser
+  downloads a model when it is chosen instead of all 12 MB at the start.
 
-The panel uses free fonts in place of Tahoma and Times New Roman:
-[DejaVu Sans Condensed](https://dejavu-fonts.github.io/) and
-[Liberation Serif](https://github.com/liberationfonts/liberation-fonts), with their licenses in
-[retro_common/fonts](retro_common/fonts).
+A few things were chosen for a better first impression and are not how the programs started in 2006: they open on a
+scene instead of an empty menu, something already moves, the snow is already in the air and the planets do not start
+in one row.
+
+## Layout
+
+- [retro_common](retro_common): `Painter` (the shader), `Shape` (vertices and instances on the GPU), `MotionBlur`,
+  the solids, the Koch snowflake, the snowfall, and `Scene`, the base class with the camera and the shared controls.
+- One directory per program with its `main.cpp`; the STL viewer also has its reader and its
+  [models](retro_006_stl_viewer/models).
 
 ## Building
 

@@ -1,6 +1,68 @@
 # Sandbox
 
-## Prerequisites
+My playground for graphics programming in C++: a few libraries, and the programs built on them. Some of the programs
+are new. Most are things I wrote between 2006 and 2010, when I was learning, brought back to life: they build for
+Windows, macOS and Linux and for the browser, and they share one way of being controlled, with the mouse, the
+keyboard or fingers.
+
+**They all run in the browser at <https://marekkijo.github.io/demos/>.**
+
+## Programs
+
+| Directory | From | What it is |
+| --- | --- | --- |
+| [`retro2006`](retro2006) | 2006 | Eight small OpenGL programs from my first year with graphics: shapes from points, snow, a solar system, lighting, Koch snowflakes, an STL viewer, motion blur. Rewritten from OpenGL 1.1 to shaders |
+| [`msc`](msc) | 2009 | The demos of my master's thesis on programming the GPU: reflection, refraction, the Fresnel effect, chromatic dispersion, lighting, render to texture, depth of field, bump mapping, vertex animation. Ported from GLUT and nVidia Cg |
+| [`metaballs`](metaballs) | 2009 | Balls that merge into one surface, by marching cubes, as glass or painted. Rebuilt from a video and a few shaders, as the source is lost |
+| [`real_chess`](real_chess) | 2010 | Chess against the computer, with my own chess engine and animation library. Ported from Qt 4 |
+| [`wolf`](wolf) | 2024 to 2026 | A raycaster in the style of the shooters of the early 1990s, and a program that turns their flat sprites into voxel models |
+| [`ai`](ai) | 2024 to 2026 | A Pong paddle that teaches itself to play, by Q-learning or by neuroevolution, with the learning explained step by step |
+| [`streaming`](streaming) | 2024 to 2026 | Streams a rendered scene as video over WebRTC from one program to another (desktop only) |
+
+## Libraries
+
+| Directory | What it is |
+| --- | --- |
+| [`gp`](gp) | The base: a window and its events on SDL 3, thin wrappers of OpenGL objects, FFmpeg, JSON and maths helpers |
+| [`demo_kit`](demo_kit) | What makes a program a demo: controls that are declared once and work from the keyboard, from a panel in the window and from a web page; mouse and touch gestures; a camera to orbit with and input to walk with |
+| [`loaders`](loaders) | Loading of models with Assimp and cgltf |
+
+## Controls
+
+Every demo lists what can be changed in a panel in its window, each thing with its keys. `Tab` hides the panel. On the
+web page the same list is part of the page, with a picture of the keyboard.
+
+| | Mouse | Touch |
+| --- | --- | --- |
+| Rotate, or look around | drag | one finger |
+| The second thing a demo lets you move (a light, the scene itself) | drag with the right button | two fingers |
+| Zoom | wheel | pinch |
+| Walk (raycaster) | `W` `A` `S` `D` or the arrows | a stick under the left thumb; the right thumb turns |
+
+A switch has one key. A number has two, one to lower it and one to raise it; hold them. A choice has a key for the
+next option, or two keys for the previous and the next one.
+
+## Building
+
+With the tools below set up, configure and build with one of the presets in `CMakePresets.json`:
+
+```bash
+cmake --preset ninja
+cmake --build build/ninja --config Release --target metaballs
+build/ninja/metaballs/metaballs/Release/metaballs
+```
+
+`ninja` builds for the desktop (`vs2022` and `xcode` make projects for the IDEs). `emscripten_no_pthreads` builds for
+the browser, which is what the web page uses:
+
+```bash
+cmake --preset emscripten_no_pthreads -B build/emscripten_release -DCMAKE_BUILD_TYPE=Release
+cmake --build build/emscripten_release --target metaballs
+```
+
+Tests are run with `ctest` from the build directory (`ctest --test-dir build/ninja -C Release`).
+
+## Setting up
 
 ### Prepare vcpkg
 
@@ -133,12 +195,3 @@ Make sure to make these changes permanent by adding them to your shell profile, 
 echo 'export LLVM_ROOT="/opt/homebrew/opt/llvm"' >> ~/.zprofile
 echo 'export PATH="$PATH:$LLVM_ROOT/bin"' >> ~/.zprofile
 ```
-
-## Building
-
-```bash
-cmake --preset=<your-preset> .
-cmake --build . --preset=<your-preset>
-```
-
-Replace `<your-preset>` with the appropriate preset defined in `CMakePresets.json` file.

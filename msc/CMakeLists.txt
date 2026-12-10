@@ -1,9 +1,14 @@
 set(SOLUTION_FOLDER msc)
-set(MSC_DATA_DIR ${CMAKE_CURRENT_SOURCE_DIR}/data)
-set(MSC_COMMON_SHADERS_DIR ${CMAKE_CURRENT_SOURCE_DIR}/msc_common/shaders)
-
 # Adds a demo executable from the sources and shaders in the current directory.
+# DATA lists the directories of msc/data the demo loads files from; only those
+# are packaged with it. Also used by demos outside this directory that build on
+# msc_common.
 function(add_msc_demo target_name)
+  cmake_parse_arguments(PARSE_ARGV 1 ARG "" "" "DATA")
+  set(MSC_DATA_DIR ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/data)
+  set(MSC_COMMON_SHADERS_DIR
+      ${CMAKE_CURRENT_FUNCTION_LIST_DIR}/msc_common/shaders)
+
   file(GLOB SRC_FILES CONFIGURE_DEPENDS *.cpp *.hpp)
 
   add_executable(${target_name} ${SRC_FILES})
@@ -12,8 +17,10 @@ function(add_msc_demo target_name)
     target_link_options(${target_name} PRIVATE "-sALLOW_MEMORY_GROWTH=1")
   endif()
 
-  add_target_resources(${target_name} RESOURCES ${MSC_DATA_DIR} DESTINATIONS
-                       data)
+  foreach(directory IN LISTS ARG_DATA)
+    add_target_resources(${target_name} RESOURCES ${MSC_DATA_DIR}/${directory}
+                         DESTINATIONS data/${directory})
+  endforeach()
   add_target_resources(
     ${target_name}
     RESOURCES

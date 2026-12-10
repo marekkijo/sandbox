@@ -31,7 +31,10 @@ public:
   /**
    * @brief Draws the sky box. Only the rotation part of the view matrix is used.
    */
-  void draw(const glm::mat4 &projection, const glm::mat4 &view) const;
+  /**
+   * @param brightness Multiplies the colors of the map; a dark one can be lit up this way.
+   */
+  void draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness = 1.0f) const;
 
 private:
   std::unique_ptr<gp::gl::TextureObject> texture_{};
