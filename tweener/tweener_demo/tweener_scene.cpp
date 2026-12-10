@@ -79,7 +79,7 @@ void TweenerScene::setup() {
       .when([this]() { return view_ == 1; });
   controls().range("Duration (s)", duration_, 0.3f, 4.0f).step(0.1).keys(demo::Key::Minus, demo::Key::Equals);
   controls().toggle("Compare with LINEAR", compare_).keys(demo::Key::L).when([this]() { return view_ == 1; });
-  controls().pointer(demo::PointerInput::Tap, "Send the point there (Point view)");
+  controls().pointer(demo::PointerInput::Tap, "Curves: open an easing in the Point view; Point: send the point there");
 
   start_curves();
 }
@@ -154,7 +154,17 @@ void TweenerScene::update(const float seconds) {
 }
 
 void TweenerScene::pointer_pressed(const glm::vec2 &position) {
-  if (view_ != 1) {
+  if (view_ == 0) {
+    // A tap on a curve opens the Point view with that easing.
+    for (auto i = 0; i < easing_count; ++i) {
+      const auto cell = curve_cell(i);
+      if (position.x >= cell.x && position.x < cell.x + cell.w && position.y >= cell.y && position.y < cell.y + cell.h) {
+        easing_ = i;
+        view_ = 1;
+        idle_ = 0.0f;
+        return;
+      }
+    }
     return;
   }
   const auto area = point_area();
@@ -194,12 +204,11 @@ void TweenerScene::draw() {
   }
 }
 
-void TweenerScene::draw_curves() {
+// The cell of each easing in the Curves view: the grid with the largest cells that fits the window.
+SDL_FRect TweenerScene::curve_cell(const int easing) const {
   const auto w = static_cast<float>(width());
   const auto h = static_cast<float>(height());
   const auto margin = 12.0f * pixel_density();
-
-  // The grid with the largest cells that fits the window.
   auto best_cols = 1;
   auto best_size = 0.0f;
   for (auto cols = 1; cols <= easing_count; ++cols) {
@@ -213,13 +222,15 @@ void TweenerScene::draw_curves() {
   const auto rows = (easing_count + best_cols - 1) / best_cols;
   const auto cell_w = (w - margin) / static_cast<float>(best_cols);
   const auto cell_h = (h - margin) / static_cast<float>(rows);
+  const auto col = easing % best_cols;
+  const auto row = easing / best_cols;
+  return SDL_FRect{margin + static_cast<float>(col) * cell_w, margin + static_cast<float>(row) * cell_h,
+                   cell_w - margin, cell_h - margin};
+}
 
+void TweenerScene::draw_curves() {
   for (auto i = 0; i < easing_count; ++i) {
-    const auto col = i % best_cols;
-    const auto row = i / best_cols;
-    const auto cell = SDL_FRect{margin + static_cast<float>(col) * cell_w, margin + static_cast<float>(row) * cell_h,
-                                cell_w - margin, cell_h - margin};
-    draw_plot(cell, curves_[static_cast<std::size_t>(i)], i, true, time_);
+    draw_plot(curve_cell(i), curves_[static_cast<std::size_t>(i)], i, true, time_);
   }
 }
 
