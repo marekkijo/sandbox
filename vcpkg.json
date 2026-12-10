@@ -9,8 +9,9 @@
     "gtest",
     {
       "features": [
+        "opengl3-binding",
         "sdl3-binding",
-        "opengl3-binding"
+        "sdl3-renderer-binding"
       ],
       "name": "imgui"
     },

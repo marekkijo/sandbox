@@ -17,7 +17,7 @@ protected:
   /**
    * @param fragment_shader Fragment shader of the objects, relative to the shaders directory.
    */
-  explicit EnvironmentDemo(std::string fragment_shader);
+  EnvironmentDemo(std::string title, std::string fragment_shader);
 
   void setup() override;
   void teardown() override;

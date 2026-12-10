@@ -25,18 +25,15 @@ constexpr auto inner_auto_rotation = 20.0f; // degrees per second
 
 class DynamicTextureDemo : public msc::DemoScene {
 public:
-  DynamicTextureDemo() {
-    using gp::misc::Event;
-    add_toggle({"smooth texture filtering", &smooth_, Event::ScanCode::F});
-    set_rotation({20.0f, 30.0f});
-    set_distance(4.0f);
+  DynamicTextureDemo()
+      : DemoScene{"Dynamic texture"} {
+    controls().toggle("Smooth texture filtering", smooth_).keys(demo::Key::F);
+    controls().pointer(demo::PointerInput::DragSecondary, "Turn the cube in the texture");
+    camera_.rotation = {20.0f, 30.0f};
+    camera_.distance = 4.0f;
   }
 
 private:
-  std::string mouse_help() const override {
-    return "left mouse button: rotate the cube, right mouse button: rotate the wire cube in the texture, wheel: zoom";
-  }
-
   void setup() override {
     cube_ = std::make_unique<msc::Mesh>(msc::make_cube(1.0f));
 
@@ -82,14 +79,9 @@ private:
     cube_.reset();
   }
 
-  bool on_mouse_drag(const gp::misc::Event::MouseButton button, const float dx, const float dy) override {
-    if (button != gp::misc::Event::MouseButton::Right) {
-      return false;
-    }
+  void pointer_dragged_secondary(const glm::vec2 &delta) override {
     inner_auto_rotate_ = false;
-    inner_rotation_.x += dy * rotation_speed;
-    inner_rotation_.y += dx * rotation_speed;
-    return true;
+    inner_rotation_ += glm::vec2{delta.y, delta.x} * rotation_speed;
   }
 
   void animate(const float seconds) override {
@@ -139,5 +131,5 @@ private:
 
 int main(int, char *[]) {
   DynamicTextureDemo demo;
-  return demo.run("Dynamic Texture");
+  return demo.run();
 }

@@ -5,8 +5,9 @@
 #include <glm/gtc/matrix_inverse.hpp>
 
 namespace msc {
-EnvironmentDemo::EnvironmentDemo(std::string fragment_shader)
-    : fragment_shader_{std::move(fragment_shader)} {}
+EnvironmentDemo::EnvironmentDemo(std::string title, std::string fragment_shader)
+    : DemoScene{std::move(title)}
+    , fragment_shader_{std::move(fragment_shader)} {}
 
 void EnvironmentDemo::setup() {
   environment_map_ = std::make_unique<EnvironmentMap>("data/cubemaps/lake");

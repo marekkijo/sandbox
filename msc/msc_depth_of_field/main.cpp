@@ -19,7 +19,6 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
-#include <iostream>
 #include <memory>
 #include <string>
 
@@ -27,27 +26,30 @@ namespace {
 constexpr auto move_speed = 0.2f;           // units per second (0.005 every 25 ms in the original)
 constexpr auto rotation_speed = 0.25f;      // degrees per pixel, as in the original demo
 constexpr auto cube_rotation_speed = 0.25f; // degrees per pixel, as in the original demo
-constexpr auto big_cube_rotation_speed = 0.05f;
+constexpr auto zoom_move = 0.5f;            // units per doubling of a pinch
 constexpr auto max_iterations = 20;
-constexpr auto min_step = 0.175f / 2.0f;
-constexpr auto max_step = 0.175f * 4.0f;
+// The distance between the small cubes: every step down doubles their number along each edge of the big cube.
+constexpr auto steps = std::array{0.7f, 0.35f, 0.175f, 0.0875f};
 
 class DepthOfFieldDemo : public msc::DemoScene {
 public:
-  DepthOfFieldDemo() {
-    using gp::misc::Event;
-    add_parameter({"focal distance", &dist_, 0.0f, 5.0f, 0.4f, Event::ScanCode::L, Event::ScanCode::P});
-    add_parameter({"focal range", &dist_out_, 0.01f, 5.0f, 0.4f, Event::ScanCode::K, Event::ScanCode::O});
-    add_parameter({"blur power", &blur_power_, 0.0f, 0.1f, 0.01f, Event::ScanCode::J, Event::ScanCode::I});
+  DepthOfFieldDemo()
+      : DemoScene{"Depth of field"} {
+    using demo::Key;
+    controls().range("Focal distance", dist_, 0.0f, 5.0f).keys(Key::L, Key::P).rate(0.4);
+    controls().range("Focal range", dist_out_, 0.01f, 5.0f).keys(Key::K, Key::O).rate(0.4);
+    controls().range("Blur power", blur_power_, 0.0f, 0.1f).keys(Key::J, Key::I).rate(0.01);
+    controls().range("Blur passes", iterations_, 0, max_iterations).keys(Key::H, Key::U);
+    controls().choice("Cubes", density_, {"27", "216", "1728", "12167"}).keys(Key::Minus, Key::Equals);
+    // Here the pointer moves the viewer and not the scene.
+    controls().pointer(demo::PointerInput::Drag, "Look around");
+    controls().pointer(demo::PointerInput::Zoom, "Move forward and back");
+    controls().pointer(demo::PointerInput::DragSecondary, "Turn the cubes");
+    controls().keys_help({Key::W, Key::A, Key::S, Key::D}, "Move");
     clear_color_ = glm::vec4{1.0f};
   }
 
 private:
-  std::string mouse_help() const override {
-    return "left mouse button: look around, right mouse button: turn the small cubes, middle mouse button: turn the "
-           "big cube\n  W / S / A / D: move, U / H: more / fewer blur passes, + / -: fewer / more cubes";
-  }
-
   void setup() override {
     cube_ = std::make_unique<msc::Mesh>(msc::make_cube(0.5f));
 
@@ -97,48 +99,16 @@ private:
     cube_.reset();
   }
 
-  bool on_mouse_drag(const gp::misc::Event::MouseButton button, const float dx, const float dy) override {
-    using gp::misc::Event;
-    switch (button) {
-    case Event::MouseButton::Left:
-      scene_rotation_ += glm::vec2{dy, dx} * rotation_speed;
-      return true;
-    case Event::MouseButton::Middle:
-      big_cube_rotation_ += glm::vec2{dy, dx} * big_cube_rotation_speed;
-      return true;
-    case Event::MouseButton::Right:
-      cube_rotation_ += glm::vec2{dy, dx} * cube_rotation_speed;
-      return true;
-    default:
-      return false;
-    }
+  void pointer_dragged(const glm::vec2 &delta) override {
+    scene_rotation_ += glm::vec2{delta.y, delta.x} * rotation_speed;
   }
 
-  void on_key_press(const gp::misc::Event::ScanCode scan_code) override {
-    using gp::misc::Event;
-    switch (scan_code) {
-    case Event::ScanCode::U:
-      iterations_ = std::min(iterations_ + 1, max_iterations);
-      std::cout << "blur passes: " << iterations_ << std::endl;
-      break;
-    case Event::ScanCode::H:
-      iterations_ = std::max(iterations_ - 1, 0);
-      std::cout << "blur passes: " << iterations_ << std::endl;
-      break;
-    case Event::ScanCode::Equals:
-    case Event::ScanCode::NumericKeypadPlus:
-      step_ = std::max(step_ / 2.0f, min_step);
-      std::cout << "cube spacing: " << step_ << std::endl;
-      break;
-    case Event::ScanCode::Minus:
-    case Event::ScanCode::NumericKeypadMinus:
-      step_ = std::min(step_ * 2.0f, max_step);
-      std::cout << "cube spacing: " << step_ << std::endl;
-      break;
-    default:
-      break;
-    }
+  void pointer_dragged_secondary(const glm::vec2 &delta) override {
+    cube_rotation_ += glm::vec2{delta.y, delta.x} * cube_rotation_speed;
   }
+
+  // The wheel or a pinch moves along the view direction, as W and S do.
+  void pointer_zoomed(const float factor) override { move(std::log(factor) * zoom_move, 0.0f); }
 
   // W / S move along the view direction and A / D sideways, in the horizontal plane, as in the original.
   void animate(const float seconds) override {
@@ -150,10 +120,13 @@ private:
     forward -= keyboard->is_down(Event::ScanCode::S) ? 1.0f : 0.0f;
     sideways += keyboard->is_down(Event::ScanCode::A) ? 1.0f : 0.0f;
     sideways -= keyboard->is_down(Event::ScanCode::D) ? 1.0f : 0.0f;
+    move(forward * move_speed * seconds, sideways * move_speed * seconds);
+  }
+
+  void move(const float forward, const float sideways) {
     const auto yaw = glm::radians(scene_rotation_.y);
-    const auto step = move_speed * seconds;
-    camera_.x += (-std::sin(yaw) * forward + std::cos(yaw) * sideways) * step;
-    camera_.z += (std::cos(yaw) * forward + std::sin(yaw) * sideways) * step;
+    position_.x += -std::sin(yaw) * forward + std::cos(yaw) * sideways;
+    position_.z += std::cos(yaw) * forward + std::sin(yaw) * sideways;
   }
 
   void draw(const glm::mat4 &projection, const glm::mat4 & /*view*/) override {
@@ -196,9 +169,7 @@ private:
   void draw_cube_of_cubes(const glm::mat4 &projection) {
     auto view = glm::rotate(glm::mat4{1.0f}, glm::radians(scene_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
     view = glm::rotate(view, glm::radians(scene_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-    view = glm::translate(view, camera_);
-    view = glm::rotate(view, glm::radians(big_cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
-    view = glm::rotate(view, glm::radians(big_cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
+    view = glm::translate(view, position_);
 
     scene_program_->use();
     scene_program_->set_uniform("global_ambient", glm::vec3{0.1f});
@@ -218,14 +189,15 @@ private:
         glm::vec3{0.5f, 0.5f, 1.0f},
     };
     auto color_index = std::size_t{};
-    const auto first = -1.0f + step_ / 2.0f;
-    for (auto x = first; x < 1.0f; x += step_) {
-      for (auto y = first; y < 1.0f; y += step_) {
-        for (auto z = first; z < 1.0f; z += step_) {
+    const auto step = steps[static_cast<std::size_t>(density_)];
+    const auto first = -1.0f + step / 2.0f;
+    for (auto x = first; x < 1.0f; x += step) {
+      for (auto y = first; y < 1.0f; y += step) {
+        for (auto z = first; z < 1.0f; z += step) {
           auto model_view = glm::translate(view, glm::vec3{x, y, z});
           model_view = glm::rotate(model_view, glm::radians(cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
           model_view = glm::rotate(model_view, glm::radians(cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-          model_view = glm::scale(model_view, glm::vec3{step_ / 2.0f});
+          model_view = glm::scale(model_view, glm::vec3{step / 2.0f});
           scene_program_->set_uniform("model_view_proj", projection * model_view);
           scene_program_->set_uniform("model_view", model_view);
           scene_program_->set_uniform("model_view_it", glm::inverseTranspose(model_view));
@@ -247,10 +219,9 @@ private:
   }
 
   glm::vec2 scene_rotation_{4.8f, 39.4f};
-  glm::vec3 camera_{1.12f, 0.0f, -0.95f};
-  glm::vec2 big_cube_rotation_{};
+  glm::vec3 position_{1.12f, 0.0f, -0.95f};
   glm::vec2 cube_rotation_{};
-  float step_{0.175f};
+  int density_{2};
   float dist_{0.2f};
   float dist_out_{1.0f};
   float blur_power_{0.025f};
@@ -268,5 +239,5 @@ private:
 
 int main(int, char *[]) {
   DepthOfFieldDemo demo;
-  return demo.run("Depth Of Field");
+  return demo.run();
 }

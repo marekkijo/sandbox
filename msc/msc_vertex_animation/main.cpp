@@ -34,24 +34,16 @@ struct Point {
 
 class VertexAnimationDemo : public msc::DemoScene {
 public:
-  VertexAnimationDemo() {
-    using gp::misc::Event;
-    add_parameter({"point size", &point_size_, 1.0f, 30.0f, 10.0f, Event::ScanCode::N, Event::ScanCode::M});
-    set_rotation({-30.0f, 10.0f});
-    set_distance(1.4f);
+  VertexAnimationDemo()
+      : DemoScene{"Vertex animation"} {
+    controls().range("Point size", point_size_, 1.0f, 30.0f).keys(demo::Key::N, demo::Key::M).rate(10.0);
+    camera_.rotation = {-30.0f, 10.0f};
+    camera_.distance = 1.4f;
     clear_color_ = glm::vec4{1.0f};
   }
 
 private:
   void setup() override {
-    glDisable(GL_DEPTH_TEST);
-    glDisable(GL_CULL_FACE);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-#ifndef __EMSCRIPTEN__
-    glEnable(GL_PROGRAM_POINT_SIZE);
-#endif
-
     std::array<std::vector<Point>, set_count> sets;
     sets[0] = random_cloud();
     for (auto i = 1; i < set_count; ++i) {
@@ -95,12 +87,20 @@ private:
   }
 
   void draw(const glm::mat4 &projection, const glm::mat4 &view) override {
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+#ifndef __EMSCRIPTEN__
+    glEnable(GL_PROGRAM_POINT_SIZE);
+#endif
     program_->use();
     program_->set_uniform("model_view_proj", projection * view);
     program_->set_uniform("anim_pos", anim_pos_);
     program_->set_uniform("point_size", point_size_);
     vaos_[transition_]->bind();
     glDrawArrays(GL_POINTS, 0, point_count);
+    glDisable(GL_BLEND);
   }
 
   static void bind_set(const gp::gl::BufferObject &buffer, const GLuint first_attribute) {
@@ -176,5 +176,5 @@ private:
 
 int main(int, char *[]) {
   VertexAnimationDemo demo;
-  return demo.run("Vertex Shader Animation");
+  return demo.run();
 }

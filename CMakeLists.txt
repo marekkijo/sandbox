@@ -51,6 +51,7 @@ endif()
 
 add_subdirectory(ai)
 add_subdirectory(gp)
+add_subdirectory(demo_kit)
 add_subdirectory(loaders)
 add_subdirectory(msc)
 add_subdirectory(wolf)

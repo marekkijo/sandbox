@@ -9,9 +9,8 @@ namespace {
 class RefractionDemo : public msc::EnvironmentDemo {
 public:
   RefractionDemo()
-      : EnvironmentDemo{"refract.fs"} {
-    using gp::misc::Event;
-    add_parameter({"eta (index of refraction ratio)", &eta_, 0.0f, 2.0f, 0.2f, Event::ScanCode::L, Event::ScanCode::P});
+      : EnvironmentDemo{"Refraction", "refract.fs"} {
+    controls().range("Index of refraction ratio", eta_, 0.0f, 2.0f).keys(demo::Key::L, demo::Key::P).rate(0.2);
   }
 
 private:
@@ -37,5 +36,5 @@ private:
 
 int main(int, char *[]) {
   RefractionDemo demo;
-  return demo.run("Refraction Mapping");
+  return demo.run();
 }

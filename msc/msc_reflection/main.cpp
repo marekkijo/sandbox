@@ -9,7 +9,7 @@ namespace {
 class ReflectionDemo : public msc::EnvironmentDemo {
 public:
   ReflectionDemo()
-      : EnvironmentDemo{"reflect.fs"} {}
+      : EnvironmentDemo{"Reflection", "reflect.fs"} {}
 
 private:
   void setup() override {
@@ -32,5 +32,5 @@ private:
 
 int main(int, char *[]) {
   ReflectionDemo demo;
-  return demo.run("Reflection Mapping");
+  return demo.run();
 }
