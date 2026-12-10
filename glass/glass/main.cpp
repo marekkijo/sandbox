@@ -220,7 +220,11 @@ public:
 
   void swap() { current_ = 1 - current_; }
 
-  const gp::gl::TextureObject &result() const { return textures_[current_]; }
+  /** The last complete image. */
+  const gp::gl::TextureObject &complete() const { return textures_[current_]; }
+
+  /** The image being written: only the strips done in this pass are valid. */
+  const gp::gl::TextureObject &partial() const { return textures_[1 - current_]; }
 
 private:
   bool create(const GLenum format) {
@@ -380,9 +384,10 @@ private:
   }
 
   void update(const float seconds) override {
-    if (animate_ && shape_ == 0) {
+    if (animate_ && shape_ == 0 && strip_ == 0) {
       time_ += seconds;
     }
+    frame_seconds_ = glm::mix(frame_seconds_, std::min(seconds, 1.0f), 0.3f);
   }
 
   void pointer_dragged(const glm::vec2 &delta) override { camera_.rotate(delta); }
@@ -457,9 +462,35 @@ private:
                                           static_cast<float>(width),
                                           static_cast<float>(height),
                                           shown_map};
+    // A browser gives up on the WebGL context when one piece of GPU work runs too long (a few seconds: the GPU
+    // watchdog), and after a few such losses it refuses WebGL to the page until it is restarted. So a frame traces
+    // only a strip of the image, one strip after another, and the number of strips follows how long frames take.
+    // A change of what is drawn starts with many strips, to be safe, and they merge again while frames are quick.
+    const auto structure = std::vector<float>{static_cast<float>(renderer_),
+                                              static_cast<float>(shape_),
+                                              static_cast<float>(medium_),
+                                              static_cast<float>(bounces_),
+                                              static_cast<float>(wavelengths_),
+                                              static_cast<float>(samples_),
+                                              static_cast<float>(width),
+                                              static_cast<float>(height)};
+    if (structure != last_structure_) {
+      last_structure_ = structure;
+      strips_ = std::max(strips_, safe_strips);
+      frame_seconds_ = 0.0f;
+    }
     if (state != last_state_) {
       last_state_ = state;
       frames_ = 0;
+      strip_ = 0;
+    }
+    if (strip_ == 0) {
+      if (frame_seconds_ > slow_frame && strips_ < max_strips) {
+        strips_ *= 2;
+      } else if (frame_seconds_ < quick_frame && strips_ > 1) {
+        strips_ /= 2;
+      }
+      pass_seed_ = frame_counter_++ % 1000000;
     }
     // While the balls move, old frames fade instead of adding up for ever.
     auto blend = 1.0f / static_cast<float>(frames_ + 1);
@@ -468,7 +499,7 @@ private:
     }
 
     u.set("resolution", glm::vec2{static_cast<float>(width), static_cast<float>(height)});
-    u.set("frame", static_cast<int>(frame_counter_++ % 1000000));
+    u.set("frame", static_cast<int>(pass_seed_));
     u.set("samples", samples_);
     u.set("blend", blend);
     u.set("accumulated", 0);
@@ -519,18 +550,35 @@ private:
     glDisable(GL_BLEND);
     empty_vao_->bind();
     accumulator_->begin();
+    const auto strip_height = (height + strips_ - 1) / strips_;
+    glEnable(GL_SCISSOR_TEST);
+    glScissor(0, strip_ * strip_height, width, strip_height);
     glDrawArrays(GL_TRIANGLES, 0, 3);
-    accumulator_->swap();
-    ++frames_;
+    glDisable(GL_SCISSOR_TEST);
+    glFlush();
+    if (++strip_ >= strips_ || strip_ * strip_height >= height) {
+      strip_ = 0;
+      accumulator_->swap();
+      ++frames_;
+    }
 
+    // The strips done in this pass come from the new image, the rest from the last complete one.
     gp::gl::Framebuffer::unbind();
     glViewport(0, 0, this->width(), this->height());
     display_->use();
     display_->set_uniform("image", 0);
     display_->set_uniform("exposure", exposure_);
     glActiveTexture(GL_TEXTURE0);
-    accumulator_->result().bind();
+    accumulator_->complete().bind();
     glDrawArrays(GL_TRIANGLES, 0, 3);
+    if (strip_ > 0) {
+      const auto done = strip_ * strip_height * this->height() / height;
+      accumulator_->partial().bind();
+      glEnable(GL_SCISSOR_TEST);
+      glScissor(0, 0, this->width(), done);
+      glDrawArrays(GL_TRIANGLES, 0, 3);
+      glDisable(GL_SCISSOR_TEST);
+    }
     gp::gl::VertexArrayObject::unbind();
   }
 
@@ -635,6 +683,15 @@ private:
   demo::OrbitCamera camera_{};
   float time_{2.0f}; // the balls start where they look merged
   int frames_{};
+  static constexpr int safe_strips = 16;
+  static constexpr int max_strips = 64;
+  static constexpr float slow_frame = 0.06f;  // seconds
+  static constexpr float quick_frame = 0.02f; // seconds
+  int strips_{safe_strips};
+  int strip_{};
+  unsigned pass_seed_{};
+  float frame_seconds_{};
+  std::vector<float> last_structure_{};
   unsigned frame_counter_{};
   glm::vec3 response_norm_{1.0f};
   std::vector<float> last_state_{};
