@@ -30,6 +30,8 @@ void SpriteVoxelizer::voxelize(const std::size_t front_sprite_index,
   build_voxel_model(voxel_map);
 }
 
+std::size_t SpriteVoxelizer::sprite_count() const { return vswap_file_->sprites().size(); }
+
 void SpriteVoxelizer::voxelize(const std::size_t sprite_index, const bool mirrored_sides) {
   if (sprite_index >= vswap_file_->sprites().size()) {
     throw std::runtime_error("Invalid sprite index");

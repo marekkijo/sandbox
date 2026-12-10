@@ -126,7 +126,8 @@ void VoxelScene::voxelize_sprite() {
   // const auto index = sprite_index_; // 50
   // sprite_index_ += 8;
   // sprite_voxelizer_->voxelize(index, index + 4, index + 2, index + 6);
-  sprite_voxelizer_->voxelize(sprite_index_++, true);
+  sprite_voxelizer_->voxelize(sprite_index_, true);
+  sprite_index_ = (sprite_index_ + 1) % sprite_voxelizer_->sprite_count();
   wipe_data();
   upload_data();
 }
