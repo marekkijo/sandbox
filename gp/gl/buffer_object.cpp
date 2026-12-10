@@ -5,31 +5,12 @@
 namespace gp::gl {
 BufferObject::BufferObject(const GLenum target)
     : target_(target) {
-  glGenBuffers(1, &id_);
-  if (id() == 0) {
-    throw std::runtime_error("Failed to generate buffer object");
-  }
+  auto id = GLuint{};
+  glGenBuffers(1, &id);
+  id_.reset(check_created(id, "buffer object"));
 }
 
-BufferObject::~BufferObject() { glDeleteBuffers(1, &id_); }
-
-BufferObject::BufferObject(BufferObject &&other) noexcept
-    : id_{other.id_}
-    , target_{other.target_} {
-  other.id_ = 0;
-}
-
-BufferObject &BufferObject::operator=(BufferObject &&other) noexcept {
-  if (this != &other) {
-    glDeleteBuffers(1, &id_);
-    id_ = other.id_;
-    target_ = other.target_;
-    other.id_ = 0;
-  }
-  return *this;
-}
-
-GLuint BufferObject::id() const { return id_; }
+GLuint BufferObject::id() const { return id_.get(); }
 
 GLenum BufferObject::target() const { return target_; }
 
@@ -45,7 +26,9 @@ void BufferObject::set_sub_data(const GLintptr offset, const GLsizeiptr size, co
   glBufferSubData(target(), offset, size, data);
 }
 
-void BufferObject::get_sub_data(const GLintptr offset, const GLsizeiptr size, void *data) const {
+void BufferObject::get_sub_data([[maybe_unused]] const GLintptr offset,
+                                [[maybe_unused]] const GLsizeiptr size,
+                                [[maybe_unused]] void *data) const {
 #ifndef __EMSCRIPTEN__
   glGetBufferSubData(target(), offset, size, data);
 #else
@@ -53,7 +36,7 @@ void BufferObject::get_sub_data(const GLintptr offset, const GLsizeiptr size, vo
 #endif
 }
 
-void *BufferObject::map(const GLenum access) const {
+void *BufferObject::map([[maybe_unused]] const GLenum access) const {
 #ifndef __EMSCRIPTEN__
   return glMapBuffer(target(), access);
 #else

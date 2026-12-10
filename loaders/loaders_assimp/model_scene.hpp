@@ -2,10 +2,10 @@
 
 #include "model.hpp"
 
-#include <gp/gl/buffer_objects.hpp>
+#include <gp/gl/buffer_object.hpp>
 #include <gp/gl/gl.hpp>
 #include <gp/gl/shader_program.hpp>
-#include <gp/gl/vertex_array_objects.hpp>
+#include <gp/gl/vertex_array_object.hpp>
 #include <gp/misc/event.hpp>
 #include <gp/sdl/scene_3d.hpp>
 
@@ -13,6 +13,7 @@
 
 #include <cstdint>
 #include <memory>
+#include <vector>
 
 namespace loaders {
 class ModelScene : public gp::sdl::Scene3D {
@@ -39,13 +40,19 @@ private:
   glm::vec3 camera_rot_{};
   bool animate_{true};
 
-  std::size_t number_of_meshes_{};
-  std::unique_ptr<gp::gl::VertexArrayObjects> vaos_{};
-  std::unique_ptr<gp::gl::BufferObjects> vertices_buffers_{};
-  std::unique_ptr<gp::gl::BufferObjects> normals_buffers_{};
-  std::unique_ptr<gp::gl::BufferObjects> indices_buffers_{};
-  std::vector<glm::vec4> colors_{};
-  std::vector<GLsizei> sizes_{};
+  /**
+   * @brief A mesh of the model uploaded to the GPU.
+   */
+  struct GpuMesh {
+    gp::gl::VertexArrayObject vao{};
+    gp::gl::BufferObject vertices{GL_ARRAY_BUFFER};
+    gp::gl::BufferObject normals{GL_ARRAY_BUFFER};
+    gp::gl::BufferObject indices{GL_ELEMENT_ARRAY_BUFFER};
+    glm::vec4 color{};
+    GLsizei size{};
+  };
+
+  std::vector<GpuMesh> meshes_{};
 
   std::unique_ptr<gp::gl::ShaderProgram> shader_program_{};
 };

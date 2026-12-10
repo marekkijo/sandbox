@@ -3,9 +3,9 @@
 // Each point set is uploaded once; the vertex shader moves every point from set A to set B along an S-curve, and
 // after each transition the sets shift by one, as in the original program.
 
+#include <gp/gl/misc.hpp>
+#include <gp/sdl/image.hpp>
 #include <msc_common/demo_scene.hpp>
-#include <msc_common/image.hpp>
-#include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
@@ -65,7 +65,7 @@ private:
     }
     gp::gl::VertexArrayObject::unbind();
 
-    program_ = msc::create_program("shaders/vertex_animation.vs", "shaders/vertex_animation.fs");
+    program_ = gp::gl::create_shader_program("shaders/vertex_animation.vs", "shaders/vertex_animation.fs");
   }
 
   void teardown() override {
@@ -134,7 +134,7 @@ private:
   // were not black. Sampling the image directly gives the same points without a read back.
   std::vector<Point> sample_image(const std::string &path) {
     constexpr auto gen_size = 500.0f;
-    const auto image = msc::load_image(path);
+    const auto image = gp::sdl::load_image(path);
 
     std::uniform_real_distribution<float> random_x{0.0f, gen_size};
     std::uniform_real_distribution<float> random_y{gen_size / 8.0f * 3.0f, gen_size / 8.0f * 5.0f};

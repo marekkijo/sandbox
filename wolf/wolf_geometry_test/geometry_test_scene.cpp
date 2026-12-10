@@ -7,76 +7,53 @@
 
 #include <glm/ext/matrix_transform.hpp>
 
+#include <algorithm>
+#include <cstddef>
+#include <string>
+#include <utility>
+
 namespace wolf {
-namespace {
-bool ray_aabb_intersect_2d(const glm::vec2 &ray_start,
-                           const glm::vec2 &ray_dir,
-                           const glm::vec2 &aabb_min,
-                           const glm::vec2 &aabb_max) {
-  const auto inv_dir = 1.0f / ray_dir;
+GeometryTestScene::GeometryTestScene(std::vector<std::unique_ptr<const RawMap>> maps)
+    : demo::Scene2D{"Ray search test"}
+    , maps_{std::move(maps)} {}
 
-  const auto t1 = (aabb_min.x - ray_start.x) * inv_dir.x;
-  const auto t2 = (aabb_max.x - ray_start.x) * inv_dir.x;
-  const auto t3 = (aabb_min.y - ray_start.y) * inv_dir.y;
-  const auto t4 = (aabb_max.y - ray_start.y) * inv_dir.y;
-
-  const auto tmin = std::max(std::min(t1, t2), std::min(t3, t4));
-  const auto tmax = std::min(std::max(t1, t2), std::max(t3, t4));
-
-  if (tmax < 0.0f) {
-    return false; // AABB is behind the ray
+void GeometryTestScene::setup() {
+  using demo::Key;
+  controls().pointer(demo::PointerInput::Walk, "Walk");
+  if (maps_.size() > 1u) {
+    auto names = std::vector<std::string>{};
+    for (auto index = std::size_t{1}; index <= maps_.size(); ++index) {
+      names.push_back(std::to_string(index));
+    }
+    controls().choice("Level", map_index_, std::move(names)).keys(Key::Comma, Key::Period).on_change([this]() {
+      enter_level();
+    });
   }
-
-  if (tmin > tmax) {
-    return false; // No intersection
-  }
-
-  return true;
-}
-} // namespace
-
-GeometryTestScene::GeometryTestScene(std::unique_ptr<const RawMap> raw_map)
-    : raw_map_{std::move(raw_map)}
-    , last_timestamp_ms_{timestamp()} {}
-
-void GeometryTestScene::loop(const gp::misc::Event &event) {
-  switch (event.type()) {
-  case gp::misc::Event::Type::Init:
-    initialize(event.init().width, event.init().height);
-    break;
-  case gp::misc::Event::Type::Quit:
-    finalize();
-    break;
-  case gp::misc::Event::Type::Resize:
-    resize(event.resize().width, event.resize().height);
-    break;
-  case gp::misc::Event::Type::Redraw: {
-    const auto time_elapsed_ms = event.timestamp() - last_timestamp_ms_;
-    player_state_.animate(time_elapsed_ms);
-    last_timestamp_ms_ = event.timestamp();
-    redraw();
-  } break;
-  default:
-    break;
-  }
+  enter_level();
 }
 
-void GeometryTestScene::initialize(const int width, const int height) {
-  player_state_.set_keyboard_state(keyboard_state());
-  resize(width, height);
+void GeometryTestScene::teardown() { player_state_.reset(); }
+
+void GeometryTestScene::enter_level() {
+  raw_map_ = maps_[static_cast<std::size_t>(map_index_)].get();
+  player_state_ = std::make_unique<PlayerState>(*raw_map_);
 }
 
-void GeometryTestScene::finalize() { player_state_.set_keyboard_state(nullptr); }
-
-void GeometryTestScene::resize(const int width, const int height) {
-  width_ = static_cast<float>(width);
-  height_ = static_cast<float>(height);
+void GeometryTestScene::input(const gp::misc::Event &event) {
+  walk_.handle(event, glm::vec2{width(), height()} / pixel_density());
 }
 
-void GeometryTestScene::redraw() {
+void GeometryTestScene::update(const float seconds) {
+  const auto axes = walk_.axes(*keyboard_state());
+  player_state_->walk(seconds, axes.forward, axes.strafe, axes.turn, walk_.take_turn());
+}
+
+void GeometryTestScene::draw() {
   r().set_color(24, 24, 24);
   r().clear();
 
+  const auto width_ = static_cast<float>(width());
+  const auto height_ = static_cast<float>(height());
   auto map_mat = glm::mat4(1.0f);
 
   // Flip the y-axis
@@ -97,8 +74,6 @@ void GeometryTestScene::redraw() {
   draw_walls(map_mat);
   draw_colliding_walls(map_mat);
   draw_player(map_mat);
-
-  r().present();
 }
 
 void GeometryTestScene::draw_grid(const glm::mat4 &map_mat) const {
@@ -137,8 +112,8 @@ void GeometryTestScene::draw_walls(const glm::mat4 &map_mat) const {
 }
 
 void GeometryTestScene::draw_colliding_walls(const glm::mat4 &map_mat) const {
-  const auto player_pos = player_state_.pos();
-  const auto player_dir = player_state_.dir();
+  const auto player_pos = player_state_->pos();
+  const auto player_dir = player_state_->dir();
   const auto player_block = glm::min(glm::ivec2{player_pos}, raw_map_->bounds());
   const auto search_dir = glm::ivec2{
       player_dir.x > 0.0f ? 1 : -1,
@@ -182,8 +157,8 @@ void GeometryTestScene::draw_colliding_walls(const glm::mat4 &map_mat) const {
 }
 
 void GeometryTestScene::draw_player(const glm::mat4 &map_mat) const {
-  const auto player_pos = player_state_.pos();
-  const auto player_dir = player_state_.dir();
+  const auto player_pos = player_state_->pos();
+  const auto player_dir = player_state_->dir();
   const auto player_dist = player_pos + player_dir * 32.0f;
   const auto screen_player_pos = map_mat * glm::vec4{player_pos, 0.0f, 1.0f};
   const auto screen_player_dist = map_mat * glm::vec4{player_dist, 0.0f, 1.0f};

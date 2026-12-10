@@ -1,6 +1,6 @@
 #include "painter.hpp"
 
-#include <gp/gl/shader.hpp>
+#include <gp/gl/misc.hpp>
 
 namespace retro {
 namespace {
@@ -91,14 +91,7 @@ void main() {
 } // namespace
 
 Painter::Painter() {
-  const auto vertex_shader = gp::gl::Shader{GL_VERTEX_SHADER, vertex_shader_code};
-  const auto fragment_shader = gp::gl::Shader{GL_FRAGMENT_SHADER, fragment_shader_code};
-  program_ = std::make_unique<gp::gl::ShaderProgram>();
-  program_->attach_shader(vertex_shader.id());
-  program_->attach_shader(fragment_shader.id());
-  program_->link();
-  program_->detach_shader(vertex_shader.id());
-  program_->detach_shader(fragment_shader.id());
+  program_ = gp::gl::create_shader_program_from_source(vertex_shader_code, fragment_shader_code);
 
 #ifndef __EMSCRIPTEN__
   glEnable(GL_PROGRAM_POINT_SIZE);
