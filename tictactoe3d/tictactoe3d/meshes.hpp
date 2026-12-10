@@ -71,9 +71,4 @@ Mesh make_sphere(const float radius, const int segments = 32, const int rings = 
  * @param radius How far the tips reach from the center.
  */
 Mesh make_star(const float radius);
-
-/**
- * @brief The twelve edges of a cube from -0.5 to 0.5, as pairs of points for Lines.
- */
-std::vector<glm::vec3> box_edges();
 } // namespace tictactoe3d

@@ -241,7 +241,7 @@ glm::vec4 rect_of(const float x, const float y, const float width, const float h
 TicTacToeScene::TicTacToeScene()
     : Scene{"TicTacToe 3D"} {
   camera_.distance = 8.0f;
-  camera_.min_distance = 3.0f;
+  camera_.min_distance = 2.0f;
   camera_.max_distance = 25.0f;
   camera_.rotation = {22.0f, -32.0f};
 
@@ -281,8 +281,6 @@ void TicTacToeScene::setup() {
   ball_ = std::make_unique<Mesh>(make_sphere(0.3f));
   star_ = std::make_unique<Mesh>(make_star(0.44f));
   box_ = std::make_unique<Mesh>(make_box());
-  wire_box_ = std::make_unique<Lines>();
-  wire_box_->set(box_edges());
 
   shape_vao_ = std::make_unique<gp::gl::VertexArrayObject>();
   shape_corners_ = std::make_unique<gp::gl::BufferObject>(GL_ARRAY_BUFFER);
@@ -327,7 +325,6 @@ void TicTacToeScene::teardown() {
   shape_quads_.reset();
   shape_corners_.reset();
   shape_vao_.reset();
-  wire_box_.reset();
   box_.reset();
   star_.reset();
   ball_.reset();
@@ -348,11 +345,11 @@ void TicTacToeScene::new_game() {
   hovered_plane_ = -1;
   open_plane_ = -1;
   computer_delay_ = computer_pause;
-  camera_.distance = 3.5f + 1.5f * static_cast<float>(game_.size());
+  camera_.distance = 0.8f + 1.15f * static_cast<float>(game_.size());
   make_planes();
   if (lit_program_) {
     // The rods of the grid run across the whole cube and a little out of it.
-    rod_ = std::make_unique<Mesh>(make_capsule(static_cast<float>(game_.size()) + 0.3f, 0.075f));
+    rod_ = std::make_unique<Mesh>(make_capsule(static_cast<float>(game_.size()) + 0.3f, 0.09f));
   }
   layout();
 }
@@ -737,26 +734,39 @@ void TicTacToeScene::draw_cube() {
   }
 
   // The cells of the board under the pointer (or the open one) as blue wire cubes, the cell under the pointer red.
+  // The edges are thin boxes: lines of WebGL are one pixel wide.
   glDisable(GL_CULL_FACE);
   flat_program_->use();
   flat_program_->set_uniform("view_projection", view_projection);
+  const auto wire_cube = [&](const int cell, const glm::vec4 &color) {
+    constexpr auto size = 0.86f;
+    constexpr auto thickness = 0.025f;
+    flat_program_->set_uniform("color", color);
+    const auto center = cell_center(cell);
+    for (auto axis = 0; axis < 3; ++axis) {
+      for (const auto u : {-0.5f, 0.5f}) {
+        for (const auto v : {-0.5f, 0.5f}) {
+          auto offset = glm::vec3{0.0f};
+          offset[(axis + 1) % 3] = u * size;
+          offset[(axis + 2) % 3] = v * size;
+          auto scale = glm::vec3{thickness};
+          scale[axis] = size + thickness;
+          flat_program_->set_uniform("model", glm::scale(glm::translate(glm::mat4{1.0f}, center + offset), scale));
+          box_->draw();
+        }
+      }
+    }
+  };
   const auto plane = open_plane_ >= 0 ? open_plane_ : hovered_plane_;
   if (plane >= 0) {
-    flat_program_->set_uniform("color", blue);
     for (const auto cell : planes_[static_cast<std::size_t>(plane)].cells) {
       if (cell != hovered_cell_) {
-        flat_program_->set_uniform("model",
-                                   glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(cell)), glm::vec3{0.88f}));
-        wire_box_->draw();
+        wire_cube(cell, blue);
       }
     }
   }
   if (hovered_cell_ >= 0) {
-    flat_program_->set_uniform("color", hover_red);
-    flat_program_->set_uniform(
-        "model",
-        glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(hovered_cell_)), glm::vec3{0.88f}));
-    wire_box_->draw();
+    wire_cube(hovered_cell_, hover_red);
   }
 
   glDisable(GL_DEPTH_TEST);
@@ -819,7 +829,7 @@ void TicTacToeScene::draw_board(std::vector<Quad> &quads, const int plane, const
     const auto cy = rect.y + (static_cast<float>(i / n) + 0.5f) * cell;
     auto color = mark == Mark::X ? x_color : o_color;
     if (std::ranges::find(winning, index) != winning.end()) {
-      color = glm::mix(color, glm::vec3{1.0f, 0.95f, 0.5f}, pulse * 0.6f);
+      color = glm::mix(color, glm::vec3{1.0f}, pulse * 0.45f);
     }
     const auto thickness = large ? 0.075f : std::max(0.09f, 1.0f / size);
     quads.push_back({

@@ -148,7 +148,6 @@ private:
   std::unique_ptr<Mesh> ball_{};
   std::unique_ptr<Mesh> star_{};
   std::unique_ptr<Mesh> box_{};
-  std::unique_ptr<Lines> wire_box_{};
   std::unique_ptr<gp::gl::VertexArrayObject> shape_vao_{};
   std::unique_ptr<gp::gl::BufferObject> shape_corners_{};
   std::unique_ptr<gp::gl::BufferObject> shape_quads_{};

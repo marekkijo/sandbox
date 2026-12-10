@@ -176,22 +176,4 @@ Mesh make_star(const float radius) {
   return Mesh{vertices, indices};
 }
 
-std::vector<glm::vec3> box_edges() {
-  auto points = std::vector<glm::vec3>{};
-  for (auto axis = 0; axis < 3; ++axis) {
-    for (const auto u : {-0.5f, 0.5f}) {
-      for (const auto v : {-0.5f, 0.5f}) {
-        auto a = glm::vec3{};
-        a[axis] = -0.5f;
-        a[(axis + 1) % 3] = u;
-        a[(axis + 2) % 3] = v;
-        auto b = a;
-        b[axis] = 0.5f;
-        points.push_back(a);
-        points.push_back(b);
-      }
-    }
-  }
-  return points;
-}
 } // namespace tictactoe3d
