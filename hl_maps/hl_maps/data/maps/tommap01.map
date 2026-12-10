@@ -1,0 +1,1429 @@
+// This map has been written by QuArK - Quake Army Knife, QuArK 6.2
+// It is a map for the game Half-Life.
+// For more information see QuArK's Home Page :  http://www.planetquake.com/quark
+
+// Entity 0
+// worldspawn
+{
+ "classname" "worldspawn"
+ "skyname" "2desert"
+ "wad" "../valve/spraypaint.wad;../valve/halflife.wad"
+// Brush 0
+// Border walls:g[1] -> East wall:p[1]
+ {
+  ( 1232 0 96 ) ( 1232 128 96 ) ( 1360 0 96 ) FIFTIES_WALL13D -1232 0 0 1 1 //TX1
+  ( 1232 0 -96 ) ( 1232 -128 -96 ) ( 1360 0 -96 ) FIFTIES_WALL13D -1232 0 0 1 -1 //TX1
+  ( 1232 544 272 ) ( 1232 544 400 ) ( 1104 544 272 ) FIFTIES_WALL13D 1232 272 0 -1 1 //TX1
+  ( 1232 -768 272 ) ( 1232 -768 400 ) ( 1360 -768 272 ) FIFTIES_WALL13D -1232 272 0 1 1 //TX1
+  ( 1072 0 272 ) ( 1072 0 400 ) ( 1072 128 272 ) FIFTIES_WALL13D 0 272 0 1 1 //TX1
+  ( 1056 0 272 ) ( 1056 0 400 ) ( 1056 -128 272 ) FIFTIES_WALL13D 0 272 0 -1 1 //TX1
+ }
+// Brush 1
+// Border walls:g[1] -> North wall:p[2]
+ {
+  ( -1024 544 96 ) ( -1024 672 96 ) ( -896 544 96 ) FIFTIES_WALL13D 1024 544 0 1 1 //TX1
+  ( -1024 560 -96 ) ( -1024 432 -96 ) ( -896 560 -96 ) FIFTIES_WALL13D 1024 -560 0 1 -1 //TX1
+  ( 1056 560 -96 ) ( 1056 560 32 ) ( 928 560 -96 ) FIFTIES_WALL13D 1056 -96 0 -1 1 //TX1
+  ( -1024 544 -96 ) ( -1024 544 32 ) ( -896 544 -96 ) FIFTIES_WALL13D 1024 -96 0 1 1 //TX1
+  ( 1056 544 -96 ) ( 1056 544 32 ) ( 1056 672 -96 ) FIFTIES_WALL13D -544 -96 0 1 1 //TX1
+  ( -1024 560 -96 ) ( -1024 560 32 ) ( -1024 432 -96 ) FIFTIES_WALL13D 560 -96 0 -1 1 //TX1
+ }
+// Brush 2
+// Border walls:g[1] -> South wall:p[3]
+ {
+  ( 432 -576 96 ) ( 432 -448 96 ) ( 560 -576 96 ) FIFTIES_WALL13D -432 -576 0 1 1 //TX1
+  ( 432 -576 -96 ) ( 432 -704 -96 ) ( 560 -576 -96 ) FIFTIES_WALL13D -432 576 0 1 -1 //TX1
+  ( 432 -768 272 ) ( 432 -768 400 ) ( 304 -768 272 ) FIFTIES_WALL13D 432 272 0 -1 1 //TX1
+  ( 432 -784 272 ) ( 432 -784 400 ) ( 560 -784 272 ) FIFTIES_WALL13D -432 272 0 1 1 //TX1
+  ( 1056 -576 272 ) ( 1056 -576 400 ) ( 1056 -448 272 ) FIFTIES_WALL13D 576 272 0 1 1 //TX1
+  ( -1024 -576 272 ) ( -1024 -576 400 ) ( -1024 -704 272 ) FIFTIES_WALL13D -576 272 0 -1 1 //TX1
+ }
+// Brush 3
+// Border walls:g[1] -> new cube:p[4]
+ {
+  ( -1504 -272 -128 ) ( -1504 -400 -128 ) ( -1376 -272 -128 ) FIFTIES_WALL13D 1504 272 0 1 -1 //TX1
+  ( -1504 -272 128 ) ( -1504 -144 128 ) ( -1376 -272 128 ) FIFTIES_WALL13D 1504 -272 0 1 1 //TX1
+  ( -1504 -368 0 ) ( -1504 -368 128 ) ( -1376 -368 0 ) FIFTIES_WALL13D 1504 0 0 1 1 //TX1
+  ( -1504 -176 0 ) ( -1504 -176 128 ) ( -1632 -176 0 ) FIFTIES_WALL13D -1504 0 0 -1 1 //TX1
+  ( -1504 -272 0 ) ( -1504 -272 128 ) ( -1504 -400 0 ) FIFTIES_WALL13D -272 0 0 -1 1 //TX1
+  ( -1472 -272 0 ) ( -1472 -272 128 ) ( -1472 -144 0 ) FIFTIES_WALL13D 272 0 0 1 1 //TX1
+ }
+// Brush 4
+// Border walls:g[1] -> new cube:p[5]
+ {
+  ( -528 -272 -128 ) ( -528 -400 -128 ) ( -400 -272 -128 ) FIFTIES_WALL13D 528 272 0 1 -1 //TX1
+  ( -528 -272 128 ) ( -528 -144 128 ) ( -400 -272 128 ) FIFTIES_WALL13D 528 -272 0 1 1 //TX1
+  ( -528 -368 0 ) ( -528 -368 128 ) ( -400 -368 0 ) FIFTIES_WALL13D 528 0 0 1 1 //TX1
+  ( -528 -176 0 ) ( -528 -176 128 ) ( -656 -176 0 ) FIFTIES_WALL13D -528 0 0 -1 1 //TX1
+  ( -528 -272 0 ) ( -528 -272 128 ) ( -528 -400 0 ) FIFTIES_WALL13D -272 0 0 -1 1 //TX1
+  ( -496 -272 0 ) ( -496 -272 128 ) ( -496 -144 0 ) FIFTIES_WALL13D 272 0 0 1 1 //TX1
+ }
+// Brush 5
+// Border walls:g[1] -> new cube:p[6]
+ {
+  ( -1024 -288 -128 ) ( -1024 -416 -128 ) ( -896 -288 -128 ) FIFTIES_WALL13D 1024 288 0 1 -1 //TX1
+  ( -1024 -288 128 ) ( -1024 -160 128 ) ( -896 -288 128 ) FIFTIES_WALL13D 1024 -288 0 1 1 //TX1
+  ( -1024 -368 0 ) ( -1024 -368 128 ) ( -896 -368 0 ) FIFTIES_WALL13D 1024 0 0 1 1 //TX1
+  ( -1024 -192 0 ) ( -1024 -192 128 ) ( -1152 -192 0 ) FIFTIES_WALL13D -1024 0 0 -1 1 //TX1
+  ( -1024 -288 0 ) ( -1024 -288 128 ) ( -1024 -416 0 ) FIFTIES_WALL13D -288 0 0 -1 1 //TX1
+  ( -992 -288 0 ) ( -992 -288 128 ) ( -992 -160 0 ) FIFTIES_WALL13D 288 0 0 1 1 //TX1
+ }
+// Brush 6
+// Border walls:g[1] -> Sky:p[7]
+ {
+  ( 432 0 112 ) ( 432 128 112 ) ( 560 0 112 ) SKY -432 0 0 1 1 //TX1
+  ( 432 0 96 ) ( 432 -128 96 ) ( 560 0 96 ) SKY -432 0 0 1 -1 //TX1
+  ( 432 544 272 ) ( 432 544 400 ) ( 304 544 272 ) SKY 432 272 0 -1 1 //TX1
+  ( 432 -768 272 ) ( 432 -768 400 ) ( 560 -768 272 ) SKY -432 272 0 1 1 //TX1
+  ( 1056 0 272 ) ( 1056 0 400 ) ( 1056 128 272 ) SKY 0 272 0 1 1 //TX1
+  ( -2368 0 272 ) ( -2368 0 400 ) ( -2368 -128 272 ) SKY 0 272 0 -1 1 //TX1
+ }
+// Brush 7
+// Border walls:g[1] -> new cube:p[8]
+ {
+  ( -1184 544 -128 ) ( -1184 416 -128 ) ( -1056 544 -128 ) FIFTIES_WALL13D 1184 -544 0 1 -1 //TX1
+  ( -1184 544 128 ) ( -1184 672 128 ) ( -1056 544 128 ) FIFTIES_WALL13D 1184 544 0 1 1 //TX1
+  ( -1184 544 32 ) ( -1184 544 160 ) ( -1056 544 32 ) FIFTIES_WALL13D 1184 32 0 1 1 //TX1
+  ( -1184 560 32 ) ( -1184 560 160 ) ( -1312 560 32 ) FIFTIES_WALL13D -1184 32 0 -1 1 //TX1
+  ( -2368 544 32 ) ( -2368 544 160 ) ( -2368 416 32 ) FIFTIES_WALL13D 544 32 0 -1 1 //TX1
+  ( -1024 544 32 ) ( -1024 544 160 ) ( -1024 672 32 ) FIFTIES_WALL13D -544 32 0 1 1 //TX1
+ }
+// Brush 8
+// Border walls:g[1] -> Floor:p[9]
+ {
+  ( 1232 -576 -96 ) ( 1232 -448 -96 ) ( 1360 -576 -96 ) -3FIFTIES_F01 -1232 -576 0 1 1 //TX1
+  ( 1232 -576 -112 ) ( 1232 -704 -112 ) ( 1360 -576 -112 ) -3FIFTIES_F01 -1232 576 0 1 -1 //TX1
+  ( 1232 544 272 ) ( 1232 544 400 ) ( 1104 544 272 ) -3FIFTIES_F01 1232 272 0 -1 1 //TX1
+  ( 1232 -768 272 ) ( 1232 -768 400 ) ( 1360 -768 272 ) -3FIFTIES_F01 -1232 272 0 1 1 //TX1
+  ( 1056 -576 272 ) ( 1056 -576 400 ) ( 1056 -448 272 ) -3FIFTIES_F01 576 272 0 1 1 //TX1
+  ( -2368 -576 272 ) ( -2368 -576 400 ) ( -2368 -704 272 ) -3FIFTIES_F01 -576 272 0 -1 1 //TX1
+ }
+// Brush 9
+// new cube:p[43]
+ {
+  ( -1088 -736 -128 ) ( -1088 -864 -128 ) ( -960 -736 -128 ) FIFTIES_WALL13D 1088 736 0 1 -1 //TX1
+  ( -1088 -736 128 ) ( -1088 -608 128 ) ( -960 -736 128 ) FIFTIES_WALL13D 1088 -736 0 1 1 //TX1
+  ( -1088 -784 0 ) ( -1088 -784 128 ) ( -960 -784 0 ) FIFTIES_WALL13D 1088 0 0 1 1 //TX1
+  ( -1088 -768 0 ) ( -1088 -768 128 ) ( -1216 -768 0 ) FIFTIES_WALL13D -1088 0 0 -1 1 //TX1
+  ( -2368 -736 0 ) ( -2368 -736 128 ) ( -2368 -864 0 ) FIFTIES_WALL13D -736 0 0 -1 1 //TX1
+  ( -1024 -736 0 ) ( -1024 -736 128 ) ( -1024 -608 0 ) FIFTIES_WALL13D 736 0 0 1 1 //TX1
+ }
+// Brush 10
+// new cube:p[44]
+ {
+  ( -2432 -256 -128 ) ( -2432 -384 -128 ) ( -2304 -256 -128 ) FIFTIES_WALL13D 2432 256 0 1 -1 //TX1
+  ( -2432 -256 128 ) ( -2432 -128 128 ) ( -2304 -256 128 ) FIFTIES_WALL13D 2432 -256 0 1 1 //TX1
+  ( -2432 -768 0 ) ( -2432 -768 128 ) ( -2304 -768 0 ) FIFTIES_WALL13D 2432 0 0 1 1 //TX1
+  ( -2432 544 0 ) ( -2432 544 128 ) ( -2560 544 0 ) FIFTIES_WALL13D -2432 0 0 -1 1 //TX1
+  ( -2384 -256 0 ) ( -2384 -256 128 ) ( -2384 -384 0 ) FIFTIES_WALL13D -256 0 0 -1 1 //TX1
+  ( -2368 -256 0 ) ( -2368 -256 128 ) ( -2368 -128 0 ) FIFTIES_WALL13D 256 0 0 1 1 //TX1
+ }
+// Brush 11
+// new cube:p[45]
+ {
+  ( -1024 -192 -128 ) ( -1024 -320 -128 ) ( -896 -192 -128 ) FIFTIES_WALL13D 1024 192 0 1 -1 //TX1
+  ( -1024 -192 128 ) ( -1024 -64 128 ) ( -896 -192 128 ) FIFTIES_WALL13D 1024 -192 0 1 1 //TX1
+  ( -1024 64 0 ) ( -1024 64 128 ) ( -896 64 0 ) FIFTIES_WALL13D 1024 0 0 1 1 //TX1
+  ( -1024 544 0 ) ( -1024 544 128 ) ( -1152 544 0 ) FIFTIES_WALL13D -1024 0 0 -1 1 //TX1
+  ( -1024 -192 0 ) ( -1024 -192 128 ) ( -1024 -320 0 ) FIFTIES_WALL13D -192 0 0 -1 1 //TX1
+  ( -992 -192 0 ) ( -992 -192 128 ) ( -992 -64 0 ) FIFTIES_WALL13D 192 0 0 1 1 //TX1
+ }
+// Brush 12
+// new cube:p[46]
+ {
+  ( -1504 -176 -128 ) ( -1504 -304 -128 ) ( -1376 -176 -128 ) FIFTIES_WALL13D 1504 176 0 1 -1 //TX1
+  ( -1504 -176 128 ) ( -1504 -48 128 ) ( -1376 -176 128 ) FIFTIES_WALL13D 1504 -176 0 1 1 //TX1
+  ( -1504 80 0 ) ( -1504 80 128 ) ( -1376 80 0 ) FIFTIES_WALL13D 1504 0 0 1 1 //TX1
+  ( -1504 544 0 ) ( -1504 544 128 ) ( -1632 544 0 ) FIFTIES_WALL13D -1504 0 0 -1 1 //TX1
+  ( -1504 -176 0 ) ( -1504 -176 128 ) ( -1504 -304 0 ) FIFTIES_WALL13D -176 0 0 -1 1 //TX1
+  ( -1472 -176 0 ) ( -1472 -176 128 ) ( -1472 -48 0 ) FIFTIES_WALL13D 176 0 0 1 1 //TX1
+ }
+// Brush 13
+// new cube:p[47]
+ {
+  ( -528 -176 -128 ) ( -528 -304 -128 ) ( -400 -176 -128 ) FIFTIES_WALL13D 528 176 0 1 -1 //TX1
+  ( -528 -176 128 ) ( -528 -48 128 ) ( -400 -176 128 ) FIFTIES_WALL13D 528 -176 0 1 1 //TX1
+  ( -528 80 0 ) ( -528 80 128 ) ( -400 80 0 ) FIFTIES_WALL13D 528 0 0 1 1 //TX1
+  ( -528 544 0 ) ( -528 544 128 ) ( -656 544 0 ) FIFTIES_WALL13D -528 0 0 -1 1 //TX1
+  ( -528 -176 0 ) ( -528 -176 128 ) ( -528 -304 0 ) FIFTIES_WALL13D -176 0 0 -1 1 //TX1
+  ( -496 -176 0 ) ( -496 -176 128 ) ( -496 -48 0 ) FIFTIES_WALL13D 176 0 0 1 1 //TX1
+ }
+// Brush 14
+// redbox:p[48]
+ {
+  ( -496 128 -96 ) ( -496 0 -96 ) ( -368 128 -96 ) GENERIC101A2 496 -128 0 1 -1 //TX1
+  ( -496 128 96 ) ( -496 256 96 ) ( -368 128 96 ) GENERIC101A2 496 128 0 1 1 //TX1
+  ( -496 96 24 ) ( -496 96 152 ) ( -496 -32 24 ) GENERIC101A2 96 24 0 -1 1 //TX1
+  ( -264 96 24 ) ( -264 96 152 ) ( -136 96 24 ) GENERIC101A2 264 24 0 1 1 //TX1
+  ( -264 128 24 ) ( -264 128 152 ) ( -264 256 24 ) GENERIC101A2 -128 24 0 1 1 //TX1
+  ( -496 128 24 ) ( -496 128 152 ) ( -624 128 24 ) GENERIC101A2 -496 24 0 -1 1 //TX1
+ }
+// Brush 15
+// redbox:p[61]
+ {
+  ( -1704 -192 -96.00002 ) ( -1704 -320 -96.00002 ) ( -1576 -192 -96.00002 ) GENERIC101A2 1704 192 0 1 -1 //TX1
+  ( -1704 96 96 ) ( -1704 224 96 ) ( -1576 96 96 ) GENERIC101A2 1704 96 0 1 1 //TX1
+  ( -1736 -223.99997 -16 ) ( -1736 -223.99997 112 ) ( -1608 -224.00002 -16 ) GENERIC101A2 1736 -16 0 1 1 //TX1
+  ( -1704 -192 -16 ) ( -1704 -192 112 ) ( -1704 -64 -16 ) GENERIC101A2 192 -16 0 1 1 //TX1
+  ( -1704 96.00002 -16 ) ( -1704 96.00002 112 ) ( -1832 96.00011 -16 ) GENERIC101A2 -1704 -16 0 -1 1 //TX1
+  ( -1736 96 -16 ) ( -1736 96 112 ) ( -1736 -32 -16 ) GENERIC101A2 96 -16 0 -1 1 //TX1
+ }
+// Brush 16
+// redbox:p[62]
+ {
+  ( -1504 96 -96 ) ( -1504 -32 -96 ) ( -1376 96 -96 ) GENERIC101A2 1504 -96 0 1 -1 //TX1
+  ( -1504 96 96 ) ( -1504 224 96 ) ( -1376 96 96 ) GENERIC101A2 1504 96 0 1 1 //TX1
+  ( -1504 128 24 ) ( -1504 128 152 ) ( -1504 256 24 ) GENERIC101A2 -128 24 0 1 1 //TX1
+  ( -1736 128.00003 24 ) ( -1736 128.00003 152 ) ( -1864 128.00003 24 ) GENERIC101A2 -1736 24 0 -1 1 //TX1
+  ( -1736 96 24 ) ( -1736 96 152 ) ( -1736 -32 24 ) GENERIC101A2 96 24 0 -1 1 //TX1
+  ( -1504 96 24 ) ( -1504 96 152 ) ( -1376 96.00003 24 ) GENERIC101A2 1504 24 0 1 1 //TX1
+ }
+// Brush 17
+// new cube:p[63]
+ {
+  ( -264 -432 -96 ) ( -264 -560 -96 ) ( -136 -432 -96 ) TNNL_W12B 264 432 0 1 -1 //TX1
+  ( -264 -432 96 ) ( -264 -304 96 ) ( -136 -432 96 ) TNNL_W12B 264 -432 0 1 1 //TX1
+  ( -264 -768 32 ) ( -264 -768 160 ) ( -136 -768 32 ) TNNL_W12B 264 32 0 1 1 //TX1
+  ( -264 -352 32 ) ( -264 -352 160 ) ( -392 -352 32 ) TNNL_W12B -264 32 0 -1 1 //TX1
+  ( -256 -432 32 ) ( -256 -432 160 ) ( -256 -560 32 ) TNNL_W12B -432 32 0 -1 1 //TX1
+  ( -240 -432 32 ) ( -240 -432 160 ) ( -240 -304 32 ) TNNL_W12B 432 32 0 1 1 //TX1
+ }
+// Brush 18
+// new cube:p[66]
+ {
+  ( -1816 -416 -96 ) ( -1816 -544 -96 ) ( -1688 -416 -96 ) TNNL_W12A2 1816 416 0 1 -1 //TX1
+  ( -1816 -416 96 ) ( -1816 -288 96 ) ( -1688 -416 96 ) TNNL_W12A2 1816 -416 0 1 1 //TX1
+  ( -1816 -768 32 ) ( -1816 -768 160 ) ( -1688 -768 32 ) TNNL_W12A2 1816 32 0 1 1 //TX1
+  ( -1816 -352 32 ) ( -1816 -352 160 ) ( -1944 -352 32 ) TNNL_W12A2 -1816 32 0 -1 1 //TX1
+  ( -1768 -416 32 ) ( -1768 -416 160 ) ( -1768 -544 32 ) TNNL_W12A2 -416 32 0 -1 1 //TX1
+  ( -1752 -416 32 ) ( -1752 -416 160 ) ( -1752 -288 32 ) TNNL_W12A2 416 32 0 1 1 //TX1
+ }
+// Brush 19
+// redbox:p[68]
+ {
+  ( -296 96 -96.00002 ) ( -296 -32 -96.00002 ) ( -168 96 -96.00002 ) GENERIC101A2 296 -96 0 1 -1 //TX1
+  ( -296 -224 96 ) ( -296 -96 96 ) ( -168 -224 96 ) GENERIC101A2 296 -224 0 1 1 //TX1
+  ( -264 96 -96 ) ( -264 96 32 ) ( -392 96 -96 ) GENERIC101A2 -264 -96 0 -1 1 //TX1
+  ( -296 96 -96 ) ( -296 96 32 ) ( -296 -32 -96 ) GENERIC101A2 96 -96 0 -1 1 //TX1
+  ( -296 -224 -96 ) ( -296 -224 32 ) ( -168 -224 -96 ) GENERIC101A2 296 -96 0 1 1 //TX1
+  ( -264 -224 -96 ) ( -264 -224 32 ) ( -264 -96 -96 ) GENERIC101A2 224 -96 0 1 1 //TX1
+ }
+}
+// Entity 1
+// info_player_start:e[2]
+{
+ "classname" "info_player_start"
+ "origin" "-1008 -736 -60"
+ "angle" "90"
+}
+// Entity 2
+// light:e[3]
+{
+ "classname" "light"
+ "origin" "-896 128 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 3
+// light:e[4]
+{
+ "classname" "light"
+ "origin" "-768 128 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 4
+// light:e[5]
+{
+ "classname" "light"
+ "origin" "-640 128 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 5
+// light:e[6]
+{
+ "classname" "light"
+ "origin" "-576 64 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 6
+// light:e[7]
+{
+ "classname" "light"
+ "origin" "-576 -64 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 7
+// light:e[8]
+{
+ "classname" "light"
+ "origin" "-576 -192 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 8
+// light:e[9]
+{
+ "classname" "light"
+ "origin" "-640 -256 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 9
+// light:e[10]
+{
+ "classname" "light"
+ "origin" "-768 -256 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 10
+// light:e[11]
+{
+ "classname" "light"
+ "origin" "-896 -256 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 11
+// light:e[12]
+{
+ "classname" "light"
+ "origin" "-960 -256 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 12
+// light:e[13]
+{
+ "classname" "light"
+ "origin" "-832 -256 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 13
+// light:e[14]
+{
+ "classname" "light"
+ "origin" "-704 -256 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 14
+// light:e[15]
+{
+ "classname" "light"
+ "origin" "-576 -256 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 15
+// light:e[16]
+{
+ "classname" "light"
+ "origin" "-576 -128 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 16
+// light:e[17]
+{
+ "classname" "light"
+ "origin" "-576 0 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 17
+// light:e[18]
+{
+ "classname" "light"
+ "origin" "-576 128 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 18
+// light:e[19]
+{
+ "classname" "light"
+ "origin" "-704 128 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 19
+// light:e[20]
+{
+ "classname" "light"
+ "origin" "-832 128 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 20
+// light:e[21]
+{
+ "classname" "light"
+ "origin" "-960 128 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 21
+// light:e[22]
+{
+ "classname" "light"
+ "origin" "-1111.9 -256.1 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 22
+// light:e[23]
+{
+ "classname" "light"
+ "origin" "-1240 -256 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 23
+// light:e[24]
+{
+ "classname" "light"
+ "origin" "-1367.9 -255.8 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 24
+// light:e[25]
+{
+ "classname" "light"
+ "origin" "-1432.2 -191.9 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 25
+// light:e[26]
+{
+ "classname" "light"
+ "origin" "-1432.1 -64 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 26
+// light:e[27]
+{
+ "classname" "light"
+ "origin" "-1431.9 63.9 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 27
+// light:e[28]
+{
+ "classname" "light"
+ "origin" "-1368.1 128.2 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 28
+// light:e[29]
+{
+ "classname" "light"
+ "origin" "-1240 128 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 29
+// light:e[30]
+{
+ "classname" "light"
+ "origin" "-1112.2 127.9 -88"
+ "_light" "255 0 0 40"
+ "targetname" "door01"
+}
+// Entity 30
+// light:e[31]
+{
+ "classname" "light"
+ "origin" "-1048 128.1 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 31
+// light:e[32]
+{
+ "classname" "light"
+ "origin" "-1176.1 128.1 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 32
+// light:e[33]
+{
+ "classname" "light"
+ "origin" "-1303.9 127.9 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 33
+// light:e[34]
+{
+ "classname" "light"
+ "origin" "-1432.1 128 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 34
+// light:e[35]
+{
+ "classname" "light"
+ "origin" "-1432.1 -0.1 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 35
+// light:e[36]
+{
+ "classname" "light"
+ "origin" "-1431.9 -127.9 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 36
+// light:e[37]
+{
+ "classname" "light"
+ "origin" "-1432.1 -255.9 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 37
+// light:e[38]
+{
+ "classname" "light"
+ "origin" "-1303.9 -256.1 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 38
+// light:e[39]
+{
+ "classname" "light"
+ "origin" "-1176.1 -255.9 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 39
+// light:e[40]
+{
+ "classname" "light"
+ "origin" "-1048 -256 -88"
+ "_light" "0 255 0 100"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 40
+// light:e[41]
+{
+ "classname" "light"
+ "origin" "-400 -48 0"
+ "_light" "255 255 0 150"
+ "style" "10"
+ "targetname" "door03"
+ "spawnflags" "1"
+}
+// Entity 41
+// light:e[42]
+{
+ "classname" "light"
+ "origin" "-1600 -48 0"
+ "_light" "255 255 0 150"
+ "style" "0"
+ "targetname" "door02"
+ "spawnflags" "1"
+}
+// Entity 42
+// func_button:b[49]
+{
+ "classname" "func_button"
+ "angle" "90"
+ "target" "door01"
+// Brush 0
+// func_button:b[49] -> poly:p[1]
+ {
+  ( -1016 -416 -64 ) ( -888 -416 -64 ) ( -1016 -288 -64 ) FIFTIES_WALL14Y 1016 -416 0 1 1 //TX2
+  ( -1016 -416 -48 ) ( -1016 -288 -48 ) ( -888 -416 -48 ) FIFTIES_WALL14Y 1016 -416 0 1 1 //TX1
+  ( -1016 -384 -96 ) ( -1016 -384 32 ) ( -888 -384 -96 ) FIFTIES_WALL14Y 1016 -96 0 1 1 //TX1
+  ( -1016 -368 -96 ) ( -888 -368 -96 ) ( -1016 -368 32 ) FIFTIES_WALL14Y 1016 -96 0 1 1 //TX2
+  ( -1016 -416 -96 ) ( -1016 -288 -96 ) ( -1016 -416 32 ) FIFTIES_WALL14Y 416 -96 0 1 1 //TX2
+  ( -1000 -416 -96 ) ( -1000 -416 32 ) ( -1000 -288 -96 ) FIFTIES_WALL14Y 416 -96 0 1 1 //TX1
+ }
+}
+// Entity 43
+// func_button:b[50]
+{
+ "classname" "func_button"
+ "angle" "270"
+ "target" "door04"
+// Brush 0
+// func_button:b[50] -> poly:p[1]
+ {
+  ( -1104 -800 -64 ) ( -976 -800 -64 ) ( -1104 -672 -64 ) FIFTIES_WALL14Y 1104 -800 0 1 1 //TX2
+  ( -1104 -800 -48 ) ( -1104 -672 -48 ) ( -976 -800 -48 ) FIFTIES_WALL14Y 1104 -800 0 1 1 //TX1
+  ( -1104 -768 -96 ) ( -1104 -768 32 ) ( -976 -768 -96 ) FIFTIES_WALL14Y 1104 -96 0 1 1 //TX1
+  ( -1104 -752 -96 ) ( -976 -752 -96 ) ( -1104 -752 32 ) FIFTIES_WALL14Y 1104 -96 0 1 1 //TX2
+  ( -1104 -800 -96 ) ( -1104 -672 -96 ) ( -1104 -800 32 ) FIFTIES_WALL14Y 800 -96 0 1 1 //TX2
+  ( -1088 -800 -96 ) ( -1088 -800 32 ) ( -1088 -672 -96 ) FIFTIES_WALL14Y 800 -96 0 1 1 //TX1
+ }
+}
+// Entity 44
+// func_button:b[51]
+{
+ "classname" "func_button"
+ "angle" "270"
+ "target" "door05"
+// Brush 0
+// func_button:b[51] -> poly:p[1]
+ {
+  ( -944 -800 -64 ) ( -816 -800 -64 ) ( -944 -672 -64 ) FIFTIES_WALL14Y 944 -800 0 1 1 //TX2
+  ( -944 -800 -48 ) ( -944 -672 -48 ) ( -816 -800 -48 ) FIFTIES_WALL14Y 944 -800 0 1 1 //TX1
+  ( -944 -768 -96 ) ( -944 -768 32 ) ( -816 -768 -96 ) FIFTIES_WALL14Y 944 -96 0 1 1 //TX1
+  ( -944 -752 -96 ) ( -816 -752 -96 ) ( -944 -752 32 ) FIFTIES_WALL14Y 944 -96 0 1 1 //TX2
+  ( -944 -800 -96 ) ( -944 -672 -96 ) ( -944 -800 32 ) FIFTIES_WALL14Y 800 -96 0 1 1 //TX2
+  ( -928 -800 -96 ) ( -928 -800 32 ) ( -928 -672 -96 ) FIFTIES_WALL14Y 800 -96 0 1 1 //TX1
+ }
+}
+// Entity 45
+// func_button:b[52]
+{
+ "classname" "func_button"
+ "angle" "90"
+ "target" "door02"
+// Brush 0
+// func_button:b[52] -> poly:p[1]
+ {
+  ( -1496 -416 -64 ) ( -1368 -416 -64 ) ( -1496 -288 -64 ) FIFTIES_WALL14Y 1496 -416 0 1 1 //TX2
+  ( -1496 -416 -48 ) ( -1496 -288 -48 ) ( -1368 -416 -48 ) FIFTIES_WALL14Y 1496 -416 0 1 1 //TX1
+  ( -1496 -384 -96 ) ( -1496 -384 32 ) ( -1368 -384 -96 ) FIFTIES_WALL14Y 1496 -96 0 1 1 //TX1
+  ( -1496 -368 -96 ) ( -1368 -368 -96 ) ( -1496 -368 32 ) FIFTIES_WALL14Y 1496 -96 0 1 1 //TX2
+  ( -1496 -416 -96 ) ( -1496 -288 -96 ) ( -1496 -416 32 ) FIFTIES_WALL14Y 416 -96 0 1 1 //TX2
+  ( -1480 -416 -96 ) ( -1480 -416 32 ) ( -1480 -288 -96 ) FIFTIES_WALL14Y 416 -96 0 1 1 //TX1
+ }
+}
+// Entity 46
+// func_button:b[53]
+{
+ "classname" "func_button"
+ "angle" "90"
+ "target" "door03"
+// Brush 0
+// func_button:b[53] -> poly:p[1]
+ {
+  ( -520 -416 -64 ) ( -392 -416 -64 ) ( -520 -288 -64 ) FIFTIES_WALL14Y 520 -416 0 1 1 //TX2
+  ( -520 -416 -48 ) ( -520 -288 -48 ) ( -392 -416 -48 ) FIFTIES_WALL14Y 520 -416 0 1 1 //TX1
+  ( -520 -384 -96 ) ( -520 -384 32 ) ( -392 -384 -96 ) FIFTIES_WALL14Y 520 -96 0 1 1 //TX1
+  ( -520 -368 -96 ) ( -392 -368 -96 ) ( -520 -368 32 ) FIFTIES_WALL14Y 520 -96 0 1 1 //TX2
+  ( -520 -416 -96 ) ( -520 -288 -96 ) ( -520 -416 32 ) FIFTIES_WALL14Y 416 -96 0 1 1 //TX2
+  ( -504 -416 -96 ) ( -504 -416 32 ) ( -504 -288 -96 ) FIFTIES_WALL14Y 416 -96 0 1 1 //TX1
+ }
+}
+// Entity 47
+// func_door:b[54]
+{
+ "classname" "func_door"
+ "angle" "90"
+ "movesnd" "2"
+ "stopsnd" "6"
+ "speed" "25"
+ "targetname" "door01"
+ "spawnflags" "288"
+ "health" "1"
+// Brush 0
+// func_door:b[54] -> poly:p[1]
+ {
+  ( -1024 200 -104 ) ( -1024 -312 -104 ) ( -981.33331 200 -104 ) GENERIC91B 3072 -50 0 0.33333 -4 //TX1
+  ( -1024 -56 104 ) ( -1024 456 104 ) ( -981.33331 -56 104 ) GENERIC91B 3072 -14 0 0.33333 4 //TX1
+  ( -1016 -64 -104 ) ( -1016 -64 312 ) ( -994.66669 -64 -104 ) GENERIC91B 6096 -32 0 0.16667 3.25000 //TX1
+  ( -992 72 -96 ) ( -992 72 288 ) ( -1034.66663 72 -96 ) GENERIC91B -2976 -32 0 -0.33333 3 //TX1
+  ( -1016 72 -104 ) ( -1016 72 312 ) ( -1016 -290.66666 -104 ) GENERIC91B 25 -32 0 -2.83333 3.25000 //TX1
+  ( -1000 -200 -104 ) ( -1000 -200 312 ) ( -1000 162.66669 -104 ) GENERIC91B 71 -32 0 2.83333 3.25000 //TX1
+ }
+}
+// Entity 48
+// func_door:b[55]
+{
+ "classname" "func_door"
+ "angle" "270"
+ "movesnd" "2"
+ "stopsnd" "6"
+ "speed" "25"
+ "targetname" "door01"
+ "spawnflags" "288"
+ "health" "25"
+ "dmg" "25"
+// Brush 0
+// func_door:b[55] -> poly:p[1]
+ {
+  ( -1024 64 -104 ) ( -1024 -448 -104 ) ( -981.33331 64 -104 ) GENERIC91B 3072 -16 0 0.33333 -4 //TX1
+  ( -1024 -192 104 ) ( -1024 320 104 ) ( -981.33331 -192 104 ) GENERIC91B 3072 -48 0 0.33333 4 //TX1
+  ( -1024 -200 -96 ) ( -1024 -200 288 ) ( -981.33331 -200 -96 ) GENERIC91B 3072 -32 0 0.33333 3 //TX1
+  ( -1000 -64 -104 ) ( -1000 -64 312 ) ( -1021.33331 -64 -104 ) GENERIC91B -6000 -32 0 -0.16667 3.25000 //TX1
+  ( -1016 72 -104 ) ( -1016 72 312 ) ( -1016 -290.66666 -104 ) GENERIC91B 25 -32 0 -2.83333 3.25000 //TX1
+  ( -1000 -200 -104 ) ( -1000 -200 312 ) ( -1000 162.66667 -104 ) GENERIC91B 71 -32 0 2.83333 3.25000 //TX1
+ }
+}
+// Entity 49
+// func_door:b[56]
+{
+ "classname" "func_door"
+ "angle" "90"
+ "movesnd" "2"
+ "stopsnd" "6"
+ "speed" "300"
+ "targetname" "door02"
+ "spawnflags" "288"
+ "health" "1"
+// Brush 0
+// func_door:b[56] -> poly:p[1]
+ {
+  ( -1504 80 -104 ) ( -1504 -432 -104 ) ( -1461.33325 80 -104 ) SKULL 4512 -20 0 0.33333 -4 //TX1
+  ( -1504 -176 104 ) ( -1504 336 104 ) ( -1461.33325 -176 104 ) SKULL 4512 -44 0 0.33333 4 //TX1
+  ( -1504 -184 -96 ) ( -1504 -184 288 ) ( -1461.33325 -184 -96 ) SKULL 4512 -32 0 0.33333 3 //TX1
+  ( -1472 88 -96 ) ( -1472 88 288 ) ( -1514.66663 88 -96 ) SKULL -4416 -32 0 -0.33333 3 //TX1
+  ( -1496 80 -96 ) ( -1496 80 288 ) ( -1496 -432 -96 ) SKULL 20 -32 0 -4 3 //TX1
+  ( -1480 -176 -96 ) ( -1480 -176 288 ) ( -1480 336 -96 ) SKULL 44 -32 0 4 3 //TX1
+ }
+}
+// Entity 50
+// func_door:b[57]
+{
+ "classname" "func_door"
+ "angle" "90"
+ "movesnd" "2"
+ "stopsnd" "6"
+ "speed" "300"
+ "targetname" "door03"
+ "spawnflags" "288"
+ "health" "1"
+// Brush 0
+// func_door:b[57] -> poly:p[1]
+ {
+  ( -528 80 -104 ) ( -528 -432 -104 ) ( -485.33325 80 -104 ) SMILEY 1584 -20 0 0.33333 -4 //TX1
+  ( -528 -176 104 ) ( -528 336 104 ) ( -485.33325 -176 104 ) SMILEY 1584 -44 0 0.33333 4 //TX1
+  ( -528 -184 -96 ) ( -528 -184 288 ) ( -485.33325 -184 -96 ) SMILEY 1584 -32 0 0.33333 3 //TX1
+  ( -496 88 -96 ) ( -496 88 288 ) ( -538.66663 88 -96 ) SMILEY -1488 -32 0 -0.33333 3 //TX1
+  ( -520 80 -96 ) ( -520 80 288 ) ( -520 -432 -96 ) SMILEY 20 -32 0 -4 3 //TX1
+  ( -504 -176 -96 ) ( -504 -176 288 ) ( -504 336 -96 ) SMILEY 44 -32 0 4 3 //TX1
+ }
+}
+// Entity 51
+// func_wall:b[58]
+{
+ "classname" "func_wall"
+ "renderfx" "0"
+ "renderamt" "80"
+ "rendermode" "2"
+// Brush 0
+// func_wall:b[58] -> poly:p[1]
+ {
+  ( -1072 -480 -96 ) ( -944 -480 -96 ) ( -1072 -352 -96 ) GLASS_DARK 1072 -480 0 1 1 //TX2
+  ( -1072 -480 96 ) ( -1072 -352 96 ) ( -944 -480 96 ) GLASS_DARK 1072 -480 0 1 1 //TX1
+  ( -1072 -368 -96 ) ( -1072 -368 32 ) ( -944 -368 -96 ) GLASS_DARK 1072 -96 0 1 1 //TX1
+  ( -1072 -352 -96 ) ( -944 -352 -96 ) ( -1072 -352 32 ) GLASS_DARK 1072 -96 0 1 1 //TX2
+  ( -1752 -480 -96 ) ( -1752 -352 -96 ) ( -1752 -480 32 ) GLASS_DARK 480 -96 0 1 1 //TX2
+  ( -576 -480 -96 ) ( -576 -480 32 ) ( -576 -352 -96 ) GLASS_DARK 480 -96 0 1 1 //TX1
+ }
+// Brush 1
+// func_wall:b[58] -> poly:p[2]
+ {
+  ( -200 -480 -96 ) ( -72 -480 -96 ) ( -200 -352 -96 ) GLASS_DARK 200 -480 0 1 1 //TX2
+  ( -200 -480 96 ) ( -200 -352 96 ) ( -72 -480 96 ) GLASS_DARK 200 -480 0 1 1 //TX1
+  ( -200 -368 -96 ) ( -200 -368 32 ) ( -72 -368 -96 ) GLASS_DARK 200 -96 0 1 1 //TX1
+  ( -200 -352 -96 ) ( -72 -352 -96 ) ( -200 -352 32 ) GLASS_DARK 200 -96 0 1 1 //TX2
+  ( -528 -480 -96 ) ( -528 -352 -96 ) ( -528 -480 32 ) GLASS_DARK 480 -96 0 1 1 //TX2
+  ( -256 -480 -96 ) ( -256 -480 32 ) ( -256 -352 -96 ) GLASS_DARK 480 -96 0 1 1 //TX1
+ }
+}
+// Entity 52
+// func_breakable:b[59]
+{
+ "classname" "func_breakable"
+ "material" "0"
+ "spawnobject" "0"
+ "renderfx" "0"
+ "rendermode" "2"
+ "renderamt" "100"
+// Brush 0
+// func_breakable:b[59] -> poly:p[1]
+ {
+  ( -336 -480 -96 ) ( -208 -480 -96 ) ( -336 -352 -96 ) GLASS_DARK 336 -480 0 1 1 //TX2
+  ( -336 -480 96 ) ( -336 -352 96 ) ( -208 -480 96 ) GLASS_DARK 336 -480 0 1 1 //TX1
+  ( -336 -368 -96 ) ( -336 -368 32 ) ( -208 -368 -96 ) GLASS_DARK 336 -96 0 1 1 //TX1
+  ( -336 -352 -96 ) ( -208 -352 -96 ) ( -336 -352 32 ) GLASS_DARK 336 -96 0 1 1 //TX2
+  ( -576 -480 -96 ) ( -576 -352 -96 ) ( -576 -480 32 ) GLASS_DARK 480 -96 0 1 1 //TX2
+  ( -528 -480 -96 ) ( -528 -480 32 ) ( -528 -352 -96 ) GLASS_DARK 480 -96 0 1 1 //TX1
+ }
+}
+// Entity 53
+// func_wall:b[60]
+{
+ "classname" "func_wall"
+ "renderfx" "0"
+ "renderamt" "80"
+ "rendermode" "2"
+// Brush 0
+// func_wall:b[60] -> poly:p[1]
+ {
+  ( -296 -320 -96 ) ( -168 -320 -96 ) ( -296 -192 -96 ) GLASS_DARK 296 -320 0 1 1 //TX2
+  ( -296 -320 96 ) ( -296 -192 96 ) ( -168 -320 96 ) GLASS_DARK 296 -320 0 1 1 //TX1
+  ( -296 -224 -96 ) ( -296 -224 32 ) ( -168 -224 -96 ) GLASS_DARK 296 -96 0 1 1 //TX1
+  ( -296 -216 -96 ) ( -168 -216 -96 ) ( -296 -216 32 ) GLASS_DARK 296 -96 0 1 1 //TX2
+  ( -496 -320 -96 ) ( -496 -192 -96 ) ( -496 -320 32 ) GLASS_DARK 320 -96 0 1 1 //TX2
+  ( -296 -320 -96 ) ( -296 -320 32 ) ( -296 -192 -96 ) GLASS_DARK 320 -96 0 1 1 //TX1
+ }
+// Brush 1
+// func_wall:b[60] -> poly:p[2]
+ {
+  ( -1704 -96.00002 -96 ) ( -1832 -95.99997 -96 ) ( -1704 -223.99998 -96 ) GLASS_DARK -1704 96 179.99998 1 1 //TX2
+  ( -1704 -96.00002 96 ) ( -1704 -223.99998 96 ) ( -1832 -95.99997 96 ) GLASS_DARK -1704 96 179.99998 1 1 //TX1
+  ( -1704.00012 -215.99994 -96 ) ( -1704.00012 -215.99994 32 ) ( -1832 -215.99997 -96 ) GLASS_DARK -1704 -96 0 -1 1 //TX1
+  ( -1704 -223.99998 -96 ) ( -1832 -223.99995 -96 ) ( -1704 -223.99998 32 ) GLASS_DARK -1704 -96 0 -1 1 //TX2
+  ( -1504 -96 -96 ) ( -1504 -224 -96 ) ( -1504 -96 32 ) GLASS_DARK -96 -96 0 -1 1 //TX2
+  ( -1704 -96 -96 ) ( -1704 -96 32 ) ( -1704 -223.99998 -96 ) GLASS_DARK -96 -96 0 -1 1 //TX1
+ }
+}
+// Entity 54
+// weapon_satchel:e[64]
+{
+ "classname" "weapon_satchel"
+ "origin" "-1008 -736 24"
+ "angle" "89"
+}
+// Entity 55
+// item_suit:e[65]
+{
+ "classname" "item_suit"
+ "origin" "-1008 -736 24"
+ "angle" "89"
+}
+// Entity 56
+// weapon_crowbar:e[67]
+{
+ "classname" "weapon_crowbar"
+ "origin" "-1008 -736 -88"
+ "angle" "51"
+}
+// Entity 57
+// light:e[69]
+{
+ "classname" "light"
+ "origin" "-1008 -392 -56"
+ "_light" "0 255 0 30"
+}
+// Entity 58
+// light:e[70]
+{
+ "classname" "light"
+ "origin" "-1488 -392 -56"
+ "_light" "255 255 0 30"
+}
+// Entity 59
+// light:e[71]
+{
+ "classname" "light"
+ "origin" "-512 -392 -56"
+ "_light" "255 255 0 30"
+}
+// Entity 60
+// light:e[72]
+{
+ "classname" "light"
+ "origin" "-1232 -64 -8"
+ "_light" "255 0 0 200"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 61
+// light:e[73]
+{
+ "classname" "light"
+ "origin" "-784 -64 -8"
+ "_light" "255 0 0 200"
+ "targetname" "door01"
+ "spawnflags" "1"
+}
+// Entity 62
+// CommandosTeam1:g[74] -> monster_human_grunt:e[1]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1264 -32 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 63
+// CommandosTeam1:g[74] -> monster_human_grunt:e[2]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1264 -96 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 64
+// CommandosTeam1:g[74] -> monster_human_grunt:e[3]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1328 0 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 65
+// CommandosTeam1:g[74] -> monster_human_grunt:e[4]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1328 -64 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 66
+// CommandosTeam1:g[74] -> monster_human_grunt:e[5]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1328 -128 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 67
+// CommandosTeam1:g[74] -> monster_human_grunt:e[6]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1136 -32 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 68
+// CommandosTeam1:g[74] -> monster_human_grunt:e[7]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1136 -96 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 69
+// CommandosTeam1:g[74] -> monster_human_grunt:e[8]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1200 0 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 70
+// CommandosTeam1:g[74] -> monster_human_grunt:e[9]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1200 -64 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 71
+// CommandosTeam1:g[74] -> monster_human_grunt:e[10]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1200 -128 -96"
+ "angle" "360"
+ "TriggerCondition" "0"
+}
+// Entity 72
+// CommandosTeam2:g[75] -> monster_human_grunt:e[1]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-360 -96 -96"
+ "angle" "180"
+}
+// Entity 73
+// CommandosTeam2:g[75] -> monster_human_grunt:e[2]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-400 -48 -96"
+ "angle" "180"
+}
+// Entity 74
+// CommandosTeam2:g[75] -> monster_human_grunt:e[3]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-400 -144 -96"
+ "angle" "180"
+}
+// Entity 75
+// CommandosTeam2:g[75] -> monster_human_grunt:e[4]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-480 -48 -96"
+ "angle" "180"
+}
+// Entity 76
+// CommandosTeam2:g[75] -> monster_human_grunt:e[5]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-480 -144 -96"
+ "angle" "180"
+}
+// Entity 77
+// CommandosTeam2:g[75] -> monster_human_grunt:e[6]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-480 48 -96"
+ "angle" "180"
+}
+// Entity 78
+// CommandosTeam2:g[75] -> monster_human_grunt:e[7]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-440 -96 -96"
+ "angle" "180"
+}
+// Entity 79
+// CommandosTeam2:g[75] -> monster_human_grunt:e[8]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-440 0 -96"
+ "angle" "180"
+}
+// Entity 80
+// CommandosTeam2:g[75] -> monster_human_grunt:e[9]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-400 48 -96"
+ "angle" "180"
+}
+// Entity 81
+// CommandosTeam2:g[75] -> monster_human_grunt:e[10]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-360 0 -96"
+ "angle" "180"
+}
+// Entity 82
+// CommandosTeam2:g[75] -> monster_human_grunt:e[11]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-320 48 -96"
+ "angle" "180"
+}
+// Entity 83
+// CommandosTeam2:g[75] -> monster_human_grunt:e[12]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-320 -48 -96"
+ "angle" "180"
+}
+// Entity 84
+// CommandosTeam2:g[75] -> monster_human_grunt:e[13]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-320 -144 -96"
+ "angle" "180"
+}
+// Entity 85
+// BarneyTeam1:g[76] -> monster_barney:e[1]
+{
+ "classname" "monster_barney"
+ "origin" "-688 -128 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 86
+// BarneyTeam1:g[76] -> monster_barney:e[2]
+{
+ "classname" "monster_barney"
+ "origin" "-688 -64 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 87
+// BarneyTeam1:g[76] -> monster_barney:e[3]
+{
+ "classname" "monster_barney"
+ "origin" "-752 -32 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 88
+// BarneyTeam1:g[76] -> monster_barney:e[4]
+{
+ "classname" "monster_barney"
+ "origin" "-688 0 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 89
+// BarneyTeam1:g[76] -> monster_barney:e[5]
+{
+ "classname" "monster_barney"
+ "origin" "-752 -96 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 90
+// BarneyTeam1:g[76] -> monster_barney:e[6]
+{
+ "classname" "monster_barney"
+ "origin" "-816 -128 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 91
+// BarneyTeam1:g[76] -> monster_barney:e[7]
+{
+ "classname" "monster_barney"
+ "origin" "-816 -64 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 92
+// BarneyTeam1:g[76] -> monster_barney:e[8]
+{
+ "classname" "monster_barney"
+ "origin" "-880 -32 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 93
+// BarneyTeam1:g[76] -> monster_barney:e[9]
+{
+ "classname" "monster_barney"
+ "origin" "-816 0 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 94
+// BarneyTeam1:g[76] -> monster_barney:e[10]
+{
+ "classname" "monster_barney"
+ "origin" "-880 -96 -96"
+ "angle" "180"
+ "TriggerCondition" "0"
+}
+// Entity 95
+// BarneyTeam2:g[77] -> monster_barney:e[1]
+{
+ "classname" "monster_barney"
+ "origin" "-1520 48 -96"
+ "angle" "360"
+}
+// Entity 96
+// BarneyTeam2:g[77] -> monster_barney:e[2]
+{
+ "classname" "monster_barney"
+ "origin" "-1600 48 -96"
+ "angle" "360"
+}
+// Entity 97
+// BarneyTeam2:g[77] -> monster_barney:e[3]
+{
+ "classname" "monster_barney"
+ "origin" "-1560 -96 -96"
+ "angle" "360"
+}
+// Entity 98
+// BarneyTeam2:g[77] -> monster_barney:e[4]
+{
+ "classname" "monster_barney"
+ "origin" "-1520 -144 -96"
+ "angle" "360"
+}
+// Entity 99
+// BarneyTeam2:g[77] -> monster_barney:e[5]
+{
+ "classname" "monster_barney"
+ "origin" "-1600 -144 -96"
+ "angle" "360"
+}
+// Entity 100
+// BarneyTeam2:g[77] -> monster_barney:e[6]
+{
+ "classname" "monster_barney"
+ "origin" "-1680 48 -96"
+ "angle" "360"
+}
+// Entity 101
+// BarneyTeam2:g[77] -> monster_barney:e[7]
+{
+ "classname" "monster_barney"
+ "origin" "-1680 -144 -96"
+ "angle" "360"
+}
+// Entity 102
+// BarneyTeam2:g[77] -> monster_barney:e[8]
+{
+ "classname" "monster_barney"
+ "origin" "-1560 0 -96"
+ "angle" "360"
+}
+// Entity 103
+// BarneyTeam2:g[77] -> monster_barney:e[9]
+{
+ "classname" "monster_barney"
+ "origin" "-1520 -48 -96"
+ "angle" "360"
+}
+// Entity 104
+// BarneyTeam2:g[77] -> monster_barney:e[10]
+{
+ "classname" "monster_barney"
+ "origin" "-1600 -48 -96"
+ "angle" "360"
+}
+// Entity 105
+// BarneyTeam2:g[77] -> monster_barney:e[11]
+{
+ "classname" "monster_barney"
+ "origin" "-1640 -96 -96"
+ "angle" "360"
+}
+// Entity 106
+// BarneyTeam2:g[77] -> monster_barney:e[12]
+{
+ "classname" "monster_barney"
+ "origin" "-1680 -48 -96"
+ "angle" "360"
+}
+// Entity 107
+// BarneyTeam2:g[77] -> monster_barney:e[13]
+{
+ "classname" "monster_barney"
+ "origin" "-1640 0 -96"
+ "angle" "360"
+}
+// Entity 108
+// func_door:b[78]
+{
+ "classname" "func_door"
+ "angle" "270"
+ "targetname" "door04"
+ "speed" "500"
+ "dmg" "300"
+ "health" "300"
+ "movesnd" "4"
+ "stopsnd" "1"
+ "spawnflags" "288"
+// Brush 0
+// func_door:b[78] -> redbox:p[1]
+ {
+  ( -1472 1440 -96.00002 ) ( -1472 1312 -96.00002 ) ( -1344 1440 -96.00002 ) WET_WALL05 1472 -1440 0 1 -1 //TX1
+  ( -1472 1440 96 ) ( -1472 1568 96 ) ( -1344 1440 96 ) WET_WALL05 1472 1440 0 1 1 //TX1
+  ( -1472 536 216 ) ( -1472 536 344 ) ( -1472 408 216 ) WET_WALL05 536 216 0 -1 1 //TX1
+  ( -1024 536 216 ) ( -1024 536 344 ) ( -896 536 216 ) WET_WALL05 1024 216 0 1 1 //TX1
+  ( -1024 1440 216 ) ( -1024 1440 344 ) ( -1024 1568 216 ) WET_WALL05 -1440 216 0 1 1 //TX1
+  ( -1472 1424 216 ) ( -1472 1424 344 ) ( -1600 1424 216 ) WET_WALL05 -1472 216 0 -1 1 //TX1
+ }
+}
+// Entity 109
+// func_door:b[79]
+{
+ "classname" "func_door"
+ "angle" "270"
+ "targetname" "door05"
+ "speed" "500"
+ "dmg" "300"
+ "health" "300"
+ "movesnd" "4"
+ "stopsnd" "1"
+ "spawnflags" "288"
+ "lip" "1"
+// Brush 0
+// func_door:b[79] -> redbox:p[1]
+ {
+  ( -992 1440 -96.00002 ) ( -992 1312 -96.00002 ) ( -864 1440 -96.00002 ) WET_WALL05 992 -1440 0 1 -1 //TX1
+  ( -992 1440 96 ) ( -992 1568 96 ) ( -864 1440 96 ) WET_WALL05 992 1440 0 1 1 //TX1
+  ( -992 536 216 ) ( -992 536 344 ) ( -992 408 216 ) WET_WALL05 536 216 0 -1 1 //TX1
+  ( -544 536 216 ) ( -544 536 344 ) ( -416 536 216 ) WET_WALL05 544 216 0 1 1 //TX1
+  ( -528 1440 216 ) ( -528 1440 344 ) ( -528 1568 216 ) WET_WALL05 -1440 216 0 1 1 //TX1
+  ( -992 1424 216 ) ( -992 1424 344 ) ( -1120 1424 216 ) WET_WALL05 -992 216 0 -1 1 //TX1
+ }
+}
+// Entity 110
+// weapon_357:e[80]
+{
+ "classname" "weapon_357"
+ "origin" "-1224 -568 0"
+ "angle" "360"
+}
+// Entity 111
+// weapon_9mmAR:e[81]
+{
+ "classname" "weapon_9mmAR"
+ "origin" "-1152 -576 0"
+ "angle" "360"
+}
+// Entity 112
+// weapon_9mmhandgun:e[82]
+{
+ "classname" "weapon_9mmhandgun"
+ "origin" "-1168 -496 0"
+ "angle" "360"
+}
+// Entity 113
+// weapon_egon:e[83]
+{
+ "classname" "weapon_egon"
+ "origin" "-1120 -512 0"
+ "angle" "360"
+}
+// Entity 114
+// weapon_gauss:e[84]
+{
+ "classname" "weapon_gauss"
+ "origin" "-1304 -544 0"
+ "angle" "360"
+}
+// Entity 115
+// weapon_gauss:e[85]
+{
+ "classname" "weapon_gauss"
+ "origin" "-1272 -584 0"
+ "angle" "360"
+}
+// Entity 116
+// weapon_handgrenade:e[86]
+{
+ "classname" "weapon_handgrenade"
+ "origin" "-1288 -480 0"
+ "angle" "360"
+}
+// Entity 117
+// weapon_hornetgun:e[87]
+{
+ "classname" "weapon_hornetgun"
+ "origin" "-1192 -448 0"
+ "angle" "360"
+}
+// Entity 118
+// weapon_rpg:e[88]
+{
+ "classname" "weapon_rpg"
+ "origin" "-1344 -496 0"
+ "angle" "360"
+}
+// Entity 119
+// weapon_satchel:e[89]
+{
+ "classname" "weapon_satchel"
+ "origin" "-1400 -568 0"
+ "angle" "360"
+}
+// Entity 120
+// weapon_shotgun:e[90]
+{
+ "classname" "weapon_shotgun"
+ "origin" "-1344 -432 0"
+ "angle" "360"
+}
+// Entity 121
+// weapon_snark:e[91]
+{
+ "classname" "weapon_snark"
+ "origin" "-1344 -640 0"
+ "angle" "360"
+}
+// Entity 122
+// weapon_tripmine:e[92]
+{
+ "classname" "weapon_tripmine"
+ "origin" "-1400 -488 0"
+ "angle" "360"
+}
+// Entity 123
+// weaponbox:e[93]
+{
+ "classname" "weaponbox"
+ "origin" "-1576 -568 0"
+ "angle" "360"
+}
+// Entity 124
+// ammo_357:e[94]
+{
+ "classname" "ammo_357"
+ "origin" "-1488 -720 0"
+ "angle" "360"
+}
+// Entity 125
+// ammo_9mmAR:e[95]
+{
+ "classname" "ammo_9mmAR"
+ "origin" "-1488 -664 0"
+ "angle" "360"
+}
+// Entity 126
+// ammo_9mmbox:e[96]
+{
+ "classname" "ammo_9mmbox"
+ "origin" "-1416 -720 0"
+ "angle" "360"
+}
+// Entity 127
+// ammo_9mmclip:e[97]
+{
+ "classname" "ammo_9mmclip"
+ "origin" "-1416 -648 0"
+ "angle" "360"
+}
+// Entity 128
+// ammo_ARgrenades:e[98]
+{
+ "classname" "ammo_ARgrenades"
+ "origin" "-1456 -592 0"
+ "angle" "360"
+}
+// Entity 129
+// ammo_buckshot:e[99]
+{
+ "classname" "ammo_buckshot"
+ "origin" "-1344 -720 0"
+ "angle" "360"
+}
+// Entity 130
+// ammo_crossbow:e[100]
+{
+ "classname" "ammo_crossbow"
+ "origin" "-1272 -720 0"
+ "angle" "360"
+}
+// Entity 131
+// ammo_gaussclip:e[101]
+{
+ "classname" "ammo_gaussclip"
+ "origin" "-1272 -648 0"
+ "angle" "360"
+}
+// Entity 132
+// ammo_rpgclip:e[102]
+{
+ "classname" "ammo_rpgclip"
+ "origin" "-1336 -592 0"
+ "angle" "360"
+}
+// Entity 133
+// weapon_crossbow:e[103]
+{
+ "classname" "weapon_crossbow"
+ "origin" "-1232 -504 0"
+ "angle" "360"
+}

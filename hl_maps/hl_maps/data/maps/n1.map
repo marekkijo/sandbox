@@ -1,0 +1,150 @@
+// This map has been written by QuArK - Quake Army Knife, Version 5.10
+// It is a map for the game Half-Life.
+
+// It is recommended that you compile this map using TXQBSP, a version of QBSP
+// that can process floating-point coordinates and enhanced texture positionning.
+// For more information see QuArK's Home Page :  http://www.planetquake.com/quark
+
+{
+ "classname" "worldspawn"
+ "skyname" "2desert"
+ "wad" "../valve/halflife.wad"
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( 272 0 272 ) ( 272 0 400 ) ( 272 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( -272 0 272 ) ( -272 0 400 ) ( -272 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 208 272 ) ( 432 208 400 ) ( 304 208 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 560 192 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 304 -192 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 -208 272 ) ( 432 -208 400 ) ( 560 -208 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+ {
+  ( 432 0 112 ) ( 432 128 112 ) ( 560 0 112 ) SKY -432 0 0 1 1 //TX1
+  ( 432 0 96 ) ( 432 -128 96 ) ( 560 0 96 ) SKY -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) SKY 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) SKY -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) SKY 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) SKY 0 272 0 -1 1 //TX1
+ }
+ {
+  ( 432 0 -96 ) ( 432 128 -96 ) ( 560 0 -96 ) -3FIFTIES_F01 -432 0 0 1 1 //TX1
+  ( 432 0 -112 ) ( 432 -128 -112 ) ( 560 0 -112 ) -3FIFTIES_F01 -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) -3FIFTIES_F01 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) -3FIFTIES_F01 -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) -3FIFTIES_F01 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) -3FIFTIES_F01 0 272 0 -1 1 //TX1
+ }
+}
+{
+ "classname" "monster_barney"
+ "origin" "156 2 -36"
+ "angle" "179"
+}
+{
+ "classname" "monster_barney"
+ "origin" "112 116 4"
+ "angle" "207"
+}
+{
+ "classname" "monster_barney"
+ "origin" "-2 2 4"
+ "angle" "181"
+}
+{
+ "classname" "monster_barney"
+ "origin" "-8 144 4"
+ "angle" "226"
+}
+{
+ "classname" "monster_barney"
+ "origin" "16 -124 4"
+ "angle" "142"
+}
+{
+ "classname" "monster_barney"
+ "origin" "-152 148 4"
+ "angle" "274"
+}
+{
+ "classname" "monster_barney"
+ "origin" "-140 -140 4"
+ "angle" "95"
+}
+{
+ "classname" "weapon_crossbow"
+ "origin" "-80 -16 4"
+ "angle" "360"
+}
+{
+ "classname" "info_player_start"
+ "origin" "-144 0 -60"
+ "angle" "360"
+}
+{
+ "classname" "light"
+ "origin" "0 0 0"
+ "_light" "255 255 255 300"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-60 -64 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-68 -72 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-56 -64 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-52 -72 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-60 -76 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-56 -64 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-52 -56 4"
+ "angle" "360"
+}
+{
+ "classname" "ammo_crossbow"
+ "origin" "-64 -72 4"
+ "angle" "360"
+}
