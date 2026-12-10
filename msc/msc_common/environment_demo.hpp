@@ -26,7 +26,7 @@ public:
     ThreeBalls,
     FourBalls,
     TorusKnot,
-    Cube
+    RoundedCube
   };
 
 protected:

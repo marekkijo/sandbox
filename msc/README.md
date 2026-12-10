@@ -20,7 +20,7 @@ from.
 
 In the four environment mapping demos (`msc_reflection`, `msc_refraction`, `msc_fresnel`, `msc_dispersion`) `V`
 changes the model (a torus, a sphere, three colored glass balls, the four balls of the original Fresnel demos, a torus
-knot or a cube) and `B` the background: the two photographed cube maps or one of three generated ones (a sunset, a
+knot or a rounded cube) and `B` the background: the two photographed cube maps or one of three generated ones (a sunset, a
 studio lit by soft boxes, a checkerboard room).
 
 The demos are built on [`demo_kit`](../demo_kit): each lists its controls in a panel (`Tab` hides it), with the keys

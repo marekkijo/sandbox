@@ -48,6 +48,13 @@ MeshData make_torus_knot(const int p,
                          const int sides);
 
 /**
+ * @brief Generates a rounded cube, the superellipsoid |x|^4 + |y|^4 + |z|^4 = half_size^4. Unlike a cube it has no flat
+ * faces, so refraction through it shows the surroundings instead of one stretched spot of them.
+ * @param divisions Grid cells along each edge of each of its six sides.
+ */
+MeshData make_rounded_cube(const float half_size, const int divisions);
+
+/**
  * @brief Generates a cube centered at the origin; the normals point outwards.
  */
 MeshData make_cube(const float half_size);

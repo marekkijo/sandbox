@@ -145,6 +145,56 @@ MeshData make_cube(const float half_size) {
   return data;
 }
 
+MeshData make_rounded_cube(const float half_size, const int divisions) {
+  struct Side {
+    glm::vec3 normal;
+    glm::vec3 u;
+    glm::vec3 v;
+  };
+
+  // The same sides as make_cube(), so the triangles turn the same way.
+  constexpr auto sides = std::array<Side, 6>{
+      {
+       {{1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}, {0.0f, 1.0f, 0.0f}},
+       {{-1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}, {0.0f, 1.0f, 0.0f}},
+       {{0.0f, 1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}},
+       {{0.0f, -1.0f, 0.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 0.0f, 1.0f}},
+       {{0.0f, 0.0f, 1.0f}, {1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+       {{0.0f, 0.0f, -1.0f}, {-1.0f, 0.0f, 0.0f}, {0.0f, 1.0f, 0.0f}},
+       }
+  };
+
+  MeshData data;
+  for (const auto &side : sides) {
+    MeshData grid;
+    for (auto row = 0; row <= divisions; ++row) {
+      const auto v = static_cast<float>(row) / static_cast<float>(divisions);
+      for (auto column = 0; column <= divisions; ++column) {
+        const auto u = static_cast<float>(column) / static_cast<float>(divisions);
+        // A point of the cube, pushed out along its direction onto the superellipsoid.
+        const auto on_cube = side.normal + side.u * (2.0f * u - 1.0f) + side.v * (2.0f * v - 1.0f);
+        const auto direction = glm::normalize(on_cube);
+        const auto squared = direction * direction;
+        const auto unit = direction / std::sqrt(std::sqrt(glm::dot(squared, squared)));
+        // The gradient of x^4 + y^4 + z^4.
+        const auto normal = glm::normalize(unit * unit * unit);
+        grid.vertices.push_back({
+            unit * half_size,
+            normal,
+            {u, v}
+        });
+      }
+    }
+    add_grid_indices(grid, divisions, divisions);
+    const auto base = static_cast<GLuint>(data.vertices.size());
+    data.vertices.insert(data.vertices.end(), grid.vertices.begin(), grid.vertices.end());
+    for (const auto index : grid.indices) {
+      data.indices.push_back(base + index);
+    }
+  }
+  return data;
+}
+
 Mesh::Mesh(const MeshData &data)
     : size_{static_cast<GLsizei>(data.indices.size())} {
   std::vector<std::pair<GLuint, GLuint>> edges;

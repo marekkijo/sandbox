@@ -56,7 +56,7 @@ std::span<const Part> parts(const int model) {
     return four_balls;
   case EnvironmentDemo::TorusKnot:
     return torus_knot;
-  case EnvironmentDemo::Cube:
+  case EnvironmentDemo::RoundedCube:
     return cube;
   default:
     return torus;
@@ -71,7 +71,7 @@ float camera_distance(const int model) {
   case EnvironmentDemo::FourBalls:
     return 4.5f;
   case EnvironmentDemo::Sphere:
-  case EnvironmentDemo::Cube:
+  case EnvironmentDemo::RoundedCube:
     return 3.5f;
   default:
     return 3.0f;
@@ -85,7 +85,9 @@ EnvironmentDemo::EnvironmentDemo(std::string title, std::string fragment_shader,
     , model_{model} {
   using demo::Key;
   controls()
-      .choice("Model", model_, {"Torus", "Sphere", "Three glass balls", "Four balls (2009)", "Torus knot", "Cube"})
+      .choice("Model",
+              model_,
+              {"Torus", "Sphere", "Three glass balls", "Four balls (2009)", "Torus knot", "Rounded cube"})
       .keys(Key::V)
       .on_change([this]() { camera_.distance = camera_distance(model_); });
   controls().choice("Background", background_, background_names()).keys(Key::B).on_change([this]() {
@@ -102,7 +104,7 @@ void EnvironmentDemo::setup() {
   torus_ = std::make_unique<Mesh>(make_torus(0.5f, 1.0f, 50, 50));
   sphere_ = std::make_unique<Mesh>(make_sphere(1.0f, 50, 50));
   torus_knot_ = std::make_unique<Mesh>(make_torus_knot(2, 3, 1.1f, 0.28f, 256, 32));
-  cube_ = std::make_unique<Mesh>(make_cube(0.85f));
+  cube_ = std::make_unique<Mesh>(make_rounded_cube(1.0f, 24));
 }
 
 void EnvironmentDemo::teardown() {

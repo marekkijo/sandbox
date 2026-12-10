@@ -49,7 +49,7 @@ struct View {
 
 constexpr auto views = std::array{
     View{{4.8f, 39.4f}, {1.12f, 0.0f, -0.95f}, 0.2f, 1.0f},
-    View{{12.0f, 0.0f}, {0.0f, -0.35f, -2.2f}, 3.0f, 1.5f},
+    View{{22.0f, 0.0f},  {0.0f, -0.9f, -2.4f}, 2.6f, 1.6f},
     View{ {0.0f, 0.0f},   {0.0f, 0.0f, -2.4f}, 4.0f, 1.5f},
 };
 
@@ -256,9 +256,9 @@ private:
   /** Rows of spheres on the ground, from just in front of the viewer far into the distance. */
   void place_spheres() {
     auto instances = std::vector<msc::MeshInstance>{};
-    constexpr auto rows = 24;
+    constexpr auto rows = 32;
     for (auto row = 0; row < rows; ++row) {
-      for (auto column = -3; column <= 3; ++column) {
+      for (auto column = -6; column <= 6; ++column) {
         instances.push_back({
             glm::vec3{static_cast<float>(column) * 0.5f, 0.0f, 1.0f - static_cast<float>(row) * 0.5f},
             pastel(static_cast<float>(row) / static_cast<float>(rows))
