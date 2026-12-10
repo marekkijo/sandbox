@@ -60,6 +60,7 @@ add_subdirectory(wolf)
 add_subdirectory(real_chess)
 add_subdirectory(retro2006)
 add_subdirectory(tweener)
+add_subdirectory(glow)
 add_subdirectory(tsp)
 add_subdirectory(clouds)
 
