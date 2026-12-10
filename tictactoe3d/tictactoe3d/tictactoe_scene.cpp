@@ -3,22 +3,49 @@
 #include <gp/gl/gl.hpp>
 #include <gp/gl/misc.hpp>
 
+#include <SDL3/SDL.h>
+
 #include <glm/gtc/constants.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <stdexcept>
 
 namespace tictactoe3d {
 namespace {
 using demo::Key;
 
-constexpr auto x_color = glm::vec3{0.25f, 0.9f, 0.3f};
-constexpr auto o_color = glm::vec3{0.95f, 0.25f, 0.2f};
-constexpr auto lattice_color = glm::vec4{0.25f, 0.4f, 1.0f, 0.35f};
+// The colors of the original.
+constexpr auto brown = glm::vec3{0.52f, 0.27f, 0.04f};
+constexpr auto x_color = glm::vec3{0.1f, 0.78f, 0.1f};
+constexpr auto o_color = glm::vec3{0.82f, 0.04f, 0.04f};
+constexpr auto blue = glm::vec4{0.22f, 0.22f, 1.0f, 1.0f};
+constexpr auto hover_red = glm::vec4{0.85f, 0.08f, 0.08f, 1.0f};
+constexpr auto boards_background = glm::vec4{0.02f, 0.02f, 0.09f, 1.0f};
+constexpr auto board_hover_background = glm::vec4{0.06f, 0.06f, 0.22f, 1.0f};
+constexpr auto hint_color = glm::vec4{0.55f, 0.55f, 0.62f, 1.0f};
+
 constexpr auto tap_travel = 6.0f;      // points a press may move and still be a tap
 constexpr auto computer_pause = 0.45f; // seconds before the computer moves, so the last mark is seen first
+constexpr auto board_gap = 0.35f;      // between the small boards, in boards
+
+enum Font {
+  Small,
+  Medium,
+  Big,
+  Status,
+  FontCount
+};
+
+// The kinds of quads the shape shader draws.
+constexpr auto Fill = 0.0f;
+constexpr auto Cross = 1.0f;
+constexpr auto Ring = 2.0f;
+constexpr auto Bar = 3.0f;
+constexpr auto Streaks = 4.0f;
+constexpr auto Circle = 5.0f;
 
 constexpr auto lit_vertex_shader = R"glsl(
 layout(location = 0) in vec3 position;
@@ -46,6 +73,7 @@ precision highp float;
 uniform vec3 color;
 uniform vec3 camera;
 uniform float glow;
+uniform float shininess;
 
 in vec3 world_position;
 in vec3 world_normal;
@@ -55,12 +83,13 @@ out vec4 frag_color;
 void main() {
   vec3 n = normalize(world_normal);
   vec3 to_camera = normalize(camera - world_position);
-  vec3 light = normalize(vec3(0.4, 0.8, 0.6));
-  vec3 fill = normalize(vec3(-0.6, -0.2, -0.5));
-  float diffuse = max(dot(n, light), 0.0) + 0.3 * max(dot(n, fill), 0.0);
-  float specular = pow(max(dot(n, normalize(light + to_camera)), 0.0), 48.0);
-  float rim = pow(1.0 - max(dot(n, to_camera), 0.0), 3.0);
-  vec3 c = color * (0.18 + 0.85 * diffuse) + vec3(0.6) * specular + color * rim * 0.5;
+  if (dot(n, to_camera) < 0.0) {
+    n = -n;
+  }
+  vec3 light = normalize(vec3(0.3, 0.8, 0.6));
+  float diffuse = max(dot(n, light), 0.0);
+  float specular = pow(max(dot(n, normalize(light + to_camera)), 0.0), shininess);
+  vec3 c = color * (0.2 + 0.85 * diffuse) + vec3(0.7) * specular;
   frag_color = vec4(c + color * glow, 1.0);
 }
 )glsl";
@@ -86,34 +115,41 @@ out vec4 frag_color;
 void main() { frag_color = color; }
 )glsl";
 
-constexpr auto helper_vertex_shader = R"glsl(
+// Quads in pixels of the window; each one draws a shape found by its distance in pixels from the center.
+constexpr auto shape_vertex_shader = R"glsl(
 layout(location = 0) in vec2 corner;
 layout(location = 1) in vec4 rect;
 layout(location = 2) in vec4 color;
-layout(location = 3) in float kind;
+layout(location = 3) in vec2 kind_width;
 
 uniform vec2 viewport;
 
 out vec2 local;
+out vec2 half_size;
 out vec4 quad_color;
+out float quad_width;
 flat out int quad_kind;
 
 void main() {
   vec2 pixel = rect.xy + corner * rect.zw;
   gl_Position = vec4(pixel.x / viewport.x * 2.0 - 1.0, 1.0 - pixel.y / viewport.y * 2.0, 0.0, 1.0);
-  local = corner * 2.0 - 1.0;
+  local = (corner - 0.5) * rect.zw;
+  half_size = rect.zw * 0.5;
   quad_color = color;
-  quad_kind = int(kind + 0.5);
+  quad_kind = int(kind_width.x + 0.5);
+  quad_width = kind_width.y;
 }
 )glsl";
 
-constexpr auto helper_fragment_shader = R"glsl(
+constexpr auto shape_fragment_shader = R"glsl(
 #ifdef GL_ES
 precision highp float;
 #endif
 
 in vec2 local;
+in vec2 half_size;
 in vec4 quad_color;
+in float quad_width;
 flat in int quad_kind;
 
 out vec4 frag_color;
@@ -124,23 +160,73 @@ float segment(vec2 p, vec2 a, vec2 b) {
   return length(pa - ba * clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0));
 }
 
+float box(vec2 p, vec2 b) {
+  vec2 q = abs(p) - b;
+  return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0);
+}
+
 void main() {
-  float edge = fwidth(local.x) * 1.5;
+  vec2 p = local;
+  float s = min(half_size.x, half_size.y);
+  vec3 rgb = quad_color.rgb;
   float d;
-  if (quad_kind == 0) {        // filled, with rounded corners
-    vec2 q = abs(local) - vec2(0.84);
-    d = length(max(q, 0.0)) - 0.12;
-  } else if (quad_kind == 1) { // a cross
-    d = min(segment(local, vec2(-0.55), vec2(0.55)), segment(local, vec2(-0.55, 0.55), vec2(0.55, -0.55))) - 0.13;
-  } else {                     // a ring
-    d = abs(length(local) - 0.52) - 0.12;
+  if (quad_kind == 0) {        // filled
+    d = -1.0;
+  } else if (quad_kind == 1) { // a cross of two rounded bars
+    float l = s * 0.62;
+    d = min(segment(p, vec2(-l), vec2(l)), segment(p, vec2(-l, l), vec2(l, -l))) - s * quad_width;
+  } else if (quad_kind == 2) { // a ring
+    d = abs(length(p) - s * 0.66) - s * quad_width;
+  } else if (quad_kind == 3) { // a bar with round ends, along the longer side
+    vec2 a = half_size.x > half_size.y ? vec2(half_size.x - s, 0.0) : vec2(0.0, half_size.y - s);
+    d = segment(p, -a, a) - s;
+  } else if (quad_kind == 4) { // the cell under the pointer: dark red streaks in a red frame
+    d = box(p, half_size - 1.0);
+    float u = (p.x - p.y) / s;
+    float wave = sin(u * 9.0 + 2.5 * sin(p.x / s * 4.0 + p.y / s * 1.7) + 1.3 * sin(p.y / s * 9.0));
+    float streak = pow(0.5 + 0.5 * wave, 3.0);
+    rgb = quad_color.rgb * mix(0.35, 0.9, streak);
+    if (d > -max(1.5, s * 0.025)) {
+      rgb = quad_color.rgb * 1.1;
+    }
+  } else {                     // a thin circle, quad_width pixels wide
+    d = abs(length(p) - (s - quad_width)) - quad_width * 0.5;
   }
-  float alpha = 1.0 - smoothstep(-edge, edge, d);
+  float alpha = clamp(0.5 - d, 0.0, 1.0);
   if (alpha <= 0.0) {
     discard;
   }
-  frag_color = vec4(quad_color.rgb, quad_color.a * alpha);
+  frag_color = vec4(rgb, quad_color.a * alpha);
 }
+)glsl";
+
+constexpr auto text_vertex_shader = R"glsl(
+uniform vec4 rect;
+uniform vec2 viewport;
+
+out vec2 uv;
+
+void main() {
+  vec2 corner = vec2(float(gl_VertexID & 1), float(gl_VertexID >> 1));
+  vec2 pixel = rect.xy + corner * rect.zw;
+  gl_Position = vec4(pixel.x / viewport.x * 2.0 - 1.0, 1.0 - pixel.y / viewport.y * 2.0, 0.0, 1.0);
+  uv = corner;
+}
+)glsl";
+
+constexpr auto text_fragment_shader = R"glsl(
+#ifdef GL_ES
+precision highp float;
+#endif
+
+uniform sampler2D glyphs;
+uniform vec4 color;
+
+in vec2 uv;
+
+out vec4 frag_color;
+
+void main() { frag_color = vec4(color.rgb, color.a * texture(glyphs, uv).a); }
 )glsl";
 
 float ease_out_back(const float t) {
@@ -148,18 +234,21 @@ float ease_out_back(const float t) {
   const auto u = t - 1.0f;
   return u * u * ((s + 1.0f) * u + s) + 1.0f;
 }
+
+glm::vec4 rect_of(const float x, const float y, const float width, const float height) { return {x, y, width, height}; }
 } // namespace
 
 TicTacToeScene::TicTacToeScene()
     : Scene{"TicTacToe 3D"} {
-  camera_.distance = 7.0f;
+  camera_.distance = 8.0f;
   camera_.min_distance = 3.0f;
   camera_.max_distance = 25.0f;
-  camera_.rotation = {25.0f, -35.0f};
+  camera_.rotation = {22.0f, -32.0f};
 
   auto &c = controls();
   c.action("New game", [this]() { new_game(); }).keys(Key::N);
   c.action("Take back", [this]() { undo(); }).keys(Key::U);
+  c.action("All boards", [this]() { open_plane_ = -1; }).keys(Key::B).when([this]() { return open_plane_ >= 0; });
   c.choice("Size", size_choice_, {"3 x 3 x 3", "4 x 4 x 4", "5 x 5 x 5"}).keys(Key::S).on_change([this]() {
     new_game();
   });
@@ -173,37 +262,38 @@ TicTacToeScene::TicTacToeScene()
       .keys(Key::C)
       .when([this]() { return size_choice_ == 0; })
       .on_change([this]() { new_game(); });
-  c.choice("Slices", slice_axis_, {"Layers from the top", "From the back", "From the left"})
-      .keys(Key::A)
-      .on_change([this]() { layout(); });
-  c.toggle("Lines through the cell", show_lines_).keys(Key::I);
-  c.pointer(demo::PointerInput::Drag, "Rotate the cube");
+  c.toggle("Author", show_author_).keys(Key::A).on_change([this]() { layout(); });
+  c.pointer(demo::PointerInput::Drag, "Turn the cube");
   c.pointer(demo::PointerInput::Zoom, "Zoom");
-  c.pointer(demo::PointerInput::Tap, "Place a mark (in the slices)");
+  c.pointer(demo::PointerInput::Tap, "Open a board, place a mark");
 }
 
 TicTacToeScene::~TicTacToeScene() = default;
 
 void TicTacToeScene::setup() {
+  if (!TTF_Init()) {
+    throw std::runtime_error{"Couldn't initialize TTF: " + std::string{SDL_GetError()}};
+  }
   lit_program_ = gp::gl::create_shader_program_from_source(lit_vertex_shader, lit_fragment_shader);
   flat_program_ = gp::gl::create_shader_program_from_source(flat_vertex_shader, flat_fragment_shader);
-  helper_program_ = gp::gl::create_shader_program_from_source(helper_vertex_shader, helper_fragment_shader);
-  torus_ = std::make_unique<Mesh>(make_torus(0.3f, 0.055f));
-  capsule_ = std::make_unique<Mesh>(make_capsule(0.8f, 0.06f));
+  shape_program_ = gp::gl::create_shader_program_from_source(shape_vertex_shader, shape_fragment_shader);
+  text_program_ = gp::gl::create_shader_program_from_source(text_vertex_shader, text_fragment_shader);
+  ball_ = std::make_unique<Mesh>(make_sphere(0.3f));
+  star_ = std::make_unique<Mesh>(make_star(0.44f));
   box_ = std::make_unique<Mesh>(make_box());
-  lattice_ = std::make_unique<Lines>();
-  highlight_lines_ = std::make_unique<Lines>();
+  wire_box_ = std::make_unique<Lines>();
+  wire_box_->set(box_edges());
 
-  helper_vao_ = std::make_unique<gp::gl::VertexArrayObject>();
-  helper_corners_ = std::make_unique<gp::gl::BufferObject>(GL_ARRAY_BUFFER);
-  helper_quads_ = std::make_unique<gp::gl::BufferObject>(GL_ARRAY_BUFFER);
+  shape_vao_ = std::make_unique<gp::gl::VertexArrayObject>();
+  shape_corners_ = std::make_unique<gp::gl::BufferObject>(GL_ARRAY_BUFFER);
+  shape_quads_ = std::make_unique<gp::gl::BufferObject>(GL_ARRAY_BUFFER);
   constexpr auto corners = std::array<float, 8>{0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 1.0f, 1.0f, 1.0f};
-  helper_vao_->bind();
-  helper_corners_->bind();
-  helper_corners_->set_data(sizeof(corners), corners.data(), GL_STATIC_DRAW);
+  shape_vao_->bind();
+  shape_corners_->bind();
+  shape_corners_->set_data(sizeof(corners), corners.data(), GL_STATIC_DRAW);
   glEnableVertexAttribArray(0);
   glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, 0, nullptr);
-  helper_quads_->bind();
+  shape_quads_->bind();
   glEnableVertexAttribArray(1);
   glVertexAttribPointer(1, 4, GL_FLOAT, GL_FALSE, sizeof(Quad), nullptr);
   glVertexAttribDivisor(1, 1);
@@ -217,29 +307,36 @@ void TicTacToeScene::setup() {
   glVertexAttribDivisor(2, 1);
   glEnableVertexAttribArray(3);
   glVertexAttribPointer(3,
-                        1,
+                        2,
                         GL_FLOAT,
                         GL_FALSE,
                         sizeof(Quad),
                         reinterpret_cast<const void *>(offsetof(Quad, kind))); // NOLINT
   glVertexAttribDivisor(3, 1);
   gp::gl::VertexArrayObject::unbind();
+  text_vao_ = std::make_unique<gp::gl::VertexArrayObject>();
 
   new_game();
 }
 
 void TicTacToeScene::teardown() {
-  helper_quads_.reset();
-  helper_corners_.reset();
-  helper_vao_.reset();
-  highlight_lines_.reset();
-  lattice_.reset();
+  labels_.clear();
+  fonts_.clear();
+  font_sizes_.clear();
+  text_vao_.reset();
+  shape_quads_.reset();
+  shape_corners_.reset();
+  shape_vao_.reset();
+  wire_box_.reset();
   box_.reset();
-  capsule_.reset();
-  torus_.reset();
-  helper_program_.reset();
+  star_.reset();
+  ball_.reset();
+  rod_.reset();
+  text_program_.reset();
+  shape_program_.reset();
   flat_program_.reset();
   lit_program_.reset();
+  TTF_Quit();
 }
 
 void TicTacToeScene::resized(const int /*width*/, const int /*height*/) { layout(); }
@@ -248,39 +345,44 @@ void TicTacToeScene::new_game() {
   game_ = Game{size_choice_ + 3, center_rule_};
   placed_at_.assign(static_cast<std::size_t>(game_.cell_count()), -100.0f);
   hovered_cell_ = -1;
-  hovered_slice_ = -1;
+  hovered_plane_ = -1;
+  open_plane_ = -1;
   computer_delay_ = computer_pause;
-  camera_.distance = 3.0f + 1.6f * static_cast<float>(game_.size());
-
-  // The edges of every cell: lines across the whole cube in the three directions.
-  if (lattice_) {
-    const auto n = game_.size();
-    const auto half = static_cast<float>(n) / 2.0f;
-    auto points = std::vector<glm::vec3>{};
-    for (auto i = 0; i <= n; ++i) {
-      for (auto j = 0; j <= n; ++j) {
-        const auto a = static_cast<float>(i) - half;
-        const auto b = static_cast<float>(j) - half;
-        points.insert(points.end(),
-                      {
-                          {-half, a, b},
-                          { half, a, b}
-        });
-        points.insert(points.end(),
-                      {
-                          {a, -half, b},
-                          {a,  half, b}
-        });
-        points.insert(points.end(),
-                      {
-                          {a, b, -half},
-                          {a, b,  half}
-        });
-      }
-    }
-    lattice_->set(points);
+  camera_.distance = 3.5f + 1.5f * static_cast<float>(game_.size());
+  make_planes();
+  if (lit_program_) {
+    // The rods of the grid run across the whole cube and a little out of it.
+    rod_ = std::make_unique<Mesh>(make_capsule(static_cast<float>(game_.size()) + 0.3f, 0.075f));
   }
   layout();
+}
+
+void TicTacToeScene::make_planes() {
+  // Every plane that holds a line: the slices across each of the three axes, then the two diagonal planes along each
+  // axis. Three columns, as in the original: one for each axis, and the diagonal planes in the last two rows.
+  const auto n = game_.size();
+  const auto last = n - 1;
+  const auto plane = [&](auto &&cell) {
+    auto p = Plane{};
+    for (auto row = 0; row < n; ++row) {
+      for (auto column = 0; column < n; ++column) {
+        p.cells.push_back(cell(row, column));
+      }
+    }
+    return p;
+  };
+  planes_.clear();
+  for (auto slice = 0; slice < n; ++slice) {
+    planes_.push_back(plane([&](int row, int column) { return game_.index(column, slice, row); }));
+    planes_.push_back(plane([&](int row, int column) { return game_.index(column, row, slice); }));
+    planes_.push_back(plane([&](int row, int column) { return game_.index(slice, row, column); }));
+  }
+  planes_.push_back(plane([&](int row, int column) { return game_.index(column, row, column); }));
+  planes_.push_back(plane([&](int row, int column) { return game_.index(column, row, row); }));
+  planes_.push_back(plane([&](int row, int column) { return game_.index(row, row, column); }));
+  planes_.push_back(plane([&](int row, int column) { return game_.index(column, row, last - column); }));
+  planes_.push_back(plane([&](int row, int column) { return game_.index(column, row, last - row); }));
+  planes_.push_back(plane([&](int row, int column) { return game_.index(last - row, row, column); }));
 }
 
 void TicTacToeScene::undo() {
@@ -338,80 +440,127 @@ void TicTacToeScene::layout() {
   if (w <= 0.0f || h <= 0.0f) {
     return;
   }
-  const auto n = game_.size();
-  const auto portrait = h > w;
-  const auto margin = 12.0f * pixel_density();
-
-  if (portrait) {
-    cube_rect_ = {0.0f, 0.0f, w, h * 0.55f};
-    helper_rect_ = {margin, h * 0.55f, w - 2.0f * margin, h * 0.45f - margin};
+  const auto line = std::max(2.0f, std::round(3.0f * pixel_density()));
+  separators_.clear();
+  if (h > w) {
+    // Portrait: the cube on top, the boards under it.
+    cube_rect_ = {0.0f, 0.0f, w, std::round(h * 0.42f)};
+    separators_.push_back({0.0f, cube_rect_.height, w, line});
+    boards_rect_ = {0.0f, cube_rect_.height + line, w, h - cube_rect_.height - line};
+    author_rect_ = {};
   } else {
-    cube_rect_ = {0.0f, 0.0f, w * 0.62f, h};
-    helper_rect_ = {w * 0.62f, margin, w * 0.38f - margin, h - 2.0f * margin};
-  }
-
-  // The status line on top, the slices under it: as many columns as fill the space best.
-  const auto status_height = std::min(helper_rect_.height * 0.12f, 64.0f * pixel_density());
-  status_rect_ = {helper_rect_.x, helper_rect_.y, helper_rect_.width, status_height};
-  const auto area =
-      Rect{helper_rect_.x, helper_rect_.y + status_height, helper_rect_.width, helper_rect_.height - status_height};
-  const auto gap = 0.6f; // between slices, in cells
-  auto best = 0.0f;
-  for (auto columns = 1; columns <= n; ++columns) {
-    const auto rows = (n + columns - 1) / columns;
-    const auto cell = std::min(area.width / (static_cast<float>(columns * n) + gap * static_cast<float>(columns)),
-                               area.height / (static_cast<float>(rows * n) + gap * static_cast<float>(rows)));
-    if (cell > best) {
-      best = cell;
-      slice_columns_ = columns;
+    // As the original: the boards on the left, the cube and the author on the right, between blue lines.
+    const auto left = std::round(w * 0.59f);
+    boards_rect_ = {0.0f, 0.0f, left, h};
+    separators_.push_back({left, 0.0f, line, h});
+    const auto right = Rect{left + line, 0.0f, w - left - line, h};
+    if (show_author_) {
+      cube_rect_ = {right.x, 0.0f, right.width, std::round(h * 0.56f)};
+      separators_.push_back({right.x, cube_rect_.height, right.width, line});
+      author_rect_ = {right.x, cube_rect_.height + line, right.width, h - cube_rect_.height - line};
+    } else {
+      cube_rect_ = right;
+      author_rect_ = {};
     }
   }
-  cell_pixels_ = best;
-  const auto rows = (n + slice_columns_ - 1) / slice_columns_;
-  const auto slice_size = cell_pixels_ * static_cast<float>(n);
-  const auto pitch = slice_size + cell_pixels_ * gap;
-  const auto used = glm::vec2{pitch * static_cast<float>(slice_columns_), pitch * static_cast<float>(rows)};
-  const auto origin = glm::vec2{area.x + (area.width - used.x) / 2.0f + cell_pixels_ * gap / 2.0f,
-                                area.y + (area.height - used.y) / 2.0f + cell_pixels_ * gap / 2.0f};
-  slice_rects_.clear();
-  for (auto slice = 0; slice < n; ++slice) {
-    const auto column = slice % slice_columns_;
-    const auto row = slice / slice_columns_;
-    slice_rects_.push_back(Rect{origin.x + static_cast<float>(column) * pitch,
-                                origin.y + static_cast<float>(row) * pitch,
-                                slice_size,
-                                slice_size});
-  }
+
+  open_fonts();
+
+  // The small boards: three columns, a row for each slice and two for the diagonal planes.
+  const auto n = game_.size();
+  const auto rows = static_cast<float>(n + 2);
+  const auto text = font_sizes_[Status] * 1.8f;
+  const auto margin = std::min(boards_rect_.width, boards_rect_.height) * 0.04f;
+  const auto area = Rect{boards_rect_.x + margin,
+                         boards_rect_.y + text + margin,
+                         boards_rect_.width - 2.0f * margin,
+                         boards_rect_.height - 2.0f * text - 2.0f * margin};
+  board_size_ =
+      std::max(1.0f,
+               std::min(area.width / (3.0f + 2.0f * board_gap), area.height / (rows + (rows - 1.0f) * board_gap)));
+  board_pitch_ = board_size_ * (1.0f + board_gap);
+  const auto used = glm::vec2{board_size_ + board_pitch_ * 2.0f, board_size_ + board_pitch_ * (rows - 1.0f)};
+  boards_origin_ = {area.x + (area.width - used.x) / 2.0f, area.y + (area.height - used.y) / 2.0f};
 }
 
-int TicTacToeScene::cell_of(const int slice, const int row, const int column) const {
-  switch (slice_axis_) {
-  case 0: // layers from the top: rows go from the back to the front
-    return game_.index(column, slice, row);
-  case 1: // from the back: rows go from the top down
-    return game_.index(column, row, slice);
-  default: // from the left: rows from the top, columns from the back
-    return game_.index(slice, row, column);
+void TicTacToeScene::open_fonts() {
+  // Sizes for the author, from the room it has, and for the status line.
+  const auto pw = author_rect_.width;
+  const auto ph = author_rect_.height;
+  auto sizes = std::vector<float>(FontCount, 0.0f);
+  sizes[Small] = std::max(6.0f, std::min(ph * 0.04f, pw * 0.036f));
+  sizes[Medium] = std::max(7.0f, std::min(ph * 0.055f, pw * 0.05f));
+  sizes[Big] = std::max(9.0f, std::min(ph * 0.11f, pw * 0.1f));
+  sizes[Status] = std::round(std::max(10.0f, std::min(15.0f * pixel_density(), boards_rect_.width * 0.035f)));
+  for (auto &size : sizes) {
+    size = std::round(size);
   }
+  if (sizes == font_sizes_) {
+    return;
+  }
+  labels_.clear();
+  fonts_.clear();
+  for (auto i = 0; i < FontCount; ++i) {
+    auto font =
+        FontPtr{TTF_OpenFont("data/JetBrainsMono-Regular.ttf", sizes[static_cast<std::size_t>(i)]), &TTF_CloseFont};
+    if (!font) {
+      throw std::runtime_error{"Couldn't load the font: " + std::string{SDL_GetError()}};
+    }
+    if (i == Big || i == Medium) {
+      TTF_SetFontStyle(font.get(), TTF_STYLE_BOLD);
+    }
+    fonts_.push_back(std::move(font));
+  }
+  font_sizes_ = sizes;
 }
 
-int TicTacToeScene::slice_of(const int cell) const {
-  const auto [x, y, z] = game_.coordinates(cell);
-  return slice_axis_ == 0 ? y : (slice_axis_ == 1 ? z : x);
+TicTacToeScene::Rect TicTacToeScene::board_rect(const int plane) const {
+  if (plane == open_plane_) {
+    // The open board, large, in the middle of the left side.
+    const auto text = font_sizes_[Status] * 1.8f;
+    const auto room = std::min(boards_rect_.width, boards_rect_.height - 2.0f * text);
+    const auto size = room * 0.82f;
+    return {boards_rect_.x + (boards_rect_.width - size) / 2.0f,
+            boards_rect_.y + text + (boards_rect_.height - 2.0f * text - size) / 2.0f,
+            size,
+            size};
+  }
+  const auto column = plane % 3;
+  const auto row = plane / 3;
+  return {boards_origin_.x + static_cast<float>(column) * board_pitch_,
+          boards_origin_.y + static_cast<float>(row) * board_pitch_,
+          board_size_,
+          board_size_};
+}
+
+int TicTacToeScene::plane_at(const glm::vec2 &point) const {
+  if (open_plane_ >= 0) {
+    return -1;
+  }
+  for (auto plane = 0; plane < static_cast<int>(planes_.size()); ++plane) {
+    auto rect = board_rect(plane);
+    const auto pad = board_size_ * board_gap / 2.0f;
+    rect = {rect.x - pad, rect.y - pad, rect.width + 2.0f * pad, rect.height + 2.0f * pad};
+    if (rect.contains(point)) {
+      return plane;
+    }
+  }
+  return -1;
 }
 
 int TicTacToeScene::cell_at(const glm::vec2 &point) const {
-  const auto n = game_.size();
-  for (auto slice = 0; slice < static_cast<int>(slice_rects_.size()); ++slice) {
-    const auto &rect = slice_rects_[static_cast<std::size_t>(slice)];
-    if (!rect.contains(point)) {
-      continue;
-    }
-    const auto column = std::clamp(static_cast<int>((point.x - rect.x) / cell_pixels_), 0, n - 1);
-    const auto row = std::clamp(static_cast<int>((point.y - rect.y) / cell_pixels_), 0, n - 1);
-    return cell_of(slice, row, column);
+  if (open_plane_ < 0) {
+    return -1;
   }
-  return -1;
+  const auto rect = board_rect(open_plane_);
+  if (!rect.contains(point)) {
+    return -1;
+  }
+  const auto n = game_.size();
+  const auto cell = rect.width / static_cast<float>(n);
+  const auto column = std::clamp(static_cast<int>((point.x - rect.x) / cell), 0, n - 1);
+  const auto row = std::clamp(static_cast<int>((point.y - rect.y) / cell), 0, n - 1);
+  return planes_[static_cast<std::size_t>(open_plane_)].cells[static_cast<std::size_t>(row * n + column)];
 }
 
 glm::vec3 TicTacToeScene::cell_center(const int cell) const {
@@ -424,40 +573,40 @@ glm::vec3 TicTacToeScene::cell_center(const int cell) const {
 void TicTacToeScene::pointer_pressed(const glm::vec2 &position) {
   pressed_ = true;
   press_position_ = position;
-  press_travel_ = 0.0f;
+  cube_press_ = cube_rect_.contains(position);
   pointer_hovered(position);
 }
 
 void TicTacToeScene::pointer_released(const glm::vec2 &position) {
+  dragging_cube_ = false;
   // A tap is a release near the press. The movement in between does not count: the first event after the pointer
   // jumps somewhere can arrive as a drag.
-  if (pressed_ && glm::length(position - press_position_) < tap_travel * pixel_density()) {
-    const auto cell = cell_at(position);
-    if (cell >= 0 && !computer_to_move() && game_.can_play(cell)) {
-      place(cell);
+  if (pressed_ && glm::length(position - press_position_) < tap_travel * pixel_density() &&
+      boards_rect_.contains(position)) {
+    if (open_plane_ < 0) {
+      open_plane_ = plane_at(position);
+    } else if (const auto cell = cell_at(position); cell >= 0) {
+      if (!computer_to_move() && game_.can_play(cell)) {
+        place(cell);
+        open_plane_ = -1;
+      }
+    } else {
+      open_plane_ = -1; // beside the board: back to all of them
     }
   }
   pressed_ = false;
+  pointer_hovered(position);
 }
 
 void TicTacToeScene::pointer_hovered(const glm::vec2 &position) {
   pointer_ = position;
+  hovered_plane_ = plane_at(position);
   hovered_cell_ = cell_at(position);
-  hovered_slice_ = -1;
-  for (auto slice = 0; slice < static_cast<int>(slice_rects_.size()); ++slice) {
-    auto rect = slice_rects_[static_cast<std::size_t>(slice)];
-    // The space around a slice counts as the slice too, so it stays lit between its cells and the next slice.
-    const auto pad = cell_pixels_ * 0.3f;
-    rect = {rect.x - pad, rect.y - pad, rect.width + 2.0f * pad, rect.height + 2.0f * pad};
-    if (rect.contains(position)) {
-      hovered_slice_ = slice;
-    }
-  }
 }
 
 void TicTacToeScene::pointer_dragged(const glm::vec2 &delta) {
-  press_travel_ += glm::length(delta);
-  if (press_travel_ >= tap_travel || !helper_rect_.contains(press_position_)) {
+  if (cube_press_) {
+    dragging_cube_ = true;
     camera_.rotate(delta);
   }
 }
@@ -467,40 +616,67 @@ void TicTacToeScene::pointer_zoomed(const float factor) { camera_.zoom(factor); 
 void TicTacToeScene::draw() {
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-  draw_cube(cube_rect_);
-  draw_helper();
+  draw_cube();
+
+  auto quads = std::vector<Quad>{};
+  for (const auto &separator : separators_) {
+    quads.push_back({rect_of(separator.x, separator.y, separator.width, separator.height), blue, Fill, 0.0f});
+  }
+  if (dragging_cube_) {
+    // The trackball of the original, while the cube turns.
+    const auto r = std::min(cube_rect_.width, cube_rect_.height) * 0.47f;
+    const auto cx = cube_rect_.x + cube_rect_.width / 2.0f;
+    const auto cy = cube_rect_.y + cube_rect_.height / 2.0f;
+    quads.push_back({
+        rect_of(cx - r, cy - r, 2.0f * r, 2.0f * r),
+        glm::vec4{0.6f, 0.6f, 0.6f, 0.7f},
+        Circle,
+        std::max(1.0f, pixel_density())
+    });
+  }
+  draw_boards(quads);
+  draw_quads(quads);
+
+  // The status line above the boards and a hint under them.
+  const auto margin = std::min(boards_rect_.width, boards_rect_.height) * 0.04f;
+  auto status = std::string{};
+  if (game_.over()) {
+    status = game_.winner() == Mark::None ? "Draw" : (game_.winner() == Mark::X ? "X wins" : "O wins");
+  } else {
+    status =
+        std::string{game_.turn() == Mark::X ? "X" : "O"} + (computer_to_move() ? ": the computer thinks" : " to move");
+  }
+  draw_text(status,
+            Status,
+            {boards_rect_.x + margin, boards_rect_.y + margin * 0.6f},
+            glm::vec4{0.9f, 0.9f, 0.9f, 1.0f});
+  const auto hint = open_plane_ < 0 ? std::string{"Click a board to open it"}
+                                    : std::string{"Click a cell to place the mark, beside the board to go back"};
+  draw_text(
+      hint,
+      Status,
+      {boards_rect_.x + margin, boards_rect_.y + boards_rect_.height - font_sizes_[Status] * 1.6f - margin * 0.4f},
+      hint_color);
+
+  draw_author();
 }
 
-void TicTacToeScene::draw_mark(const Mark mark, const glm::mat4 &model, const glm::vec3 &color, const float glow) {
-  lit_program_->set_uniform("color", color);
+void TicTacToeScene::draw_star_or_ball(const Mark mark, const glm::mat4 &model, const float glow) {
+  lit_program_->set_uniform("model", model);
   lit_program_->set_uniform("glow", glow);
   if (mark == Mark::O) {
-    // Three rings: seen from the front, from above and from the side.
-    lit_program_->set_uniform("model", model);
-    torus_->draw();
-    lit_program_->set_uniform("model", model * glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {1, 0, 0}));
-    torus_->draw();
-    lit_program_->set_uniform("model", model * glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {0, 1, 0}));
-    torus_->draw();
+    lit_program_->set_uniform("color", o_color);
+    lit_program_->set_uniform("shininess", 40.0f);
+    ball_->draw();
   } else {
-    // A cross in each of the three planes: six bars along the diagonals of the faces.
-    const auto quarter = glm::quarter_pi<float>();
-    const auto bars = std::array<glm::mat4, 6>{
-        glm::rotate(glm::mat4{1.0f}, quarter, {0, 0, 1}),
-        glm::rotate(glm::mat4{1.0f}, -quarter, {0, 0, 1}),
-        glm::rotate(glm::mat4{1.0f}, quarter, {1, 0, 0}),
-        glm::rotate(glm::mat4{1.0f}, -quarter, {1, 0, 0}),
-        glm::rotate(glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {0, 0, 1}), quarter, {1, 0, 0}),
-        glm::rotate(glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {0, 0, 1}), -quarter, {1, 0, 0}),
-    };
-    for (const auto &bar : bars) {
-      lit_program_->set_uniform("model", model * bar);
-      capsule_->draw();
-    }
+    lit_program_->set_uniform("color", x_color);
+    lit_program_->set_uniform("shininess", 20.0f);
+    star_->draw();
   }
 }
 
-void TicTacToeScene::draw_cube(const Rect &viewport) {
+void TicTacToeScene::draw_cube() {
+  const auto &viewport = cube_rect_;
   const auto pixel_height = static_cast<float>(height());
   glViewport(static_cast<GLint>(viewport.x),
              static_cast<GLint>(pixel_height - viewport.y - viewport.height),
@@ -515,11 +691,35 @@ void TicTacToeScene::draw_cube(const Rect &viewport) {
 
   glEnable(GL_DEPTH_TEST);
   glEnable(GL_CULL_FACE);
-
-  // The marks.
   lit_program_->use();
   lit_program_->set_uniform("view_projection", view_projection);
   lit_program_->set_uniform("camera", camera_position);
+
+  // The rods of the grid: between the cells, along each of the three axes.
+  const auto n = game_.size();
+  const auto half = static_cast<float>(n) / 2.0f;
+  lit_program_->set_uniform("color", brown);
+  lit_program_->set_uniform("glow", 0.0f);
+  lit_program_->set_uniform("shininess", 24.0f);
+  const auto turns = std::array<glm::mat4, 3>{
+      glm::rotate(glm::mat4{1.0f}, -glm::half_pi<float>(), {0, 0, 1}), // the rod along x
+      glm::mat4{1.0f},                                                 // along y
+      glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {1, 0, 0}),  // along z
+  };
+  for (auto axis = 0; axis < 3; ++axis) {
+    for (auto i = 1; i < n; ++i) {
+      for (auto j = 1; j < n; ++j) {
+        auto position = glm::vec3{0.0f};
+        position[(axis + 1) % 3] = static_cast<float>(i) - half;
+        position[(axis + 2) % 3] = static_cast<float>(j) - half;
+        lit_program_->set_uniform("model",
+                                  glm::translate(glm::mat4{1.0f}, position) * turns[static_cast<std::size_t>(axis)]);
+        rod_->draw();
+      }
+    }
+  }
+
+  // The marks: a red ball for O, a green star for X.
   const auto &winning = game_.winning_line();
   for (auto cell = 0; cell < game_.cell_count(); ++cell) {
     const auto mark = game_.at(cell);
@@ -527,177 +727,267 @@ void TicTacToeScene::draw_cube(const Rect &viewport) {
       continue;
     }
     const auto age = std::clamp((time_ - placed_at_[static_cast<std::size_t>(cell)]) / 0.35f, 0.0f, 1.0f);
-    const auto scale = ease_out_back(age);
     const auto wins = std::ranges::find(winning, cell) != winning.end();
-    const auto glow = wins ? 0.35f + 0.35f * std::sin(time_ * 6.0f) : (cell == game_.last_move() ? 0.15f : 0.0f);
-    const auto model = glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(cell)), glm::vec3{scale});
-    draw_mark(mark, model, mark == Mark::X ? x_color : o_color, glow);
+    const auto glow = wins ? 0.3f + 0.3f * std::sin(time_ * 6.0f) : 0.0f;
+    const auto spin = mark == Mark::X ? glm::rotate(glm::mat4{1.0f}, time_ * 0.6f, {0, 1, 0}) : glm::mat4{1.0f};
+    draw_star_or_ball(mark,
+                      glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(cell)), glm::vec3{ease_out_back(age)}) *
+                          spin,
+                      glow);
   }
 
-  // The winning line, as a bar through its cells.
-  if (!winning.empty()) {
-    const auto a = cell_center(winning.front());
-    const auto b = cell_center(winning.back());
-    const auto direction = b - a;
-    const auto length = glm::length(direction);
-    const auto up = glm::vec3{0.0f, 1.0f, 0.0f};
-    const auto axis = glm::cross(up, direction / length);
-    auto model = glm::translate(glm::mat4{1.0f}, (a + b) / 2.0f);
-    if (glm::length(axis) > 1e-4f) {
-      model = glm::rotate(model,
-                          std::acos(std::clamp(glm::dot(up, direction / length), -1.0f, 1.0f)),
-                          glm::normalize(axis));
-    } else if (glm::dot(up, direction) < 0.0f) {
-      model = glm::rotate(model, glm::pi<float>(), {1, 0, 0});
-    }
-    model = glm::scale(model, glm::vec3{0.35f, (length + 0.9f) / 0.8f, 0.35f});
-    lit_program_->set_uniform("model", model);
-    lit_program_->set_uniform("color", glm::vec3{1.0f, 0.9f, 0.4f});
-    lit_program_->set_uniform("glow", 0.6f);
-    capsule_->draw();
-  }
-
-  // The lattice and the highlights: transparent, over the marks.
+  // The cells of the board under the pointer (or the open one) as blue wire cubes, the cell under the pointer red.
   glDisable(GL_CULL_FACE);
-  glEnable(GL_BLEND);
-  // The alpha of the window stays 1: in the browser the page would show through it.
-  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-  glDepthMask(GL_FALSE);
   flat_program_->use();
   flat_program_->set_uniform("view_projection", view_projection);
-  flat_program_->set_uniform("model", glm::mat4{1.0f});
-  flat_program_->set_uniform("color", lattice_color);
-  lattice_->draw();
-
-  if (hovered_slice_ >= 0) {
-    // The slab of the slice under the pointer.
-    const auto n = static_cast<float>(game_.size());
-    auto first = -1;
-    for (auto cell = 0; cell < game_.cell_count() && first < 0; ++cell) {
-      if (slice_of(cell) == hovered_slice_) {
-        first = cell;
+  const auto plane = open_plane_ >= 0 ? open_plane_ : hovered_plane_;
+  if (plane >= 0) {
+    flat_program_->set_uniform("color", blue);
+    for (const auto cell : planes_[static_cast<std::size_t>(plane)].cells) {
+      if (cell != hovered_cell_) {
+        flat_program_->set_uniform("model",
+                                   glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(cell)), glm::vec3{0.88f}));
+        wire_box_->draw();
       }
     }
-    const auto center = cell_center(first);
-    auto position = glm::vec3{0.0f};
-    auto size = glm::vec3{n};
-    const auto axis = slice_axis_ == 0 ? 1 : (slice_axis_ == 1 ? 2 : 0);
-    position[axis] = center[axis];
-    size[axis] = 1.0f;
-    flat_program_->set_uniform("model", glm::scale(glm::translate(glm::mat4{1.0f}, position), size * 1.001f));
-    flat_program_->set_uniform("color", glm::vec4{0.35f, 0.55f, 1.0f, 0.12f});
-    box_->draw();
   }
   if (hovered_cell_ >= 0) {
-    const auto free = game_.can_play(hovered_cell_) && !computer_to_move();
-    flat_program_->set_uniform("model", glm::translate(glm::mat4{1.0f}, cell_center(hovered_cell_)));
-    flat_program_->set_uniform("color", free ? glm::vec4{1.0f, 1.0f, 0.4f, 0.35f} : glm::vec4{1.0f, 0.3f, 0.3f, 0.25f});
-    box_->draw();
-
-    if (show_lines_) {
-      // The lines through the cell that can still be won by someone.
-      auto points = std::vector<glm::vec3>{};
-      for (const auto &line : game_.lines()) {
-        if (std::ranges::find(line, hovered_cell_) == line.end()) {
-          continue;
-        }
-        auto has_x = false;
-        auto has_o = false;
-        for (const auto c : line) {
-          has_x = has_x || game_.at(c) == Mark::X;
-          has_o = has_o || game_.at(c) == Mark::O;
-        }
-        if (!(has_x && has_o)) {
-          points.push_back(cell_center(line.front()));
-          points.push_back(cell_center(line.back()));
-        }
-      }
-      highlight_lines_->set(points);
-      flat_program_->set_uniform("model", glm::mat4{1.0f});
-      flat_program_->set_uniform("color", glm::vec4{1.0f, 1.0f, 0.5f, 0.6f});
-      highlight_lines_->draw();
-    }
+    flat_program_->set_uniform("color", hover_red);
+    flat_program_->set_uniform(
+        "model",
+        glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(hovered_cell_)), glm::vec3{0.88f}));
+    wire_box_->draw();
   }
 
-  glDepthMask(GL_TRUE);
-  glDisable(GL_BLEND);
   glDisable(GL_DEPTH_TEST);
   gp::gl::VertexArrayObject::unbind();
+  glViewport(0, 0, width(), height());
 }
 
-void TicTacToeScene::draw_helper() {
+void TicTacToeScene::draw_board(std::vector<Quad> &quads, const int plane, const Rect &rect, const bool large) {
   const auto n = game_.size();
-  auto quads = std::vector<Quad>{};
-  const auto mark_quad = [](const Mark mark, const glm::vec4 &rect, const float alpha) {
-    const auto color = mark == Mark::X ? x_color : o_color;
-    return Quad{
-        rect,
-        glm::vec4{color, alpha},
-        mark == Mark::X ? 1.0f : 2.0f
-    };
-  };
-
-  // The status: whose move it is, or who won, as a large mark (both marks for a draw).
-  {
-    const auto s = status_rect_.height * 0.8f;
-    const auto y = status_rect_.y + (status_rect_.height - s) / 2.0f;
-    const auto cx = status_rect_.x + status_rect_.width / 2.0f;
-    if (game_.over() && game_.winner() == Mark::None) {
-      quads.push_back(mark_quad(Mark::X, {cx - s * 1.1f, y, s, s}, 0.5f));
-      quads.push_back(mark_quad(Mark::O, {cx + s * 0.1f, y, s, s}, 0.5f));
-    } else {
-      const auto mark = game_.over() ? game_.winner() : game_.turn();
-      const auto pulse = game_.over() ? 0.65f + 0.35f * std::sin(time_ * 6.0f) : 1.0f;
-      quads.push_back(Quad{
-          {cx - s * 0.65f, y - s * 0.1f, s * 1.3f, s * 1.2f},
-          {          1.0f,         1.0f,     1.0f,    0.08f},
-          0.0f
-      });
-      quads.push_back(mark_quad(mark, {cx - s / 2.0f, y, s, s}, pulse));
-    }
-  }
-
+  const auto cell = rect.width / static_cast<float>(n);
+  const auto bar = std::max(1.5f, cell * (large ? 0.16f : 0.12f));
+  const auto pulse = 0.5f + 0.5f * std::sin(time_ * 6.0f);
   const auto &winning = game_.winning_line();
-  for (auto slice = 0; slice < n; ++slice) {
-    const auto &rect = slice_rects_[static_cast<std::size_t>(slice)];
-    const auto lit = slice == hovered_slice_;
-    for (auto row = 0; row < n; ++row) {
-      for (auto column = 0; column < n; ++column) {
-        const auto cell = cell_of(slice, row, column);
-        const auto r = glm::vec4{rect.x + static_cast<float>(column) * cell_pixels_,
-                                 rect.y + static_cast<float>(row) * cell_pixels_,
-                                 cell_pixels_,
-                                 cell_pixels_};
-        auto background = lit ? glm::vec4{0.2f, 0.3f, 0.6f, 1.0f} : glm::vec4{0.12f, 0.15f, 0.3f, 1.0f};
-        if (cell == hovered_cell_) {
-          background = game_.can_play(cell) && !computer_to_move() ? glm::vec4{0.7f, 0.65f, 0.25f, 1.0f}
-                                                                   : glm::vec4{0.5f, 0.2f, 0.2f, 1.0f};
-        } else if (!game_.over() && game_.at(cell) == Mark::None && !game_.can_play(cell)) {
-          background = glm::vec4{0.08f, 0.08f, 0.1f, 1.0f}; // the forbidden center
-        }
-        if (std::ranges::find(winning, cell) != winning.end()) {
-          background = glm::vec4{0.6f, 0.5f, 0.15f, 1.0f};
-        }
-        quads.push_back(Quad{r, background, 0.0f});
-        if (const auto mark = game_.at(cell); mark != Mark::None) {
-          quads.push_back(mark_quad(mark, r, 1.0f));
-        }
+  const auto &cells = planes_[static_cast<std::size_t>(plane)].cells;
+
+  // The cell under the pointer, under the grid.
+  if (large && hovered_cell_ >= 0) {
+    for (auto i = 0; i < n * n; ++i) {
+      if (cells[static_cast<std::size_t>(i)] == hovered_cell_) {
+        const auto free = game_.can_play(hovered_cell_) && !computer_to_move();
+        const auto x = rect.x + static_cast<float>(i % n) * cell + bar / 2.0f;
+        const auto y = rect.y + static_cast<float>(i / n) * cell + bar / 2.0f;
+        quads.push_back({
+            rect_of(x, y, cell - bar, cell - bar),
+            free ? hover_red : glm::vec4{0.35f, 0.35f, 0.38f, 1.0f},
+            Streaks,
+            0.0f
+        });
       }
     }
   }
 
+  // The grid: bars between the cells, across the whole board.
+  for (auto i = 1; i < n; ++i) {
+    const auto at = static_cast<float>(i) * cell;
+    quads.push_back({
+        rect_of(rect.x + at - bar / 2.0f, rect.y, bar, rect.height),
+        glm::vec4{brown, 1.0f},
+        Bar,
+        0.0f
+    });
+    quads.push_back({
+        rect_of(rect.x, rect.y + at - bar / 2.0f, rect.width, bar),
+        glm::vec4{brown, 1.0f},
+        Bar,
+        0.0f
+    });
+  }
+
+  // The marks: a green cross, a red ring.
+  for (auto i = 0; i < n * n; ++i) {
+    const auto index = cells[static_cast<std::size_t>(i)];
+    const auto mark = game_.at(index);
+    if (mark == Mark::None) {
+      continue;
+    }
+    const auto age = std::clamp((time_ - placed_at_[static_cast<std::size_t>(index)]) / 0.35f, 0.0f, 1.0f);
+    const auto size = cell * (large ? 0.9f : 1.0f) * ease_out_back(age);
+    const auto cx = rect.x + (static_cast<float>(i % n) + 0.5f) * cell;
+    const auto cy = rect.y + (static_cast<float>(i / n) + 0.5f) * cell;
+    auto color = mark == Mark::X ? x_color : o_color;
+    if (std::ranges::find(winning, index) != winning.end()) {
+      color = glm::mix(color, glm::vec3{1.0f, 0.95f, 0.5f}, pulse * 0.6f);
+    }
+    const auto thickness = large ? 0.075f : std::max(0.09f, 1.0f / size);
+    quads.push_back({
+        rect_of(cx - size / 2.0f, cy - size / 2.0f, size, size),
+        glm::vec4{color, 1.0f},
+        mark == Mark::X ? Cross : Ring,
+        thickness
+    });
+  }
+}
+
+void TicTacToeScene::draw_boards(std::vector<Quad> &quads) {
+  if (open_plane_ >= 0) {
+    draw_board(quads, open_plane_, board_rect(open_plane_), true);
+    return;
+  }
+  // A dark blue ground under the small boards, lighter under the one the pointer is on.
+  const auto first = board_rect(0);
+  const auto last = board_rect(static_cast<int>(planes_.size()) - 1);
+  const auto pad = board_size_ * board_gap / 2.0f;
+  quads.push_back({rect_of(first.x - pad,
+                           first.y - pad,
+                           last.x + last.width - first.x + 2.0f * pad,
+                           last.y + last.height - first.y + 2.0f * pad),
+                   boards_background,
+                   Fill,
+                   0.0f});
+  if (hovered_plane_ >= 0) {
+    const auto r = board_rect(hovered_plane_);
+    quads.push_back({rect_of(r.x - pad, r.y - pad, r.width + 2.0f * pad, r.height + 2.0f * pad),
+                     board_hover_background,
+                     Fill,
+                     0.0f});
+  }
+  for (auto plane = 0; plane < static_cast<int>(planes_.size()); ++plane) {
+    draw_board(quads, plane, board_rect(plane), false);
+  }
+}
+
+void TicTacToeScene::draw_author() {
+  if (author_rect_.width <= 0.0f || author_rect_.height <= 0.0f) {
+    return;
+  }
+  const auto &r = author_rect_;
+  const auto white = glm::vec4{1.0f};
+  const auto x = r.x + r.width * 0.16f;
+  auto y = r.y + r.height * 0.05f;
+  draw_text("autor :", Small, {x, y}, white);
+  y += font_sizes_[Small] * 1.15f;
+  draw_text("MAREK KIJO", Big, {x, y}, white);
+  y += font_sizes_[Big] * 1.35f;
+
+  // A turning white plaque, as the one with the emblem of the university in the original.
+  const auto size =
+      std::min(r.width * 0.4f, r.y + r.height - y - font_sizes_[Medium] * 2.6f - font_sizes_[Small] * 2.6f);
+  if (size > 8.0f) {
+    const auto pixel_height = static_cast<float>(height());
+    glViewport(static_cast<GLint>(x),
+               static_cast<GLint>(pixel_height - y - size),
+               static_cast<GLsizei>(size),
+               static_cast<GLsizei>(size));
+    glClear(GL_DEPTH_BUFFER_BIT);
+    glEnable(GL_DEPTH_TEST);
+    glEnable(GL_CULL_FACE);
+    const auto view = glm::lookAt(glm::vec3{0.0f, 0.4f, 3.4f}, glm::vec3{0.0f}, glm::vec3{0.0f, 1.0f, 0.0f});
+    const auto projection = glm::perspective(glm::radians(35.0f), 1.0f, 0.1f, 20.0f);
+    const auto turn = glm::rotate(glm::mat4{1.0f}, time_ * 0.9f, {0, 1, 0});
+    lit_program_->use();
+    lit_program_->set_uniform("view_projection", projection * view);
+    lit_program_->set_uniform("camera", glm::vec3{0.0f, 0.4f, 3.4f});
+    lit_program_->set_uniform("glow", 0.0f);
+    lit_program_->set_uniform("shininess", 16.0f);
+    lit_program_->set_uniform("color", glm::vec3{0.92f});
+    lit_program_->set_uniform("model", glm::scale(turn, glm::vec3{0.75f, 1.0f, 0.16f}));
+    box_->draw();
+    // The emblem on both faces: a red shield with the two marks of the game on it.
+    lit_program_->set_uniform("color", glm::vec3{0.75f, 0.08f, 0.06f});
+    lit_program_->set_uniform("model", glm::scale(turn, glm::vec3{0.42f, 0.56f, 0.18f}));
+    box_->draw();
+    draw_star_or_ball(Mark::X, glm::scale(glm::translate(turn, {0.0f, 0.13f, 0.12f}), glm::vec3{0.32f}), 0.0f);
+    draw_star_or_ball(Mark::O, glm::scale(glm::translate(turn, {0.0f, -0.13f, -0.12f}), glm::vec3{0.32f}), 0.0f);
+    glDisable(GL_CULL_FACE);
+    glDisable(GL_DEPTH_TEST);
+    gp::gl::VertexArrayObject::unbind();
+    glViewport(0, 0, width(), height());
+    y += size + font_sizes_[Small] * 0.4f;
+  }
+
+  draw_text("STUDENT", Medium, {x, y}, white);
+  y += font_sizes_[Medium] * 1.1f;
+  draw_text("IV ROKU INFORMATYKI", Medium, {x, y}, white);
+  y += font_sizes_[Medium] * 1.25f;
+  draw_text("Uniwersytet Łódzki - wydział :", Small, {x, y}, white);
+  y += font_sizes_[Small] * 1.15f;
+  draw_text("Fizyki i Informatyki Stosowanej", Small, {x, y}, white);
+}
+
+void TicTacToeScene::draw_quads(const std::vector<Quad> &quads) {
   glViewport(0, 0, width(), height());
   glEnable(GL_BLEND);
   // The alpha of the window stays 1: in the browser the page would show through it.
   glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
-  helper_program_->use();
-  helper_program_->set_uniform("viewport", glm::vec2{static_cast<float>(width()), static_cast<float>(height())});
-  helper_vao_->bind();
-  helper_quads_->bind();
-  helper_quads_->set_data(static_cast<GLsizeiptr>(quads.size() * sizeof(Quad)), quads.data(), GL_STREAM_DRAW);
+  shape_program_->use();
+  shape_program_->set_uniform("viewport", glm::vec2{static_cast<float>(width()), static_cast<float>(height())});
+  shape_vao_->bind();
+  shape_quads_->bind();
+  shape_quads_->set_data(static_cast<GLsizeiptr>(quads.size() * sizeof(Quad)), quads.data(), GL_STREAM_DRAW);
   glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(quads.size()));
   glDisable(GL_BLEND);
   gp::gl::VertexArrayObject::unbind();
   glBindBuffer(GL_ARRAY_BUFFER, 0);
+}
+
+const TicTacToeScene::Label &TicTacToeScene::label(const std::string &text, const int font) {
+  auto key = std::make_pair(font, text);
+  if (const auto it = labels_.find(key); it != labels_.end()) {
+    return it->second;
+  }
+  auto result = Label{};
+  const auto rendered = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>{
+      TTF_RenderText_Blended(fonts_[static_cast<std::size_t>(font)].get(),
+                             text.c_str(),
+                             0u,
+                             SDL_Color{255, 255, 255, 255}),
+      &SDL_DestroySurface};
+  if (rendered) {
+    // Bytes in the order red, green, blue, alpha, as GL_RGBA reads them.
+    const auto surface = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>{
+        SDL_ConvertSurface(rendered.get(), SDL_PIXELFORMAT_RGBA32),
+        &SDL_DestroySurface};
+    if (surface) {
+      result.texture = std::make_unique<gp::gl::TextureObject>(GL_TEXTURE_2D);
+      result.texture->bind();
+      glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+      glPixelStorei(GL_UNPACK_ROW_LENGTH, surface->pitch / 4);
+      result.texture->set_image(0, GL_RGBA, surface->w, surface->h, 0, GL_RGBA, GL_UNSIGNED_BYTE, surface->pixels);
+      glPixelStorei(GL_UNPACK_ROW_LENGTH, 0);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+      glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+      result.size = {static_cast<float>(surface->w), static_cast<float>(surface->h)};
+    }
+  }
+  return labels_.emplace(std::move(key), std::move(result)).first->second;
+}
+
+void TicTacToeScene::draw_text(const std::string &text,
+                               const int font,
+                               const glm::vec2 &position,
+                               const glm::vec4 &color) {
+  const auto &l = label(text, font);
+  if (!l.texture) {
+    return;
+  }
+  glEnable(GL_BLEND);
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+  text_program_->use();
+  text_program_->set_uniform("viewport", glm::vec2{static_cast<float>(width()), static_cast<float>(height())});
+  text_program_->set_uniform("rect", glm::vec4{std::round(position.x), std::round(position.y), l.size.x, l.size.y});
+  text_program_->set_uniform("color", color);
+  text_program_->set_uniform("glyphs", 0);
+  glActiveTexture(GL_TEXTURE0);
+  l.texture->bind();
+  text_vao_->bind();
+  glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
+  gp::gl::VertexArrayObject::unbind();
+  glBindTexture(GL_TEXTURE_2D, 0);
+  glDisable(GL_BLEND);
 }
 } // namespace tictactoe3d

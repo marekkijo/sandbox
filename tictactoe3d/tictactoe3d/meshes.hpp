@@ -60,4 +60,20 @@ Mesh make_capsule(const float length, const float radius, const int segments = 2
  * @brief A cube from -0.5 to 0.5, flat shaded.
  */
 Mesh make_box();
+
+/**
+ * @brief A sphere around the origin.
+ */
+Mesh make_sphere(const float radius, const int segments = 32, const int rings = 16);
+
+/**
+ * @brief A star of eight spikes, flat shaded: an octahedron with a pyramid on every face (the stella octangula).
+ * @param radius How far the tips reach from the center.
+ */
+Mesh make_star(const float radius);
+
+/**
+ * @brief The twelve edges of a cube from -0.5 to 0.5, as pairs of points for Lines.
+ */
+std::vector<glm::vec3> box_edges();
 } // namespace tictactoe3d

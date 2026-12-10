@@ -6,4 +6,8 @@ if(EMSCRIPTEN)
   target_link_options(tictactoe3d PRIVATE "-sALLOW_MEMORY_GROWTH=1")
 endif()
 
+# The font of the texts, shared with ai_pong.
+add_target_resources(tictactoe3d RESOURCES ${CMAKE_SOURCE_DIR}/ai/ai_pong/data
+                     DESTINATIONS data)
+
 configure_sandbox_target(tictactoe3d FILES ${SRC_FILES})
