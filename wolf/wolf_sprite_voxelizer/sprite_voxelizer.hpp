@@ -30,6 +30,7 @@ public:
                 const std::size_t left_sprite_index,
                 const std::size_t right_sprite_index);
   void voxelize(const std::size_t sprite_index, const bool mirrored_sides);
+  [[nodiscard]] std::size_t sprite_count() const;
 
   const std::vector<VoxelVertexData> &vertex_data() const;
   const std::vector<GLuint> &indices() const;
