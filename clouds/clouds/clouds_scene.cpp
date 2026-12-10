@@ -118,19 +118,27 @@ CloudsScene::CloudsScene()
     : Scene{"Clouds"} {
   camera_.distance = 220.0f;
   camera_.min_distance = 60.0f;
-  camera_.max_distance = 800.0f;
+  camera_.max_distance = 1600.0f;
   camera_.rotation = {10.0f, 0.0f};
 
   auto &c = controls();
+  c.choice("Scene", scene_, {"One cloud", "Cloudy sky"}).keys(Key::K).on_change([this]() { scene_changed(); });
   c.choice("Points", distribution_, {"Random", "Denser in the middle", "Cumulus", "Noise", "Shell", "Flat"})
       .keys(Key::D)
+      .when([this]() { return scene_ == 0; })
+      .on_change([this]() { regenerate(); });
+  c.choice("Sky cover",
+           sky_cover_,
+           {"Scattered cumulus", "Cloud streets", "Mackerel sky", "Broken layer", "Overcast", "Cirrus"})
+      .keys(Key::G)
+      .when([this]() { return scene_ == 1; })
       .on_change([this]() { regenerate(); });
   c.range("Count", count_, 200, 30000).keys(Key::Minus, Key::Equals).step(200).on_change([this]() { regenerate(); });
   c.action("New cloud", [this]() {
      ++seed_;
      regenerate();
    }).keys(Key::R);
-  c.choice("Shading", shading_, {"By the normals (original)", "By the path of the light", "Both"})
+  c.choice("Shading", shading_, {"By the normals", "By the path of the light", "Both"})
       .keys(Key::H)
       .on_change([this]() { lighting_.shading = static_cast<Shading>(shading_); });
   c.range("Normal tilt", lighting_.normal_jitter, 0.0f, 1.0f).when([this]() { return shading_ != 1; });
@@ -152,9 +160,14 @@ CloudsScene::CloudsScene()
   c.range("Light height", light_elevation_, -89.0f, 89.0f);
   c.toggle("Show the light", show_light_).keys(Key::V);
   c.choice("Light", light_color_, {"White", "Sunset", "Cold"}).keys(Key::C);
-  c.choice("Sky", sky_, {"Turquoise (original)", "Day", "Sunset", "Night"}).keys(Key::S);
-  c.pointer(demo::PointerInput::Drag, "Rotate the cloud");
+  c.choice("Sky", sky_, {"Turquoise", "Day", "Sunset", "Night"}).keys(Key::S);
+  c.action("Reset the view", [this]() {
+     cloud_turn_ = glm::mat4{1.0f};
+     scene_changed();
+   }).keys(Key::Number0);
+  c.pointer(demo::PointerInput::Drag, "Turn the clouds");
   c.pointer(demo::PointerInput::DragSecondary, "Move the light around");
+  c.pointer(demo::PointerInput::DragBoth, "Turn the whole scene");
   c.pointer(demo::PointerInput::Zoom, "Zoom");
 
   regenerate();
@@ -163,13 +176,30 @@ CloudsScene::CloudsScene()
 CloudsScene::~CloudsScene() = default;
 
 void CloudsScene::regenerate() {
-  cloud_.generate(static_cast<Distribution>(distribution_), count_, cloud_radius, seed_);
+  if (scene_ == 0) {
+    cloud_.generate(static_cast<Distribution>(distribution_), count_, cloud_radius, seed_);
+  } else {
+    cloud_.generate_sky(static_cast<SkyCover>(sky_cover_), count_, cloud_radius, seed_);
+  }
+}
+
+void CloudsScene::scene_changed() {
+  // A sky is wider than one cloud: the camera steps back and takes more points.
+  if (scene_ == 0) {
+    camera_.distance = 220.0f;
+    camera_.rotation = {10.0f, 0.0f};
+  } else {
+    count_ = std::max(count_, 16000);
+    camera_.distance = 330.0f;
+    camera_.rotation = {-28.0f, 0.0f};
+  }
+  regenerate();
 }
 
 glm::vec3 CloudsScene::light_position() const {
   const auto azimuth = glm::radians(light_azimuth_);
   const auto elevation = glm::radians(light_elevation_);
-  const auto distance = cloud_radius * 2.2f;
+  const auto distance = cloud_.extent() * 1.4f;
   return distance * glm::vec3{std::cos(elevation) * std::sin(azimuth),
                               std::sin(elevation),
                               std::cos(elevation) * std::cos(azimuth)};
@@ -243,11 +273,15 @@ void CloudsScene::draw() {
   empty_vao_->bind();
   glDrawArrays(GL_TRIANGLES, 0, 3);
 
+  // The points stay where they are in the cloud; the light and the eye are moved into the space of the turned cloud
+  // instead, and the cloud is drawn turned.
+  const auto into_cloud = glm::transpose(glm::mat3{cloud_turn_});
+  const auto cloud_eye = into_cloud * eye;
   lighting_.shading = static_cast<Shading>(shading_);
-  lighting_.light = light_position();
+  lighting_.light = into_cloud * light_position();
   lighting_.light_color = light_colors[static_cast<std::size_t>(light_color_)].light;
   lighting_.shadow_color = light_colors[static_cast<std::size_t>(light_color_)].shadow;
-  auto sprites = cloud_.light(lighting_, eye, sort_);
+  auto sprites = cloud_.light(lighting_, cloud_eye, sort_);
 
   // The light as a small bright sprite, in its place in the order.
   if (show_light_) {
@@ -256,10 +290,11 @@ void CloudsScene::draw() {
         8.0f,
         glm::vec4{1.0f, 1.0f, 0.85f, 1.0f}
     };
-    const auto distance = glm::length(lighting_.light - eye);
+    const auto distance = glm::length(lighting_.light - cloud_eye);
     auto where = sprites.begin();
     if (sort_) {
-      where = std::ranges::find_if(sprites, [&](const Sprite &s) { return glm::length(s.position - eye) < distance; });
+      where = std::ranges::find_if(sprites,
+                                   [&](const Sprite &s) { return glm::length(s.position - cloud_eye) < distance; });
     }
     sprites.insert(where, light);
   }
@@ -268,7 +303,7 @@ void CloudsScene::draw() {
   // The alpha of the window stays 1: in the browser the page would show through the cloud.
   glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
   sprite_program_->use();
-  sprite_program_->set_uniform("view", view);
+  sprite_program_->set_uniform("view", view * cloud_turn_);
   sprite_program_->set_uniform("projection", projection);
   sprite_program_->set_uniform("softness", softness_);
   sprite_vao_->bind();
@@ -280,7 +315,19 @@ void CloudsScene::draw() {
   glBindBuffer(GL_ARRAY_BUFFER, 0);
 }
 
-void CloudsScene::pointer_dragged(const glm::vec2 &delta) { camera_.rotate(delta); }
+void CloudsScene::pointer_dragged(const glm::vec2 &delta) {
+  // The clouds turn about the axes of the screen, whatever way the camera looks: across for a sideways drag,
+  // about the horizontal axis of the screen for an upward one.
+  const auto camera_to_world = glm::mat3{glm::inverse(camera_.view())};
+  const auto up = camera_to_world * glm::vec3{0.0f, 1.0f, 0.0f};
+  const auto right = camera_to_world * glm::vec3{1.0f, 0.0f, 0.0f};
+  constexpr auto degrees_per_point = 0.4f;
+  auto turn = glm::rotate(glm::mat4{1.0f}, glm::radians(delta.x * degrees_per_point), up);
+  turn = glm::rotate(turn, glm::radians(delta.y * degrees_per_point), right);
+  cloud_turn_ = turn * cloud_turn_;
+}
+
+void CloudsScene::pointer_dragged_both(const glm::vec2 &delta) { camera_.rotate(delta); }
 
 void CloudsScene::pointer_dragged_secondary(const glm::vec2 &delta) {
   light_azimuth_ += delta.x * 0.4f;

@@ -140,6 +140,8 @@ std::string pointer_text(const PointerHelp &help) {
     return "Drag";
   case PointerInput::DragSecondary:
     return "Right button drag";
+  case PointerInput::DragBoth:
+    return "Both buttons drag";
   case PointerInput::Zoom:
     return "Wheel";
   case PointerInput::Tap:

@@ -30,7 +30,9 @@ void Gestures::handle(const gp::misc::Event &event, const float pixel_density, P
     mouse_ = {move.x, move.y};
     const auto delta = glm::vec2{move.x_rel, move.y_rel};
     // The button state of the event itself: a release outside of the window never arrives as a button event.
-    if (move.left_is_down()) {
+    if (move.left_is_down() && move.right_is_down()) {
+      listener.pointer_dragged_both(delta);
+    } else if (move.left_is_down()) {
       listener.pointer_dragged(delta);
     } else if (move.right_is_down()) {
       listener.pointer_dragged_secondary(delta);
@@ -103,6 +105,17 @@ void Gestures::finger_moved(const gp::misc::Event::FingerData &data,
     }
     return;
   }
+  if (fingers_.size() >= 3) {
+    // Three fingers move together, without a pinch.
+    if (finger == &fingers_[0] || finger == &fingers_[1] || finger == &fingers_[2]) {
+      const auto center_before = three_finger_center();
+      finger->position = position;
+      listener.pointer_dragged_both(three_finger_center() - center_before);
+    } else {
+      finger->position = position;
+    }
+    return;
+  }
   if (finger != &fingers_[0] && finger != &fingers_[1]) {
     finger->position = position;
     return;
@@ -138,4 +151,8 @@ Gestures::Finger *Gestures::find(const std::uint64_t id) {
 float Gestures::finger_distance() const { return glm::distance(fingers_[0].position, fingers_[1].position); }
 
 glm::vec2 Gestures::finger_center() const { return (fingers_[0].position + fingers_[1].position) * 0.5f; }
+
+glm::vec2 Gestures::three_finger_center() const {
+  return (fingers_[0].position + fingers_[1].position + fingers_[2].position) / 3.0f;
+}
 } // namespace demo

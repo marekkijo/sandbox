@@ -46,6 +46,7 @@ float fbm(const glm::vec3 &p) {
 
 void Cloud::generate(const Distribution distribution, const int count, const float radius, const std::uint32_t seed) {
   radius_ = radius;
+  extent_ = radius * 1.6f;
   auto random = std::mt19937{seed};
   auto uniform = std::uniform_real_distribution<float>{0.0f, 1.0f};
   auto normal = std::normal_distribution<float>{0.0f, 1.0f};
@@ -107,6 +108,7 @@ void Cloud::generate(const Distribution distribution, const int count, const flo
     const auto jitter = direction() * uniform(random);
     points_.push_back(Point{
         .home = p * radius,
+        .center = glm::vec3{0.0f},
         .position = p * radius,
         .jitter = jitter,
         .size_seed = uniform(random),
@@ -130,10 +132,142 @@ void Cloud::billow(const float time, const float amount) {
 
 float Cloud::radius() const { return radius_; }
 
+float Cloud::extent() const { return extent_; }
+
+void Cloud::generate_sky(const SkyCover cover, const int count, const float radius, const std::uint32_t seed) {
+  // In radiuses: the sky spans -4..4 across x and z, the clouds float in a layer around y = 0.
+  constexpr auto span = 3.7f;
+  radius_ = radius;
+  extent_ = radius * 4.6f;
+  auto random = std::mt19937{seed};
+  auto uniform = std::uniform_real_distribution<float>{0.0f, 1.0f};
+  auto normal = std::normal_distribution<float>{0.0f, 1.0f};
+  const auto between = [&](const float a, const float b) { return a + (b - a) * uniform(random); };
+  const auto direction = [&]() {
+    return glm::normalize(glm::vec3{normal(random), normal(random), normal(random)} + glm::vec3{1e-6f});
+  };
+  const auto in_sphere = [&]() { return direction() * std::cbrt(uniform(random)); };
+  const auto noise_offset = glm::vec3{static_cast<float>(seed % 89), 0.0f, static_cast<float>(seed % 53)};
+
+  // Cumulus clouds as balls of puffs: where each one is (xyz) and how big (w).
+  auto clouds = std::vector<glm::vec4>{};
+  switch (cover) {
+  case SkyCover::Scattered:
+    for (auto i = 0; i < 16; ++i) {
+      clouds.emplace_back(between(-span, span), between(-0.1f, 0.1f), between(-span, span), between(0.3f, 0.8f));
+    }
+    break;
+  case SkyCover::Streets:
+    for (auto row = 0; row < 4; ++row) {
+      const auto z = -span + (static_cast<float>(row) + 0.5f) * 2.0f * span / 4.0f + between(-0.2f, 0.2f);
+      for (auto x = -span + between(0.0f, 0.5f); x < span; x += between(0.6f, 1.1f)) {
+        clouds.emplace_back(x, between(-0.05f, 0.05f), z + between(-0.15f, 0.15f), between(0.28f, 0.5f));
+      }
+    }
+    break;
+  case SkyCover::Mackerel:
+    for (auto i = 0; i < 13; ++i) {
+      for (auto j = 0; j < 13; ++j) {
+        if (uniform(random) < 0.15f) {
+          continue; // a gap
+        }
+        const auto x = -span + (static_cast<float>(i) + 0.5f) * 2.0f * span / 13.0f + between(-0.12f, 0.12f);
+        const auto z = -span + (static_cast<float>(j) + 0.5f) * 2.0f * span / 13.0f + between(-0.12f, 0.12f);
+        clouds.emplace_back(x, between(-0.03f, 0.03f) + 0.4f, z, between(0.13f, 0.22f));
+      }
+    }
+    break;
+  default:
+    break;
+  }
+  auto weights = std::vector<float>{};
+  for (const auto &cloud : clouds) {
+    weights.push_back(cloud.w * cloud.w * cloud.w);
+  }
+  auto pick = std::discrete_distribution<std::size_t>{weights.begin(), weights.end()};
+
+  // The streaks of the cirrus: a start, a heading, a length and how much they bend.
+  struct Streak {
+    glm::vec2 start;
+    float heading;
+    float length;
+    float bend;
+  };
+
+  auto streaks = std::vector<Streak>{};
+  const auto wind = between(0.0f, glm::two_pi<float>());
+  for (auto i = 0; i < 18; ++i) {
+    streaks.push_back({
+        {between(-span, span), between(-span, span)},
+        wind + between(-0.4f, 0.4f),
+        between(1.5f, 3.5f),
+        between(-0.5f, 0.5f)
+    });
+  }
+
+  points_.clear();
+  points_.reserve(static_cast<std::size_t>(count));
+  auto attempts = 0;
+  while (static_cast<int>(points_.size()) < count && attempts < count * 50) {
+    ++attempts;
+    auto p = glm::vec3{};
+    auto center = glm::vec3{};
+    switch (cover) {
+    case SkyCover::Scattered:
+    case SkyCover::Streets:
+    case SkyCover::Mackerel: {
+      const auto &cloud = clouds[pick(random)];
+      center = glm::vec3{cloud};
+      p = center + in_sphere() * cloud.w * glm::vec3{1.2f, 0.75f, 1.0f};
+      if (p.y < center.y - 0.3f * cloud.w) {
+        continue; // the flat base
+      }
+      break;
+    }
+    case SkyCover::Broken:
+    case SkyCover::Overcast: {
+      const auto thick = cover == SkyCover::Broken ? 0.16f : 0.2f;
+      p = glm::vec3{between(-span - 0.3f, span + 0.3f), between(-thick, thick), between(-span - 0.3f, span + 0.3f)};
+      const auto n = fbm(glm::vec3{p.x, 0.0f, p.z} * 0.9f + noise_offset);
+      const auto cut = cover == SkyCover::Broken ? 0.52f : 0.36f;
+      // Thicker where the noise is high, so the layer has a lumpy top.
+      if (n < cut || std::abs(p.y) > thick * std::min(1.0f, (n - cut) * 6.0f + 0.3f)) {
+        continue;
+      }
+      center = glm::vec3{p.x, 0.0f, p.z};
+      break;
+    }
+    case SkyCover::Cirrus: {
+      const auto &streak = streaks[std::uniform_int_distribution<std::size_t>{0, streaks.size() - 1}(random)];
+      const auto t = uniform(random);
+      const auto heading = streak.heading + streak.bend * t;
+      const auto along = glm::vec2{std::cos(heading), std::sin(heading)};
+      const auto across = glm::vec2{-along.y, along.x};
+      const auto at = streak.start + along * streak.length * t + across * normal(random) * 0.06f;
+      p = glm::vec3{at.x, 0.3f + normal(random) * 0.03f, at.y};
+      center = p - glm::vec3{0.0f, 0.05f, 0.0f};
+      break;
+    }
+    }
+    if (std::abs(p.x) > span + 0.6f || std::abs(p.z) > span + 0.6f) {
+      continue;
+    }
+    points_.push_back(Point{
+        .home = p * radius,
+        .center = center * radius,
+        .position = p * radius,
+        .jitter = direction() * uniform(random),
+        .size_seed = uniform(random),
+        .phase = uniform(random) * glm::two_pi<float>(),
+    });
+  }
+  density_dirty_ = true;
+}
+
 void Cloud::build_density() {
   // Every point adds to the cells of a coarse grid around it, enough to tell how much cloud lies in the way.
   grid_.assign(static_cast<std::size_t>(grid_size * grid_size * grid_size), 0.0f);
-  const auto extent = radius_ * 1.6f;
+  const auto extent = extent_;
   grid_min_ = glm::vec3{-extent};
   grid_cell_ = 2.0f * extent / static_cast<float>(grid_size);
   for (const auto &point : points_) {
@@ -173,7 +307,8 @@ const std::vector<Sprite> &Cloud::light(const Lighting &lighting, const glm::vec
     // The normal of 2007: out of the center, tilted a little at random.
     auto lit = 1.0f;
     if (lighting.shading != Shading::LightPath) {
-      const auto out = glm::length(point.home) > 1e-4f ? glm::normalize(point.home) : glm::vec3{0.0f, 1.0f, 0.0f};
+      const auto from_center = point.home - point.center;
+      const auto out = glm::length(from_center) > 1e-4f ? glm::normalize(from_center) : glm::vec3{0.0f, 1.0f, 0.0f};
       const auto normal = glm::normalize(out + point.jitter * lighting.normal_jitter * 2.0f);
       // Half-Lambert: the far side fades out gradually instead of being cut off at the terminator.
       const auto facing = 0.5f + 0.5f * glm::dot(normal, to_light);
