@@ -91,6 +91,9 @@ constexpr auto paths = std::array{
 
 constexpr auto path_reach = 0.9f; // how far from the middle the centers of the balls go
 
+constexpr auto church = 1;               // the background of the video, in msc::background_names()
+constexpr auto church_brightness = 2.0f; // 1 is the cube map as it is, which is how dark the video is
+
 enum Material {
   Glass,
   Painted
@@ -112,6 +115,13 @@ public:
     controls().range("Dispersion", dispersion_, 0.0f, 0.1f).keys(Key::N, Key::M).rate(0.03).when(glass);
     controls().range("Fresnel factor", fresnel_, 0.0f, 5.0f).keys(Key::J, Key::I).rate(0.5).when(glass);
     controls().range("Brightness", brightness_, 0.5f, 4.0f).keys(Key::H, Key::U).rate(1.0).when(glass);
+    controls().choice("Background", background_, msc::background_names()).keys(Key::B).when(glass).on_change([this]() {
+      // The church is dark and was lit up; the other backgrounds look right as they are.
+      brightness_ = background_ == church ? church_brightness : 1.0f;
+      if (environment_map_) {
+        environment_map_->select(background_);
+      }
+    });
     controls().range("Shininess", shininess_, 1.0f, 200.0f).keys(Key::N, Key::M).rate(40.0).when([this]() {
       return material_ == Painted;
     });
@@ -126,7 +136,7 @@ public:
 
 private:
   void setup() override {
-    environment_map_ = std::make_unique<msc::EnvironmentMap>("data/cubemaps/church");
+    environment_map_ = std::make_unique<msc::EnvironmentMap>(background_);
     glass_program_ = gp::gl::create_shader_program("shaders/common/environment_object.vs", "shaders/glass.fs");
     light_program_ = gp::gl::create_shader_program("shaders/light.vs", "shaders/light.fs");
     mesh_ = std::make_unique<SurfaceMesh>();
@@ -217,7 +227,8 @@ private:
   float refraction_ratio_{0.66f};
   float dispersion_{0.02f};
   float fresnel_{1.0f};
-  float brightness_{2.0f}; // 1 is the cube map as it is, which is how dark the video is
+  int background_{church};
+  float brightness_{church_brightness};
   float shininess_{60.0f};
   bool wireframe_{};
   float time_{};

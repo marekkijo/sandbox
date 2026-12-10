@@ -7,8 +7,10 @@
 
 #include <glm/glm.hpp>
 
+#include <functional>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace msc {
 /**
@@ -20,11 +22,30 @@ namespace msc {
 std::unique_ptr<gp::gl::TextureObject> load_cube_map(const std::string &directory);
 
 /**
- * @brief A cube map together with a sky box that draws it around the scene.
+ * @brief Fills a cube map by asking for the color seen in each direction (Y is up).
+ */
+std::unique_ptr<gp::gl::TextureObject> make_cube_map(const int size,
+                                                     const std::function<glm::vec3(const glm::vec3 &)> &color);
+
+/**
+ * @brief The names of the backgrounds an EnvironmentMap can show, in the order of their indices: two photographed
+ * cube maps from data/cubemaps (lake and church) and a few generated ones.
+ */
+const std::vector<std::string> &background_names();
+
+/**
+ * @brief A choice of cube maps together with a sky box that draws the selected one around the scene.
+ *
+ * A background is loaded or generated the first time it is selected and kept after that.
  */
 class EnvironmentMap {
 public:
-  explicit EnvironmentMap(const std::string &directory);
+  /**
+   * @param background Index into background_names().
+   */
+  explicit EnvironmentMap(const int background);
+
+  void select(const int background);
 
   const gp::gl::TextureObject &texture() const;
 
@@ -37,7 +58,8 @@ public:
   void draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness = 1.0f) const;
 
 private:
-  std::unique_ptr<gp::gl::TextureObject> texture_{};
+  std::vector<std::unique_ptr<gp::gl::TextureObject>> textures_{};
+  int selected_{};
   Mesh sky_box_{make_cube(1.0f)};
   std::unique_ptr<gp::gl::ShaderProgram> shader_program_{};
 };

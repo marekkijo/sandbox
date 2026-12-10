@@ -1,4 +1,5 @@
-// Depth of field: a cube made of small cubes, blurred by distance from the focal plane (MSc thesis, 2009).
+// Depth of field: a cube made of small cubes, blurred by distance from the focal plane (MSc thesis, 2009). Two more
+// scenes go further into the distance: an avenue of spheres and a spiral of rings.
 //
 // The scene shader writes the distance from the focal plane into alpha. Then a separable blur runs several times,
 // horizontally and vertically; its width at each pixel follows that alpha. The original copied the back buffer
@@ -32,6 +33,33 @@ constexpr auto max_iterations = 20;
 // The distance between the small cubes: every step down doubles their number along each edge of the big cube.
 constexpr auto steps = std::array{0.7f, 0.35f, 0.175f, 0.0875f};
 
+enum Scene {
+  CubeOfCubes,
+  Spheres,
+  Rings
+};
+
+/** Where the viewer stands and what is in focus when a scene is picked. */
+struct View {
+  glm::vec2 rotation;
+  glm::vec3 position;
+  float dist;
+  float dist_out;
+};
+
+constexpr auto views = std::array{
+    View{{4.8f, 39.4f}, {1.12f, 0.0f, -0.95f}, 0.2f, 1.0f},
+    View{{12.0f, 0.0f}, {0.0f, -0.35f, -2.2f}, 3.0f, 1.5f},
+    View{ {0.0f, 0.0f},   {0.0f, 0.0f, -2.4f}, 4.0f, 1.5f},
+};
+
+/** A light color of the given hue (0..1), for the objects that go into the distance. */
+glm::vec3 pastel(const float hue) {
+  const auto rgb =
+      glm::clamp(glm::abs(glm::mod(hue * 6.0f + glm::vec3{0.0f, 4.0f, 2.0f}, 6.0f) - 3.0f) - 1.0f, 0.0f, 1.0f);
+  return glm::mix(glm::vec3{1.0f}, rgb, 0.6f);
+}
+
 class DepthOfFieldDemo : public msc::DemoScene {
 public:
   DepthOfFieldDemo()
@@ -41,7 +69,20 @@ public:
     controls().range("Focal range", dist_out_, 0.01f, 5.0f).keys(Key::K, Key::O).rate(0.4);
     controls().range("Blur power", blur_power_, 0.0f, 0.1f).keys(Key::J, Key::I).rate(0.01);
     controls().range("Blur passes", iterations_, 0, max_iterations).keys(Key::H, Key::U);
-    controls().choice("Cubes", density_, {"27", "216", "1728", "12167"}).keys(Key::Minus, Key::Equals);
+    controls()
+        .choice("Scene", scene_, {"Cube of cubes", "Avenue of spheres", "Spiral of rings"})
+        .keys(Key::V)
+        .on_change([this]() {
+          const auto &view = views[static_cast<std::size_t>(scene_)];
+          scene_rotation_ = view.rotation;
+          position_ = view.position;
+          cube_rotation_ = {};
+          dist_ = view.dist;
+          dist_out_ = view.dist_out;
+        });
+    controls().choice("Cubes", density_, {"27", "216", "1728", "12167"}).keys(Key::Minus, Key::Equals).when([this]() {
+      return scene_ == CubeOfCubes;
+    });
     // Here the pointer moves the viewer and not the scene.
     controls().pointer(demo::PointerInput::Drag, "Look around");
     controls().pointer(demo::PointerInput::Zoom, "Move forward and back");
@@ -53,6 +94,10 @@ public:
 private:
   void setup() override {
     cube_ = std::make_unique<msc::Mesh>(msc::make_cube(0.5f));
+    sphere_ = std::make_unique<msc::Mesh>(msc::make_sphere(1.0f, 24, 16));
+    ring_ = std::make_unique<msc::Mesh>(msc::make_torus(0.3f, 1.0f, 16, 40));
+    place_spheres();
+    place_rings();
 
     constexpr std::array<float, 16> quad{
         -1.0f,
@@ -97,7 +142,10 @@ private:
     }
     quad_buffer_.reset();
     quad_vao_.reset();
+    ring_.reset();
+    sphere_.reset();
     cube_.reset();
+    instances_density_ = -1;
   }
 
   void pointer_dragged(const glm::vec2 &delta) override {
@@ -139,7 +187,7 @@ private:
     targets_[0]->bind();
     glClearColor(1.0f, 1.0f, 1.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-    draw_cube_of_cubes(projection);
+    draw_scene(projection);
 
     // The blur passes, ping-ponging between the two targets.
     glDisable(GL_DEPTH_TEST);
@@ -167,7 +215,7 @@ private:
     glDrawArrays(GL_TRIANGLE_STRIP, 0, 4);
   }
 
-  void draw_cube_of_cubes(const glm::mat4 &projection) {
+  void draw_scene(const glm::mat4 &projection) {
     auto view = glm::rotate(glm::mat4{1.0f}, glm::radians(scene_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
     view = glm::rotate(view, glm::radians(scene_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
     view = glm::translate(view, position_);
@@ -184,18 +232,54 @@ private:
     scene_program_->set_uniform("dist", dist_);
     scene_program_->set_uniform("dist_out", dist_out_);
 
-    // Every cube is turned and scaled the same way; where it is and its color are in the instances.
+    // Every object is turned and scaled the same way; where it is and its color are in the instances.
+    auto size = steps[static_cast<std::size_t>(density_)] / 2.0f;
+    const auto *mesh = cube_.get();
+    if (scene_ == Spheres) {
+      size = 0.2f;
+      mesh = sphere_.get();
+    } else if (scene_ == Rings) {
+      size = 0.25f;
+      mesh = ring_.get();
+    } else if (instances_density_ != density_) {
+      place_cubes();
+    }
     auto cube = glm::rotate(glm::mat4{1.0f}, glm::radians(cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
     cube = glm::rotate(cube, glm::radians(cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-    cube = glm::scale(cube, glm::vec3{steps[static_cast<std::size_t>(density_)] / 2.0f});
+    cube = glm::scale(cube, glm::vec3{size});
     scene_program_->set_uniform("projection", projection);
     scene_program_->set_uniform("view", view);
     scene_program_->set_uniform("cube", cube);
+    mesh->draw_instances();
+  }
 
-    if (instances_density_ != density_) {
-      place_cubes();
+  /** Rows of spheres on the ground, from just in front of the viewer far into the distance. */
+  void place_spheres() {
+    auto instances = std::vector<msc::MeshInstance>{};
+    constexpr auto rows = 24;
+    for (auto row = 0; row < rows; ++row) {
+      for (auto column = -3; column <= 3; ++column) {
+        instances.push_back({
+            glm::vec3{static_cast<float>(column) * 0.5f, 0.0f, 1.0f - static_cast<float>(row) * 0.5f},
+            pastel(static_cast<float>(row) / static_cast<float>(rows))
+        });
+      }
     }
-    cube_->draw_instances();
+    sphere_->set_instances(instances);
+  }
+
+  /** Rings facing the viewer along a spiral that goes away from them. */
+  void place_rings() {
+    auto instances = std::vector<msc::MeshInstance>{};
+    constexpr auto count = 64;
+    for (auto index = 0; index < count; ++index) {
+      const auto angle = static_cast<float>(index) * 0.45f;
+      instances.push_back({
+          glm::vec3{0.8f * std::cos(angle), 0.8f * std::sin(angle), 1.0f - static_cast<float>(index) * 0.15f},
+          pastel(static_cast<float>(index) / 24.0f)
+      });
+    }
+    ring_->set_instances(instances);
   }
 
   /** Fills the big cube with small ones, in three colors in turn. */
@@ -231,17 +315,20 @@ private:
     }
   }
 
-  glm::vec2 scene_rotation_{4.8f, 39.4f};
-  glm::vec3 position_{1.12f, 0.0f, -0.95f};
+  int scene_{CubeOfCubes};
+  glm::vec2 scene_rotation_{views[CubeOfCubes].rotation};
+  glm::vec3 position_{views[CubeOfCubes].position};
   glm::vec2 cube_rotation_{};
   int density_{2};
   int instances_density_{-1};
-  float dist_{0.2f};
-  float dist_out_{1.0f};
+  float dist_{views[CubeOfCubes].dist};
+  float dist_out_{views[CubeOfCubes].dist_out};
   float blur_power_{0.025f};
   int iterations_{3};
 
   std::unique_ptr<msc::Mesh> cube_{};
+  std::unique_ptr<msc::Mesh> sphere_{};
+  std::unique_ptr<msc::Mesh> ring_{};
   std::unique_ptr<gp::gl::VertexArrayObject> quad_vao_{};
   std::unique_ptr<gp::gl::BufferObject> quad_buffer_{};
   std::array<std::unique_ptr<msc::RenderTarget>, 2> targets_{};

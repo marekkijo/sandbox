@@ -28,6 +28,7 @@ Everything else is written again, so this is how the demo worked, not its code:
 | Detail of the grid | `[` `]` |
 | Balls move, speed | `Space`, `,` `.` |
 | Refraction ratio, dispersion, Fresnel factor, brightness (glass) | `K` `L`, `N` `M`, `J` `I`, `H` `U` |
+| Background (glass): the church, a lake, a sunset, a studio or a checkerboard room | `B` |
 | Shininess (painted) | `N` `M` |
 | Wireframe | `W` |
 

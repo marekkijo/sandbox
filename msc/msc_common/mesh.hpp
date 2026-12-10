@@ -36,6 +36,18 @@ MeshData make_sphere(const float radius, const int slices, const int stacks);
 MeshData make_torus(const float inner_radius, const float outer_radius, const int sides, const int rings);
 
 /**
+ * @brief Generates a (p, q) torus knot: a tube that winds p times around the Z axis and q times through the hole.
+ * @param radius Distance from the center to the middle of the knot's path.
+ * @param tube_radius Radius of the tube.
+ */
+MeshData make_torus_knot(const int p,
+                         const int q,
+                         const float radius,
+                         const float tube_radius,
+                         const int segments,
+                         const int sides);
+
+/**
  * @brief Generates a cube centered at the origin; the normals point outwards.
  */
 MeshData make_cube(const float half_size);

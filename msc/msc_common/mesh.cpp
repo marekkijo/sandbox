@@ -69,6 +69,47 @@ MeshData make_torus(const float inner_radius, const float outer_radius, const in
   return data;
 }
 
+MeshData make_torus_knot(const int p,
+                         const int q,
+                         const float radius,
+                         const float tube_radius,
+                         const int segments,
+                         const int sides) {
+  const auto curve = [p, q, radius](const float t) {
+    const auto qt = static_cast<float>(q) * t;
+    const auto pt = static_cast<float>(p) * t;
+    const auto r = radius * (2.0f + std::cos(qt)) / 3.0f;
+    return glm::vec3{r * std::cos(pt), r * std::sin(pt), radius * std::sin(qt) / 3.0f};
+  };
+
+  MeshData data;
+  data.vertices.reserve(static_cast<std::size_t>((segments + 1) * (sides + 1)));
+
+  for (auto segment = 0; segment <= segments; ++segment) {
+    const auto v = static_cast<float>(segment) / static_cast<float>(segments);
+    const auto t = v * glm::two_pi<float>();
+    // A frame along the path: the tangent, and two directions across it (as three.js builds its torus knot).
+    const auto here = curve(t);
+    const auto ahead = curve(t + 0.01f);
+    const auto tangent = ahead - here;
+    const auto binormal = glm::normalize(glm::cross(tangent, ahead + here));
+    const auto across = glm::normalize(glm::cross(binormal, tangent));
+    for (auto side = 0; side <= sides; ++side) {
+      const auto u = static_cast<float>(side) / static_cast<float>(sides);
+      const auto phi = u * glm::two_pi<float>();
+      const auto normal = across * std::cos(phi) + binormal * std::sin(phi);
+      data.vertices.push_back({
+          here + normal * tube_radius,
+          normal,
+          {u, v}
+      });
+    }
+  }
+
+  add_grid_indices(data, sides, segments);
+  return data;
+}
+
 MeshData make_cube(const float half_size) {
   struct Face {
     glm::vec3 normal;
