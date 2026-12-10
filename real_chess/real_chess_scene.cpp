@@ -172,8 +172,9 @@ void RealChessScene::teardown() {
 
 void RealChessScene::update(const float /*seconds*/) {
   // The Qt version generated the moves in a thread; here they are generated once the frame that asked for them
-  // has been shown.
-  if (genPending) {
+  // has been shown. The search holds up the frames, so it waits until the camera has landed: a flight stopped
+  // half-way would jump ahead when the frames come back.
+  if (genPending && !flying_) {
     genPending = false;
     engine.genMoves();
   }
