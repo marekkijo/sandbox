@@ -429,7 +429,9 @@ void TicTacToeScene::pointer_pressed(const glm::vec2 &position) {
 }
 
 void TicTacToeScene::pointer_released(const glm::vec2 &position) {
-  if (pressed_ && press_travel_ < tap_travel) {
+  // A tap is a release near the press. The movement in between does not count: the first event after the pointer
+  // jumps somewhere can arrive as a drag.
+  if (pressed_ && glm::length(position - press_position_) < tap_travel * pixel_density()) {
     const auto cell = cell_at(position);
     if (cell >= 0 && !computer_to_move() && game_.can_play(cell)) {
       place(cell);
@@ -558,7 +560,8 @@ void TicTacToeScene::draw_cube(const Rect &viewport) {
   // The lattice and the highlights: transparent, over the marks.
   glDisable(GL_CULL_FACE);
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  // The alpha of the window stays 1: in the browser the page would show through it.
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
   glDepthMask(GL_FALSE);
   flat_program_->use();
   flat_program_->set_uniform("view_projection", view_projection);
@@ -685,7 +688,8 @@ void TicTacToeScene::draw_helper() {
 
   glViewport(0, 0, width(), height());
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  // The alpha of the window stays 1: in the browser the page would show through it.
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
   helper_program_->use();
   helper_program_->set_uniform("viewport", glm::vec2{static_cast<float>(width()), static_cast<float>(height())});
   helper_vao_->bind();
