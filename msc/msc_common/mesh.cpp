@@ -162,6 +162,28 @@ void Mesh::draw() const {
   glDrawElements(GL_TRIANGLES, size_, GL_UNSIGNED_INT, nullptr);
 }
 
+void Mesh::set_instances(const std::vector<MeshInstance> &instances) {
+  vao_.bind();
+  instance_buffer_.bind();
+  instance_buffer_.set_data(static_cast<GLsizeiptr>(instances.size() * sizeof(MeshInstance)),
+                            instances.data(),
+                            GL_STATIC_DRAW);
+  const auto attribute = [](const GLuint location, const std::size_t offset) {
+    glVertexAttribPointer(location, 3, GL_FLOAT, GL_FALSE, sizeof(MeshInstance), reinterpret_cast<void *>(offset));
+    glEnableVertexAttribArray(location);
+    glVertexAttribDivisor(location, 1);
+  };
+  attribute(3, offsetof(MeshInstance, offset));
+  attribute(4, offsetof(MeshInstance, color));
+  gp::gl::VertexArrayObject::unbind();
+  instance_count_ = static_cast<GLsizei>(instances.size());
+}
+
+void Mesh::draw_instances() const {
+  vao_.bind();
+  glDrawElementsInstanced(GL_TRIANGLES, size_, GL_UNSIGNED_INT, nullptr, instance_count_);
+}
+
 void Mesh::draw_wireframe() const {
   vao_.bind();
   edge_buffer_.bind();

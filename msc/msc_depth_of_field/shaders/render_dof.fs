@@ -5,8 +5,8 @@ precision mediump float;
 
 in vec3 eye_position;
 in vec3 eye_normal;
+in vec3 cube_color;
 
-uniform vec3 color;
 uniform vec3 global_ambient;
 uniform vec3 light_color;
 uniform vec3 light_position;
@@ -51,10 +51,10 @@ void main() {
                                  light_position,
                                  global_ambient,
                                  light_color,
-                                 ke * color,
-                                 ka * color,
-                                 kd * color,
-                                 ks * color,
+                                 ke * cube_color,
+                                 ka * cube_color,
+                                 kd * cube_color,
+                                 ks * cube_color,
                                  shininess);
   float pd = clamp(abs(dist + eye_position.z) / dist_out, 0.0, 1.0);
   frag_color.a = mix(0.0, 1.0, pd);
