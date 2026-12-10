@@ -6,12 +6,14 @@ namespace tweener
 {
     /*
     Port: clock() counts processor time outside Windows, so the animations measure
-    wall time in milliseconds since the first call instead
+    wall time in milliseconds since the first call instead.
+    In double: a float of milliseconds keeps whole milliseconds only for the first 4.6 hours,
+    and after a day it steps by 8 ms, which makes the animations judder
     */
-    static float nowMs()
+    static double nowMs()
     {
         static const std::chrono::steady_clock::time_point origin = std::chrono::steady_clock::now();
-        return std::chrono::duration<float, std::milli>(std::chrono::steady_clock::now() - origin).count();
+        return std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - origin).count();
     }
 
     template<class TYPE>
@@ -42,7 +44,7 @@ namespace tweener
         if(idList.count(id)) id = genUnique();
         idList.insert(tw.id = id);
         tw.start = nowMs() + tw.delay;
-        tw.time += tw.start;
+        tw.end = tw.start + tw.time;
         twList.push_back(tw);
         return id;
     }
@@ -81,14 +83,14 @@ namespace tweener
     {
         TWEENDATA b;
         TWEENDATA c;
-        float t = timeact - tw.start;
-        float d = tw.time - tw.start;
+        float t = (float)(timeact - tw.start);
+        float d = (float)(tw.end - tw.start);
         float a = tw.extra1;
         float p = tw.extra2;
         float s = tw.extra1;
         if(tw.start >= timeact)
             return true;
-        if(timeact >= tw.time)
+        if(timeact >= tw.end)
         {
             for(list<TWEENPROP>::iterator it(tw.propList.begin()); it != tw.propList.end(); it ++)
             {

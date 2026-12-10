@@ -136,7 +136,8 @@ namespace tweener
     private:
         list<TWEENPROP> propList;
         TWEENid id;
-        float start;
+        double start;
+        double end;
     };
 
     /*
@@ -164,7 +165,7 @@ namespace tweener
         static float pi;
         set<TWEENid> idList;
         list<TWEEN> twList;
-        float timeact;
+        double timeact;
 
         list<TWEEN>::iterator removeTween(list<TWEEN>::iterator it);
         TWEENid genUnique();
