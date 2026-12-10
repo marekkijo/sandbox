@@ -6,17 +6,15 @@ file(
   ORIGINAL_FILES
   CONFIGURE_DEPENDS
   cheng/*.cpp
-  cheng/*.h
-  tweener/*.cpp
-  tweener/*.h)
+  cheng/*.h)
 
 add_executable(real_chess ${SRC_FILES} ${ORIGINAL_FILES})
-target_link_libraries(real_chess gp demo_kit)
+target_link_libraries(real_chess gp demo_kit tweener)
 if(EMSCRIPTEN)
   target_link_options(real_chess PRIVATE "-sALLOW_MEMORY_GROWTH=1")
 endif()
 
-# The engine and the tweener are the code from 2010: keep the warnings of
+# The engine is the code from 2010: keep the warnings of
 # today's compilers about it quiet, and allow its narrowing brace initializers.
 # The engine searches on the main thread between frames, so it is optimized even
 # in debug builds.
