@@ -150,11 +150,42 @@ const Event::DragDropData &Event::drag_drop() const {
   return drag_drop_;
 }
 
+Event::FingerData &Event::finger() {
+  if (type() != Type::Finger) {
+    throw std::runtime_error("Wrong data access");
+  }
+  return finger_;
+}
+
+const Event::FingerData &Event::finger() const {
+  if (type() != Type::Finger) {
+    throw std::runtime_error("Wrong data access");
+  }
+  return finger_;
+}
+
+Event::TextInputData &Event::text_input() {
+  if (type() != Type::TextInput) {
+    throw std::runtime_error("Wrong data access");
+  }
+  return text_input_;
+}
+
+const Event::TextInputData &Event::text_input() const {
+  if (type() != Type::TextInput) {
+    throw std::runtime_error("Wrong data access");
+  }
+  return text_input_;
+}
+
 void Event::copy(const Event &other) {
   assign_all(other);
   switch (other.type()) {
   case Type::DragDrop:
     new (&drag_drop_.filepath) std::string(other.drag_drop().filepath);
+    break;
+  case Type::TextInput:
+    new (&text_input_.text) std::string(other.text_input().text);
     break;
   default:
     break;
@@ -167,6 +198,9 @@ void Event::move(Event &&other) {
   case Type::DragDrop:
     new (&drag_drop_.filepath) std::string(std::move(other.drag_drop().filepath));
     break;
+  case Type::TextInput:
+    new (&text_input_.text) std::string(std::move(other.text_input().text));
+    break;
   default:
     break;
   }
@@ -177,6 +211,9 @@ void Event::construct_complex_members() {
   case Type::DragDrop:
     new (&drag_drop_.filepath) std::string();
     break;
+  case Type::TextInput:
+    new (&text_input_.text) std::string();
+    break;
   default:
     break;
   }
@@ -186,6 +223,9 @@ void Event::destruct_complex_members() {
   switch (type()) {
   case Type::DragDrop:
     drag_drop_.filepath.~basic_string();
+    break;
+  case Type::TextInput:
+    text_input_.text.~basic_string();
     break;
   default:
     break;
@@ -228,6 +268,11 @@ void Event::assign_all(const Event &other) {
     key_.scan_code = other.key_.scan_code;
     break;
   case Type::DragDrop:
+    break;
+  case Type::Finger:
+    finger_ = other.finger_;
+    break;
+  case Type::TextInput:
     break;
   default:
     throw std::runtime_error("Unhandled event type occurred");

@@ -25,6 +25,22 @@ SDLWindow::~SDLWindow() {
 
 SDL_Window *SDLWindow::wnd() const { return wnd_; }
 
+float SDLWindow::pixel_density() const {
+  const auto density = SDL_GetWindowPixelDensity(wnd());
+  return density > 0.0f ? density : 1.0f;
+}
+
+void SDLWindow::set_text_input(const bool enabled) const {
+  if (enabled == SDL_TextInputActive(wnd())) {
+    return;
+  }
+  if (enabled) {
+    SDL_StartTextInput(wnd());
+  } else {
+    SDL_StopTextInput(wnd());
+  }
+}
+
 std::shared_ptr<misc::KeyboardState> SDLWindow::keyboard_state() const { return keyboard_state_; }
 
 void SDLWindow::set_window_event_callback(SDLWindowEventCallback callback) {

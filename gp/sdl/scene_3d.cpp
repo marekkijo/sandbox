@@ -29,7 +29,8 @@ void Scene3D::init(const int width, const int height, const std::string &title, 
                                                width,
                                                height,
                                                title,
-                                               internal::SDLWindow::default_window_flags | SDL_WINDOW_OPENGL);
+                                               internal::SDLWindow::default_window_flags | SDL_WINDOW_OPENGL |
+                                                   (high_pixel_density_ ? SDL_WINDOW_HIGH_PIXEL_DENSITY : 0));
   gl_ctx_ = std::make_unique<internal::GLContext>(wnd_);
 
   platform_gl_init();
@@ -49,9 +50,15 @@ int Scene3D::exec(bool async_init) {
   return ctx_->exec();
 }
 
+void Scene3D::set_high_pixel_density(const bool enabled) { high_pixel_density_ = enabled; }
+
 int Scene3D::width() const { return width_; }
 
 int Scene3D::height() const { return height_; }
+
+float Scene3D::pixel_density() const { return wnd_->pixel_density(); }
+
+void Scene3D::set_text_input(const bool enabled) const { wnd_->set_text_input(enabled); }
 
 std::uint64_t Scene3D::timestamp() const { return ctx_->timestamp(); }
 
@@ -94,6 +101,10 @@ void Scene3D::platform_gl_init() {
 }
 
 void Scene3D::window_event_callback(const misc::Event &event) {
+  if (event.type() == misc::Event::Type::Init) {
+    width_ = event.init().width;
+    height_ = event.init().height;
+  }
   loop(event);
   if (event.type() == misc::Event::Type::Resize) {
     width_ = event.resize().width;

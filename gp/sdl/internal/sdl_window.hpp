@@ -25,6 +25,14 @@ public:
   static constexpr SDL_WindowFlags default_window_flags = SDL_WINDOW_RESIZABLE;
 
   SDL_Window *wnd() const;
+  /**
+   * @brief Pixels per unit of the window and mouse coordinates; above 1 on a high pixel density window.
+   */
+  float pixel_density() const;
+  /**
+   * @brief Starts or stops the TextInput events (and the on-screen keyboard where there is one).
+   */
+  void set_text_input(const bool enabled) const;
   std::shared_ptr<misc::KeyboardState> keyboard_state() const;
   void set_window_event_callback(SDLWindowEventCallback callback);
 
