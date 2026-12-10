@@ -1,9 +1,11 @@
 #include "motion_blur.hpp"
 
-#include <gp/gl/shader.hpp>
+#include <gp/gl/misc.hpp>
 
 #include <algorithm>
+#include <memory>
 #include <stdexcept>
+#include <utility>
 
 namespace retro {
 namespace {
@@ -33,47 +35,41 @@ out vec4 frag_color;
 void main() { frag_color = vec4(texture(image, tex_coord).rgb, weight); }
 )glsl";
 
-GLuint create_texture(const GLint internal_format, const GLenum type, const int width, const int height) {
-  auto texture = GLuint{};
-  glGenTextures(1, &texture);
-  glBindTexture(GL_TEXTURE_2D, texture);
-  glTexImage2D(GL_TEXTURE_2D, 0, internal_format, width, height, 0, GL_RGBA, type, nullptr);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-  glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+gp::gl::TextureObject
+create_texture(const GLint internal_format, const GLenum type, const int width, const int height) {
+  auto texture = gp::gl::TextureObject{GL_TEXTURE_2D};
+  texture.bind();
+  texture.set_image(0, internal_format, width, height, 0, GL_RGBA, type, nullptr);
+  texture.set_parameter(GL_TEXTURE_MIN_FILTER, GL_NEAREST);
+  texture.set_parameter(GL_TEXTURE_MAG_FILTER, GL_NEAREST);
+  texture.set_parameter(GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  texture.set_parameter(GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
   return texture;
 }
 
-bool attach(const GLuint framebuffer, const GLuint texture) {
-  glBindFramebuffer(GL_FRAMEBUFFER, framebuffer);
-  glFramebufferTexture2D(GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_TEXTURE_2D, texture, 0);
-  return glCheckFramebufferStatus(GL_FRAMEBUFFER) == GL_FRAMEBUFFER_COMPLETE;
+bool attach(const gp::gl::Framebuffer &framebuffer, const gp::gl::TextureObject &texture) {
+  framebuffer.bind();
+  framebuffer.attach(GL_COLOR_ATTACHMENT0, texture);
+  return framebuffer.is_complete();
 }
 } // namespace
 
 MotionBlur::MotionBlur() {
-  const auto vertex_shader = gp::gl::Shader{GL_VERTEX_SHADER, vertex_shader_code};
-  const auto fragment_shader = gp::gl::Shader{GL_FRAGMENT_SHADER, fragment_shader_code};
-  program_ = std::make_unique<gp::gl::ShaderProgram>();
-  program_->attach_shader(vertex_shader.id());
-  program_->attach_shader(fragment_shader.id());
-  program_->link();
-  program_->detach_shader(vertex_shader.id());
-  program_->detach_shader(fragment_shader.id());
+  program_ = gp::gl::create_shader_program_from_source(vertex_shader_code, fragment_shader_code);
 }
 
-MotionBlur::~MotionBlur() { release(); }
-
 void MotionBlur::begin(const int width, const int height) {
-  if (width != width_ || height != height_) {
+  if (!targets_ || width != width_ || height != height_) {
     resize(width, height);
   }
-  glBindFramebuffer(GL_FRAMEBUFFER, frame_framebuffer_);
+  targets_->frame_framebuffer.bind();
   glViewport(0, 0, width_, height_);
 }
 
 void MotionBlur::end(const float weight) {
+  if (!targets_) {
+    return;
+  }
   glDisable(GL_DEPTH_TEST);
   glDisable(GL_CULL_FACE);
   program_->use();
@@ -82,7 +78,7 @@ void MotionBlur::end(const float weight) {
   vao_.bind();
 
   // history = history * (1 - weight) + frame * weight
-  glBindFramebuffer(GL_FRAMEBUFFER, history_framebuffer_);
+  targets_->history_framebuffer.bind();
   if (clear_history_) {
     glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
     glClear(GL_COLOR_BUFFER_BIT);
@@ -90,13 +86,13 @@ void MotionBlur::end(const float weight) {
   }
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-  glBindTexture(GL_TEXTURE_2D, frame_texture_);
+  targets_->frame_texture.bind();
   program_->set_uniform("weight", std::clamp(weight, 0.0f, 1.0f));
   glDrawArrays(GL_TRIANGLES, 0, 3);
   glDisable(GL_BLEND);
 
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
-  glBindTexture(GL_TEXTURE_2D, history_texture_);
+  gp::gl::Framebuffer::unbind();
+  targets_->history_texture.bind();
   program_->set_uniform("weight", 1.0f);
   glDrawArrays(GL_TRIANGLES, 0, 3);
 
@@ -107,48 +103,32 @@ void MotionBlur::end(const float weight) {
 void MotionBlur::clear() { clear_history_ = true; }
 
 void MotionBlur::resize(const int width, const int height) {
-  release();
+  targets_.reset();
   width_ = width;
   height_ = height;
 
-  frame_texture_ = create_texture(GL_RGBA8, GL_UNSIGNED_BYTE, width, height);
-  glGenRenderbuffers(1, &frame_depth_);
-  glBindRenderbuffer(GL_RENDERBUFFER, frame_depth_);
-  glRenderbufferStorage(GL_RENDERBUFFER, GL_DEPTH_COMPONENT24, width, height);
-  glBindRenderbuffer(GL_RENDERBUFFER, 0);
-  glGenFramebuffers(1, &frame_framebuffer_);
-  if (!attach(frame_framebuffer_, frame_texture_)) {
-    throw std::runtime_error("Incomplete framebuffer");
-  }
-  glFramebufferRenderbuffer(GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, frame_depth_);
-
   // A long blur adds a hundredth of each frame, which 8 bits per channel cannot hold: the accumulation buffer had
   // 16. Half floats do the same where the browser can draw into them (EXT_color_buffer_float or _half_float).
-  glGenFramebuffers(1, &history_framebuffer_);
-  history_texture_ = create_texture(GL_RGBA16F, GL_HALF_FLOAT, width, height);
-  if (!attach(history_framebuffer_, history_texture_)) {
-    glDeleteTextures(1, &history_texture_);
-    history_texture_ = create_texture(GL_RGBA8, GL_UNSIGNED_BYTE, width, height);
-    if (!attach(history_framebuffer_, history_texture_)) {
+  auto targets = std::make_unique<Targets>(Targets{
+      .frame_texture = create_texture(GL_RGBA8, GL_UNSIGNED_BYTE, width, height),
+      .frame_depth = gp::gl::Renderbuffer{GL_DEPTH_COMPONENT24, width, height},
+      .history_texture = create_texture(GL_RGBA16F, GL_HALF_FLOAT, width, height),
+  });
+  if (!attach(targets->frame_framebuffer, targets->frame_texture)) {
+    throw std::runtime_error("Incomplete framebuffer");
+  }
+  targets->frame_framebuffer.attach(GL_DEPTH_ATTACHMENT, targets->frame_depth);
+
+  if (!attach(targets->history_framebuffer, targets->history_texture)) {
+    targets->history_texture = create_texture(GL_RGBA8, GL_UNSIGNED_BYTE, width, height);
+    if (!attach(targets->history_framebuffer, targets->history_texture)) {
       throw std::runtime_error("Incomplete framebuffer");
     }
   }
 
   glBindTexture(GL_TEXTURE_2D, 0);
-  glBindFramebuffer(GL_FRAMEBUFFER, 0);
+  gp::gl::Framebuffer::unbind();
+  targets_ = std::move(targets);
   clear_history_ = true;
-}
-
-void MotionBlur::release() {
-  glDeleteFramebuffers(1, &frame_framebuffer_);
-  glDeleteFramebuffers(1, &history_framebuffer_);
-  glDeleteRenderbuffers(1, &frame_depth_);
-  glDeleteTextures(1, &frame_texture_);
-  glDeleteTextures(1, &history_texture_);
-  frame_framebuffer_ = 0;
-  history_framebuffer_ = 0;
-  frame_depth_ = 0;
-  frame_texture_ = 0;
-  history_texture_ = 0;
 }
 } // namespace retro

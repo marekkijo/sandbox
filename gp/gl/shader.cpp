@@ -3,35 +3,14 @@
 #include <stdexcept>
 
 namespace gp::gl {
-Shader::Shader(const GLenum type) {
-  id_ = glCreateShader(type);
-  if (id() == 0) {
-    throw std::runtime_error("Failed to create shader");
-  }
-}
+Shader::Shader(const GLenum type) { id_.reset(check_created(glCreateShader(type), "shader")); }
 
 Shader::Shader(const GLenum type, const std::string &code, const bool do_not_compile)
     : Shader(type) {
   source(code, do_not_compile);
 }
 
-Shader::~Shader() { glDeleteShader(id()); }
-
-Shader::Shader(Shader &&other) noexcept
-    : id_{other.id_} {
-  other.id_ = 0;
-}
-
-Shader &Shader::operator=(Shader &&other) noexcept {
-  if (this != &other) {
-    glDeleteShader(id());
-    id_ = other.id_;
-    other.id_ = 0;
-  }
-  return *this;
-}
-
-GLuint Shader::id() const { return id_; }
+GLuint Shader::id() const { return id_.get(); }
 
 void Shader::source(const std::string &code, const bool do_not_compile) const {
 #ifdef __EMSCRIPTEN__

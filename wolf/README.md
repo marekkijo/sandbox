@@ -16,8 +16,7 @@ are in those formats but contain nothing from the game: the textures, sprites an
 
 ## Controls
 
-The raycaster and the voxelizer are built on [`demo_kit`](../demo_kit) and list their controls in a panel (`Tab`
-hides it).
+All four are built on [`demo_kit`](../demo_kit) and list their controls in a panel (`Tab` hides it).
 
 | Raycaster | Keys |
 | --- | --- |
@@ -34,3 +33,6 @@ hides it).
 | Turn by itself | `Space` |
 
 Dragging rotates the model, and the wheel or a pinch zooms.
+
+In the texture viewer `V` switches between walls and sprites and `←` `→` step through them. The geometry test is
+walked like the raycaster, and `,` `.` change the level.

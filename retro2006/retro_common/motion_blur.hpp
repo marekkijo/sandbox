@@ -1,7 +1,10 @@
 #pragma once
 
+#include <gp/gl/framebuffer.hpp>
 #include <gp/gl/gl.hpp>
+#include <gp/gl/renderbuffer.hpp>
 #include <gp/gl/shader_program.hpp>
+#include <gp/gl/texture_object.hpp>
 #include <gp/gl/vertex_array_object.hpp>
 
 #include <memory>
@@ -16,7 +19,6 @@ namespace retro {
 class MotionBlur {
 public:
   MotionBlur();
-  ~MotionBlur();
 
   MotionBlur(const MotionBlur &) = delete;
   MotionBlur &operator=(const MotionBlur &) = delete;
@@ -39,17 +41,24 @@ public:
 
 private:
   void resize(const int width, const int height);
-  void release();
 
   std::unique_ptr<gp::gl::ShaderProgram> program_{};
   gp::gl::VertexArrayObject vao_{};
   int width_{};
   int height_{};
-  GLuint frame_framebuffer_{};
-  GLuint frame_texture_{};
-  GLuint frame_depth_{};
-  GLuint history_framebuffer_{};
-  GLuint history_texture_{};
+
+  /**
+   * @brief The off-screen images, made again whenever the size changes.
+   */
+  struct Targets {
+    gp::gl::TextureObject frame_texture;
+    gp::gl::Renderbuffer frame_depth;
+    gp::gl::Framebuffer frame_framebuffer{};
+    gp::gl::TextureObject history_texture;
+    gp::gl::Framebuffer history_framebuffer{};
+  };
+
+  std::unique_ptr<Targets> targets_{};
   bool clear_history_{true};
 };
 } // namespace retro

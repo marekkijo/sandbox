@@ -33,6 +33,7 @@ target_include_directories(
   demo_kit PUBLIC $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/..>)
 
 target_link_libraries(demo_kit PUBLIC gp)
+target_link_libraries(demo_kit PRIVATE nlohmann_json::nlohmann_json)
 if(NOT EMSCRIPTEN)
   target_link_libraries(demo_kit PRIVATE imgui::imgui)
 endif()

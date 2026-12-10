@@ -4,10 +4,10 @@
 // horizontally and vertically; its width at each pixel follows that alpha. The original copied the back buffer
 // into a texture before each pass; here two framebuffer objects take turns.
 
+#include <gp/gl/misc.hpp>
 #include <msc_common/demo_scene.hpp>
 #include <msc_common/mesh.hpp>
 #include <msc_common/render_target.hpp>
-#include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
@@ -83,9 +83,9 @@ private:
     glEnableVertexAttribArray(1);
     gp::gl::VertexArrayObject::unbind();
 
-    scene_program_ = msc::create_program("shaders/render_dof.vs", "shaders/render_dof.fs");
-    blur_program_ = msc::create_program("shaders/pass_dof.vs", "shaders/dof_blur.fs");
-    present_program_ = msc::create_program("shaders/pass_dof.vs", "shaders/present.fs");
+    scene_program_ = gp::gl::create_shader_program("shaders/render_dof.vs", "shaders/render_dof.fs");
+    blur_program_ = gp::gl::create_shader_program("shaders/pass_dof.vs", "shaders/dof_blur.fs");
+    present_program_ = gp::gl::create_shader_program("shaders/pass_dof.vs", "shaders/present.fs");
   }
 
   void teardown() override {

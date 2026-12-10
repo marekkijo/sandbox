@@ -1,10 +1,14 @@
 #pragma once
 
 #include <gp/gl/gl.hpp>
+#include <gp/gl/handle.hpp>
 
 #include <glm/glm.hpp>
 
+#include <cstddef>
+#include <functional>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 
 namespace gp::gl {
@@ -21,15 +25,12 @@ public:
    */
   ShaderProgram();
 
-  /**
-   * @brief Destructor.
-   */
-  ~ShaderProgram();
+  ~ShaderProgram() = default;
 
   ShaderProgram(const ShaderProgram &) = delete;
   ShaderProgram &operator=(const ShaderProgram &) = delete;
-  ShaderProgram(ShaderProgram &&other) noexcept;
-  ShaderProgram &operator=(ShaderProgram &&other) noexcept;
+  ShaderProgram(ShaderProgram &&other) noexcept = default;
+  ShaderProgram &operator=(ShaderProgram &&other) noexcept = default;
 
   /**
    * @brief Get the ID of the shader program.
@@ -55,44 +56,36 @@ public:
   void detach_shader(const GLuint shader) const;
 
   /**
-   * @brief Link the shader program.
+   * @brief Link the shader program. The cached uniform locations are forgotten, as linking can change them.
    */
   void link() const;
 
   /**
-   * @brief Set an integer uniform value in the shader program.
+   * @brief Returns the location of a uniform of the linked program, looked up once and cached.
    * @param name The name of the uniform variable.
-   * @param value The value to set.
+   * @throw std::runtime_error If the program has no active uniform of that name, also when the compiler removed an
+   * unused one.
    */
-  void set_uniform(const std::string &name, const GLint value);
+  GLint uniform_location(const std::string_view name) const;
 
   /**
-   * @brief Set a floating-point uniform value in the shader program.
+   * @brief Set a uniform value of the program, which must be in use. The name is looked up in the cache without
+   * building a std::string.
    * @param name The name of the uniform variable.
    * @param value The value to set.
+   * @throw std::runtime_error See uniform_location().
+   * @{
    */
-  void set_uniform(const std::string &name, const GLfloat value);
-
+  void set_uniform(const std::string_view name, const GLint value) const;
+  void set_uniform(const std::string_view name, const GLfloat value) const;
+  void set_uniform(const std::string_view name, const glm::vec2 &value) const;
+  void set_uniform(const std::string_view name, const glm::vec3 &value) const;
+  void set_uniform(const std::string_view name, const glm::vec4 &value) const;
+  void set_uniform(const std::string_view name, const glm::mat3 &value) const;
+  void set_uniform(const std::string_view name, const glm::mat4 &value) const;
   /**
-   * @brief Set a vector uniform value in the shader program.
-   * @param name The name of the uniform variable.
-   * @param value The value to set.
+   * @}
    */
-  void set_uniform(const std::string &name, const glm::vec3 &value);
-
-  /**
-   * @brief Set a vector uniform value in the shader program.
-   * @param name The name of the uniform variable.
-   * @param value The value to set.
-   */
-  void set_uniform(const std::string &name, const glm::vec4 &value);
-
-  /**
-   * @brief Set a matrix uniform value in the shader program.
-   * @param name The name of the uniform variable.
-   * @param value The value to set.
-   */
-  void set_uniform(const std::string &name, const glm::mat4 &value);
 
 private:
   /**
@@ -101,19 +94,15 @@ private:
   void check_link_status() const;
 
   /**
-   * @brief Get the location of a uniform variable in the shader program.
-   * @param name The name of the uniform variable.
-   * @return The location of the uniform variable.
+   * @brief Hashes std::string and std::string_view alike, so the cache can be searched with either.
    */
-  GLint uniform_location(const std::string &name);
+  struct NameHash {
+    using is_transparent = void;
 
-  /**
-   * @brief Check the location of a uniform variable in the shader program.
-   * @param name The name of the uniform variable.
-   */
-  void check_uniform_location(const std::string &name);
+    std::size_t operator()(const std::string_view name) const noexcept { return std::hash<std::string_view>{}(name); }
+  };
 
-  GLuint id_{};
-  std::unordered_map<std::string, GLint> uniform_locations_{};
+  Handle<deleters::Program> id_{};
+  mutable std::unordered_map<std::string, GLint, NameHash, std::equal_to<>> uniform_locations_{};
 };
 } // namespace gp::gl
