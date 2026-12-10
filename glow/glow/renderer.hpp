@@ -75,7 +75,7 @@ public:
   /**
    * @brief Draws a line of text in the top left corner, over what draw() left. Digits, capitals and a few signs.
    */
-  void draw_text(const std::string &text, const int width, const int height, const float scale);
+  void draw_text(const std::string &text, const int width, const int height, const float scale, const bool dark);
 
   /**
    * @brief Forgets the trails.

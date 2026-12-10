@@ -65,7 +65,7 @@ void Particles::reset(const Settings &settings) {
 void Particles::motion_changed(const Settings &settings) {
   for (auto &particle : particles_) {
     particle.velocity = glm::vec3{};
-    particle.age = random() * particle.life;
+    particle.age = next_random() * particle.life;
   }
   for (auto group = 0; group < firework_groups; ++group) {
     burst_timers_[group] = static_cast<float>(group) * 0.45f;
@@ -129,7 +129,7 @@ void Particles::update(const float seconds, const Settings &settings) {
       burst_timers_[group] -= dt;
       if (burst_timers_[group] <= 0.0f) {
         burst(group, settings);
-        burst_timers_[group] += 2.2f + random() * 1.2f;
+        burst_timers_[group] += 2.2f + next_random() * 1.2f;
       }
     }
   }
@@ -214,25 +214,25 @@ void Particles::resize(const Settings &settings) {
     for (auto i = first; i < count; ++i) {
       particles_[i].from = glm::vec3{};
       particles_[i].to = points[i];
-      particles_[i].group = static_cast<int>(random() * morph_groups) % morph_groups;
+      particles_[i].group = static_cast<int>(next_random() * morph_groups) % morph_groups;
     }
   }
 }
 
 void Particles::init_particle(Particle &particle, const Settings &settings) {
-  particle.seed = random();
-  particle.size_seed = random();
+  particle.seed = next_random();
+  particle.size_seed = next_random();
   particle.axis = random_unit();
   const auto helper = std::abs(particle.axis.y) < 0.9f ? glm::vec3{0.0f, 1.0f, 0.0f} : glm::vec3{1.0f, 0.0f, 0.0f};
   particle.u = glm::normalize(glm::cross(particle.axis, helper));
   particle.v = glm::cross(particle.axis, particle.u);
-  particle.radius = 0.15f + 0.85f * std::sqrt(random());
-  particle.phase = random() * two_pi;
-  particle.angular_speed = (0.6f + 0.4f * random()) / std::sqrt(particle.radius);
-  particle.life = 1.5f + 2.0f * random();
-  particle.age = random() * particle.life;
-  particle.group = static_cast<int>(random() * 1000.0f);
-  particle.position = random_unit() * settings.spread * random();
+  particle.radius = 0.15f + 0.85f * std::sqrt(next_random());
+  particle.phase = next_random() * two_pi;
+  particle.angular_speed = (0.6f + 0.4f * next_random()) / std::sqrt(particle.radius);
+  particle.life = 1.5f + 2.0f * next_random();
+  particle.age = next_random() * particle.life;
+  particle.group = static_cast<int>(next_random() * 1000.0f);
+  particle.position = random_unit() * settings.spread * next_random();
   particle.previous = particle.position;
   particle.velocity = glm::vec3{};
   if (settings.motion == Motion::Fireworks) {
@@ -243,31 +243,31 @@ void Particles::init_particle(Particle &particle, const Settings &settings) {
 void Particles::respawn(Particle &particle, const Settings &settings) {
   // From a nozzle below the center, in a cone upwards.
   const auto spread = settings.spread;
-  const auto angle = random() * two_pi;
-  const auto tilt = 0.25f * std::sqrt(random());
+  const auto angle = next_random() * two_pi;
+  const auto tilt = 0.25f * std::sqrt(next_random());
   const auto direction = glm::normalize(glm::vec3{std::cos(angle) * tilt, 1.0f, std::sin(angle) * tilt});
   particle.position = glm::vec3{0.0f, -spread, 0.0f};
   particle.previous = particle.position;
-  particle.velocity = direction * spread * (1.6f + 0.4f * random());
+  particle.velocity = direction * spread * (1.6f + 0.4f * next_random());
   particle.age = 0.0f;
-  particle.life = 1.6f + 0.8f * random();
+  particle.life = 1.6f + 0.8f * next_random();
 }
 
 void Particles::burst(const int group, const Settings &settings) {
   const auto spread = settings.spread;
-  const auto center = random_unit() * spread * 0.6f * std::sqrt(random()) + glm::vec3{0.0f, spread * 0.2f, 0.0f};
-  const auto hue = random();
+  const auto center = random_unit() * spread * 0.6f * std::sqrt(next_random()) + glm::vec3{0.0f, spread * 0.2f, 0.0f};
+  const auto hue = next_random();
   for (auto &particle : particles_) {
     if (particle.group % firework_groups != group) {
       continue;
     }
-    particle.position = center;
-    particle.previous = center;
-    particle.velocity = random_unit() * spread * (0.7f + 0.3f * random()) * 1.1f;
+    particle.position = center + random_unit() * spread * 0.02f;
+    particle.previous = particle.position;
+    particle.velocity = random_unit() * spread * (0.7f + 0.3f * next_random()) * 1.1f;
     particle.age = 0.0f;
-    particle.life = 1.4f + 0.8f * random();
+    particle.life = 1.4f + 0.8f * next_random();
     // The burst shares one hue, which the Rainbow colors use.
-    particle.seed = glm::fract(hue + 0.05f * random());
+    particle.seed = glm::fract(hue + 0.05f * next_random());
   }
 }
 
@@ -384,9 +384,9 @@ std::vector<glm::vec3> Particles::shape_points(const Shape shape, const std::siz
       break;
     }
     case Shape::Cube: {
-      const auto face = static_cast<int>(random() * 6.0f) % 6;
-      const auto a = random() * 2.0f - 1.0f;
-      const auto b = random() * 2.0f - 1.0f;
+      const auto face = static_cast<int>(next_random() * 6.0f) % 6;
+      const auto a = next_random() * 2.0f - 1.0f;
+      const auto b = next_random() * 2.0f - 1.0f;
       const auto side = face % 2 == 0 ? 1.0f : -1.0f;
       switch (face / 2) {
       case 0:
@@ -403,8 +403,8 @@ std::vector<glm::vec3> Particles::shape_points(const Shape shape, const std::siz
       break;
     }
     case Shape::Torus: {
-      const auto u = random() * two_pi;
-      const auto v = random() * two_pi;
+      const auto u = next_random() * two_pi;
+      const auto v = next_random() * two_pi;
       const auto tube = 0.3f;
       point = spread * glm::vec3{(0.75f + tube * std::cos(v)) * std::cos(u),
                                  tube * std::sin(v),
@@ -412,15 +412,15 @@ std::vector<glm::vec3> Particles::shape_points(const Shape shape, const std::siz
       break;
     }
     case Shape::Helix: {
-      const auto t = random() * 2.0f - 1.0f;
+      const auto t = next_random() * 2.0f - 1.0f;
       const auto strand = (i % 2 == 0) ? 0.0f : glm::pi<float>();
       const auto angle = t * 4.0f * glm::pi<float>() + strand;
       point = spread * (glm::vec3{0.4f * std::cos(angle), t * 1.1f, 0.4f * std::sin(angle)} + 0.02f * random_unit());
       break;
     }
     case Shape::Ring: {
-      const auto angle = random() * two_pi;
-      const auto r = 0.65f + 0.35f * std::sqrt(random());
+      const auto angle = next_random() * two_pi;
+      const auto r = 0.65f + 0.35f * std::sqrt(next_random());
       point = spread * glm::vec3{r * std::cos(angle), r * std::sin(angle), 0.03f * gaussian()};
       break;
     }
@@ -431,12 +431,12 @@ std::vector<glm::vec3> Particles::shape_points(const Shape shape, const std::siz
       auto row = 0;
       auto column = 0;
       do {
-        row = static_cast<int>(random() * static_cast<float>(rows)) % rows;
-        column = static_cast<int>(random() * static_cast<float>(columns)) % columns;
+        row = static_cast<int>(next_random() * static_cast<float>(rows)) % rows;
+        column = static_cast<int>(next_random() * static_cast<float>(columns)) % columns;
       } while (column >= static_cast<int>(glow_letters[row].size()) || glow_letters[row][column] != '#');
       const auto cell = 2.4f * spread / static_cast<float>(columns);
-      point = glm::vec3{(static_cast<float>(column) + random() - static_cast<float>(columns) / 2.0f) * cell,
-                        (static_cast<float>(rows) / 2.0f - static_cast<float>(row) - random()) * cell,
+      point = glm::vec3{(static_cast<float>(column) + next_random() - static_cast<float>(columns) / 2.0f) * cell,
+                        (static_cast<float>(rows) / 2.0f - static_cast<float>(row) - next_random()) * cell,
                         0.05f * spread * gaussian()};
       break;
     }
@@ -516,7 +516,7 @@ Particles::color_of(const Particle &particle, const float life, const float spee
   return glm::vec3{1.0f};
 }
 
-float Particles::random() {
+float Particles::next_random() {
   // xorshift32: fast enough to call for 100,000 particles every frame.
   random_state_ ^= random_state_ << 13;
   random_state_ ^= random_state_ >> 17;
@@ -524,17 +524,15 @@ float Particles::random() {
   return static_cast<float>(random_state_ >> 8) / 16777216.0f;
 }
 
-float Particles::random(const float min, const float max) { return glm::mix(min, max, random()); }
-
 float Particles::gaussian() {
-  const auto u = std::max(random(), 1e-7f);
-  const auto v = random();
+  const auto u = std::max(next_random(), 1e-7f);
+  const auto v = next_random();
   return std::sqrt(-2.0f * std::log(u)) * std::cos(two_pi * v);
 }
 
 glm::vec3 Particles::random_unit() {
-  const auto z = random() * 2.0f - 1.0f;
-  const auto angle = random() * two_pi;
+  const auto z = next_random() * 2.0f - 1.0f;
+  const auto angle = next_random() * two_pi;
   const auto r = std::sqrt(std::max(0.0f, 1.0f - z * z));
   return {r * std::cos(angle), r * std::sin(angle), z};
 }

@@ -162,8 +162,7 @@ private:
   float life_fraction(const Particle &particle, const Settings &settings) const;
   glm::vec3 color_of(const Particle &particle, const float life, const float speed, const Settings &settings) const;
 
-  float random();
-  float random(const float min, const float max);
+  float next_random();
   float gaussian();
   glm::vec3 random_unit();
 

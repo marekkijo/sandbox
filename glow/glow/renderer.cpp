@@ -415,13 +415,17 @@ void Renderer::draw(const std::vector<Instance> &instances,
   gp::gl::VertexArrayObject::unbind();
 }
 
-void Renderer::draw_text(const std::string &text, const int width, const int height, const float scale) {
+void Renderer::draw_text(const std::string &text,
+                         const int width,
+                         const int height,
+                         const float scale,
+                         const bool dark) {
   auto rects = std::vector<glm::vec4>{};
   const auto pixel = std::max(2.0f, std::round(2.0f * scale));
   auto x = 10.0f * scale;
   const auto y = 10.0f * scale;
   for (const auto character : text) {
-    const auto *glyph = std::ranges::find(glyphs, character, &Glyph::character);
+    const auto glyph = std::ranges::find(glyphs, character, &Glyph::character);
     if (glyph != glyphs.end()) {
       for (auto row = 0; row < 5; ++row) {
         for (auto column = 0; column < 3; ++column) {
@@ -454,10 +458,10 @@ void Renderer::draw_text(const std::string &text, const int width, const int hei
     rect.y += pixel / 2.0f;
   }
   text_buffer_.set_data(static_cast<GLsizeiptr>(shadow.size() * sizeof(glm::vec4)), shadow.data(), GL_STREAM_DRAW);
-  text_program_->set_uniform("color", glm::vec4{0.0f, 0.0f, 0.0f, 0.7f});
+  text_program_->set_uniform("color", dark ? glm::vec4{1.0f, 1.0f, 1.0f, 0.7f} : glm::vec4{0.0f, 0.0f, 0.0f, 0.7f});
   glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(shadow.size()));
   text_buffer_.set_data(static_cast<GLsizeiptr>(rects.size() * sizeof(glm::vec4)), rects.data(), GL_STREAM_DRAW);
-  text_program_->set_uniform("color", glm::vec4{1.0f, 1.0f, 1.0f, 0.9f});
+  text_program_->set_uniform("color", dark ? glm::vec4{0.05f, 0.05f, 0.1f, 0.9f} : glm::vec4{1.0f, 1.0f, 1.0f, 0.9f});
   glDrawArraysInstanced(GL_TRIANGLE_STRIP, 0, 4, static_cast<GLsizei>(rects.size()));
   glDisable(GL_BLEND);
   gp::gl::VertexArrayObject::unbind();

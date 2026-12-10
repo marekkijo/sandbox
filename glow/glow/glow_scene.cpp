@@ -244,7 +244,10 @@ void GlowScene::apply_preset() {
     settings_.min_size = 0.6f;
     settings_.max_size = 2.4f;
     color_mode_ = static_cast<int>(ColorMode::Rainbow);
-    intensity_ = 0.9f;
+    // A burst starts as thousands of particles in one point: HDR keeps it from turning into a white blob.
+    blending_ = static_cast<int>(Blending::Hdr);
+    intensity_ = 0.25f;
+    exposure_ = 1.2f;
     trails_ = true;
     trail_frames_ = 18.0f;
     bloom_ = true;
@@ -362,7 +365,7 @@ void GlowScene::draw() {
   if (show_fps_) {
     const auto text = std::to_string(static_cast<int>(std::lround(fps_))) + " FPS  " +
                       std::to_string(particles_->instances().size()) + " P";
-    renderer_->draw_text(text, width(), height(), pixel_density());
+    renderer_->draw_text(text, width(), height(), pixel_density(), background_ == 2);
   }
 }
 
