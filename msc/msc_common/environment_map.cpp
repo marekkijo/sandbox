@@ -2,35 +2,39 @@
 
 #include <gp/gl/misc.hpp>
 
-#include <SDL3/SDL.h>
+#include <stb_image.h>
 
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
-#include <cstring>
 #include <stdexcept>
 #include <vector>
 
 namespace msc {
 namespace {
-using SurfacePtr = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
+struct RgbImage {
+  int width{};
+  int height{};
+  std::vector<std::uint8_t> pixels{}; // rows from the top, 3 bytes per pixel
+};
 
-SurfacePtr load_rgb_surface(const std::string &path) {
-  auto surface = SurfacePtr{SDL_LoadSurface(path.c_str()), &SDL_DestroySurface};
-  if (!surface) {
-    throw std::runtime_error("Couldn't load " + path + ": " + SDL_GetError());
+RgbImage load_rgb_image(const std::string &path) {
+  auto image = RgbImage{};
+  auto channels = 0;
+  auto *data = stbi_load(path.c_str(), &image.width, &image.height, &channels, 3);
+  if (data == nullptr) {
+    throw std::runtime_error("Couldn't load " + path + ": " + stbi_failure_reason());
   }
-  auto rgb = SurfacePtr{SDL_ConvertSurface(surface.get(), SDL_PIXELFORMAT_RGB24), &SDL_DestroySurface};
-  if (!rgb) {
-    throw std::runtime_error("Couldn't convert " + path + ": " + SDL_GetError());
-  }
-  return rgb;
+  image.pixels.assign(data, data + static_cast<std::size_t>(image.width) * static_cast<std::size_t>(image.height) * 3);
+  stbi_image_free(data);
+  return image;
 }
 } // namespace
 
-std::unique_ptr<gp::gl::TextureObject> load_cube_map(const std::string &directory) {
+std::unique_ptr<gp::gl::TextureObject>
+load_cube_map(const std::string &directory, const std::string &extension, const bool bottom_up) {
   constexpr auto faces = std::array{"posx", "negx", "posy", "negy", "posz", "negz"};
 
   auto texture = std::make_unique<gp::gl::TextureObject>(GL_TEXTURE_CUBE_MAP);
@@ -38,25 +42,25 @@ std::unique_ptr<gp::gl::TextureObject> load_cube_map(const std::string &director
   glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
 
   for (std::size_t face = 0; face < faces.size(); ++face) {
-    const auto surface = load_rgb_surface(directory + "/" + faces[face] + ".png");
-    const auto row_size = static_cast<std::size_t>(surface->w) * 3;
-
-    std::vector<std::uint8_t> pixels(row_size * static_cast<std::size_t>(surface->h));
-    for (auto row = 0; row < surface->h; ++row) {
-      const auto *src =
-          static_cast<const std::uint8_t *>(surface->pixels) + static_cast<std::size_t>(row) * surface->pitch;
-      std::memcpy(pixels.data() + static_cast<std::size_t>(surface->h - 1 - row) * row_size, src, row_size);
+    auto image = load_rgb_image(directory + "/" + faces[face] + extension);
+    if (bottom_up) {
+      const auto row_size = static_cast<std::size_t>(image.width) * 3;
+      for (std::size_t top = 0, bottom = static_cast<std::size_t>(image.height) - 1; top < bottom; ++top, --bottom) {
+        std::swap_ranges(image.pixels.begin() + static_cast<std::ptrdiff_t>(top * row_size),
+                         image.pixels.begin() + static_cast<std::ptrdiff_t>((top + 1) * row_size),
+                         image.pixels.begin() + static_cast<std::ptrdiff_t>(bottom * row_size));
+      }
     }
 
     glTexImage2D(GL_TEXTURE_CUBE_MAP_POSITIVE_X + static_cast<GLenum>(face),
                  0,
                  GL_RGB8,
-                 surface->w,
-                 surface->h,
+                 image.width,
+                 image.height,
                  0,
                  GL_RGB,
                  GL_UNSIGNED_BYTE,
-                 pixels.data());
+                 image.pixels.data());
   }
 
   glGenerateMipmap(GL_TEXTURE_CUBE_MAP);
@@ -197,12 +201,14 @@ struct Background {
   std::string name;
   std::string directory;                      // a photographed cube map in data/cubemaps
   glm::vec3 (*generate)(const glm::vec3 &){}; // or a generated one
+  std::string extension{".jpg"};
+  bool bottom_up{}; // the two maps of the thesis demos, uploaded the way the originals did
 };
 
 const std::vector<Background> &backgrounds() {
   static const auto list = std::vector<Background>{
-      {"Lake", "data/cubemaps/lake"},
-      {"Church", "data/cubemaps/church"},
+      {"Lake", "data/cubemaps/lake", {}, ".png", true},
+      {"Church", "data/cubemaps/church", {}, ".png", true},
       {"Sunset", {}, &sunset},
       {"Studio", {}, &studio},
       {"Checkerboard", {}, &checkerboard},
@@ -233,7 +239,8 @@ void EnvironmentMap::select(const int background) {
   auto &texture = textures_[static_cast<std::size_t>(selected_)];
   if (!texture) {
     const auto &source = backgrounds()[static_cast<std::size_t>(selected_)];
-    texture = source.generate ? make_cube_map(generated_size, source.generate) : load_cube_map(source.directory);
+    texture = source.generate ? make_cube_map(generated_size, source.generate)
+                              : load_cube_map(source.directory, source.extension, source.bottom_up);
   }
 }
 

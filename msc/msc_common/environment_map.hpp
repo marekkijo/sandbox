@@ -14,12 +14,15 @@
 
 namespace msc {
 /**
- * @brief Loads a cube map from posx.png, negx.png, posy.png, negy.png, posz.png and negz.png in a directory.
+ * @brief Loads a cube map from the images posx, negx, posy, negy, posz and negz (PNG or JPEG) in a directory.
  *
- * The faces are uploaded bottom-up, the same way the original demos uploaded raw BMP data, so the same images
- * keep the same orientation.
+ * @param extension Extension of the images, with the dot.
+ * @param bottom_up Uploads the rows from the bottom, the way the original demos uploaded raw BMP data, so the images
+ * converted from them keep their orientation. Other maps follow the OpenGL cube map convention and are uploaded from
+ * the top.
  */
-std::unique_ptr<gp::gl::TextureObject> load_cube_map(const std::string &directory);
+std::unique_ptr<gp::gl::TextureObject>
+load_cube_map(const std::string &directory, const std::string &extension = ".png", const bool bottom_up = true);
 
 /**
  * @brief Fills a cube map by asking for the color seen in each direction (Y is up).

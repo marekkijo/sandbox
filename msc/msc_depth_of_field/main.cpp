@@ -7,6 +7,7 @@
 
 #include <gp/gl/misc.hpp>
 #include <msc_common/demo_scene.hpp>
+#include <msc_common/environment_map.hpp>
 #include <msc_common/mesh.hpp>
 #include <msc_common/render_target.hpp>
 
@@ -80,6 +81,13 @@ public:
           dist_ = view.dist;
           dist_out_ = view.dist_out;
         });
+    auto backgrounds = std::vector<std::string>{"None"};
+    backgrounds.insert(backgrounds.end(), msc::background_names().begin(), msc::background_names().end());
+    controls().choice("Background", background_, backgrounds).keys(Key::B).on_change([this]() {
+      if (environment_map_ && background_ > 0) {
+        environment_map_->select(background_ - 1);
+      }
+    });
     controls().choice("Cubes", density_, {"27", "216", "1728", "12167"}).keys(Key::Minus, Key::Equals).when([this]() {
       return scene_ == CubeOfCubes;
     });
@@ -142,6 +150,7 @@ private:
     }
     quad_buffer_.reset();
     quad_vao_.reset();
+    environment_map_.reset();
     ring_.reset();
     sphere_.reset();
     cube_.reset();
@@ -219,6 +228,14 @@ private:
     auto view = glm::rotate(glm::mat4{1.0f}, glm::radians(scene_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
     view = glm::rotate(view, glm::radians(scene_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
     view = glm::translate(view, position_);
+
+    // The background is infinitely far, so the sky box shader writes the full blur into alpha.
+    if (background_ > 0) {
+      if (!environment_map_) {
+        environment_map_ = std::make_unique<msc::EnvironmentMap>(background_ - 1);
+      }
+      environment_map_->draw(projection, view);
+    }
 
     scene_program_->use();
     scene_program_->set_uniform("global_ambient", glm::vec3{0.1f});
@@ -319,6 +336,7 @@ private:
   glm::vec2 scene_rotation_{views[CubeOfCubes].rotation};
   glm::vec3 position_{views[CubeOfCubes].position};
   glm::vec2 cube_rotation_{};
+  int background_{}; // 0: none, a white void as in the original; then msc::background_names()
   int density_{2};
   int instances_density_{-1};
   float dist_{views[CubeOfCubes].dist};
@@ -329,6 +347,7 @@ private:
   std::unique_ptr<msc::Mesh> cube_{};
   std::unique_ptr<msc::Mesh> sphere_{};
   std::unique_ptr<msc::Mesh> ring_{};
+  std::unique_ptr<msc::EnvironmentMap> environment_map_{};
   std::unique_ptr<gp::gl::VertexArrayObject> quad_vao_{};
   std::unique_ptr<gp::gl::BufferObject> quad_buffer_{};
   std::array<std::unique_ptr<msc::RenderTarget>, 2> targets_{};
