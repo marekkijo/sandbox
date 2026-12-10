@@ -60,6 +60,11 @@ MeshData make_rounded_cube(const float half_size, const int divisions);
 MeshData make_cube(const float half_size);
 
 /**
+ * @brief Generates a box centered at the origin with the given half sizes along X, Y and Z; the normals point outwards.
+ */
+MeshData make_box(const glm::vec3 &half_size);
+
+/**
  * @brief One copy of a mesh drawn by Mesh::draw_instances(): where it is (attribute 3) and its color (attribute 4).
  */
 struct MeshInstance {

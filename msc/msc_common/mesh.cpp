@@ -110,7 +110,9 @@ MeshData make_torus_knot(const int p,
   return data;
 }
 
-MeshData make_cube(const float half_size) {
+MeshData make_cube(const float half_size) { return make_box(glm::vec3{half_size}); }
+
+MeshData make_box(const glm::vec3 &half_size) {
   struct Face {
     glm::vec3 normal;
     glm::vec3 u;

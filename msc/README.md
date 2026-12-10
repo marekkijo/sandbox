@@ -14,7 +14,7 @@ from.
 | `msc_dispersion` | Fresnel effect with chromatic dispersion (a refraction ratio per color channel) | `J` `I`, `K` `O`, `L` `P`: ratio for red, green and blue, `N` `M`: Fresnel factor |
 | `msc_lighting` | Blinn-Phong lighting of a coarse sphere, per vertex or per fragment | `V`: per fragment lighting, `W`: wireframe, `N` `M`: shininess, `K` `L`: light distance |
 | `msc_dynamic_texture` | A wire cube rendered into a 64 x 64 texture that covers another cube, every frame | `F`: smooth texture filtering |
-| `msc_depth_of_field` | Depth of field: a separable blur whose width follows the distance from the focal plane, in a cube of cubes, an avenue of spheres or a spiral of rings | `V`: scene, `W` `A` `S` `D`: move, `L` `P`: focal distance, `K` `O`: focal range, `J` `I`: blur power, `H` `U`: blur passes, `-` `=`: number of cubes |
+| `msc_depth_of_field` | Depth of field: a separable blur whose width follows the distance from the focal plane, in a cube of cubes, an avenue of spheres, a colonnade or a spiral of rings, inside a cube map that the objects reflect (or in white, as in the original) | `V`: scene, `E`: environment map, `B`: background, `R` `T`: reflections, `W` `A` `S` `D`: move, `L` `P`: focal distance, `K` `O`: focal range, `J` `I`: blur power, `H` `U`: blur passes, `-` `=`: number of cubes |
 | `msc_bump_mapping` | A brick wall as a displaced 512 x 512 grid, or as a flat quad with a normal map generated from that grid | `G`: geometry or normal map, `W`: wireframe, `N` `M`: shininess, `K` `L`: light distance |
 | `msc_vertex_animation` | 10,000 points morphing between a random cloud and three text images, animated in the vertex shader | `N` `M`: point size |
 

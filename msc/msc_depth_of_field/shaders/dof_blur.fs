@@ -1,5 +1,7 @@
 // Port of f_horizDoFBlur.cg and f_vertiDoFBlur.cg (direction (1, 0) or (0, 1)): a blur whose width grows with the
 // distance from the focal plane stored in alpha. Sharp samples (low alpha) are weighted down, so they do not bleed.
+// The original took 5 samples on each side, made for a window of 800 pixels; on a big screen the samples lie far
+// apart and the blur shows stripes, so here there are 12.
 #ifdef GL_ES
 precision mediump float;
 #endif
@@ -13,7 +15,7 @@ uniform sampler2D scr_tex;
 out vec4 frag_color;
 
 void main() {
-  const int steps_count = 5;
+  const int steps_count = 12;
 
   vec4 color = texture(scr_tex, vertex_tex_coord);
   float div = 1.0;
