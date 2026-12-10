@@ -18,6 +18,7 @@ keyboard or fingers.
 | [`tweener`](tweener) | 2010 | That animation library on its own: 31 easing functions for int, float and double values, with a demo that plots them live and moves a point with any of them |
 | [`wolf`](wolf) | 2024 to 2026 | A raycaster in the style of the shooters of the early 1990s, and a program that turns their flat sprites into voxel models |
 | [`ai`](ai) | 2024 to 2026 | A Pong paddle that teaches itself to play, by Q-learning or by neuroevolution, with the learning explained step by step |
+| [`glass`](glass) | 2026 | Light through glass, refracted as many times as it really is, with a different index for every wavelength; turbid and graded glass; caustics. A new take on the dispersion and metaballs demos of 2009 |
 | [`streaming`](streaming) | 2024 to 2026 | Streams a rendered scene as video over WebRTC from one program to another (desktop only) |
 
 ## Libraries
