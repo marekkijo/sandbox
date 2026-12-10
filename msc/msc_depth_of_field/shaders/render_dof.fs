@@ -17,6 +17,9 @@ uniform vec3 ks;
 uniform float shininess;
 uniform float dist;
 uniform float dist_out;
+uniform samplerCube cube_decal; // the surroundings, reflected by every object
+uniform mat3 eye_to_world;
+uniform float reflectivity; // 0 without a cube map
 
 out vec4 frag_color;
 
@@ -56,6 +59,10 @@ void main() {
                                  kd * cube_color,
                                  ks * cube_color,
                                  shininess);
+  if (reflectivity > 0.0) {
+    vec3 reflected = eye_to_world * reflect(normalize(eye_position), normalize(eye_normal));
+    frag_color.rgb = mix(frag_color.rgb, texture(cube_decal, reflected).rgb, reflectivity);
+  }
   float pd = clamp(abs(dist + eye_position.z) / dist_out, 0.0, 1.0);
   frag_color.a = mix(0.0, 1.0, pd);
 }

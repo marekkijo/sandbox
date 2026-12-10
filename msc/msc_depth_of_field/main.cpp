@@ -1,5 +1,6 @@
-// Depth of field: a cube made of small cubes, blurred by distance from the focal plane (MSc thesis, 2009). Two more
-// scenes go further into the distance: an avenue of spheres and a spiral of rings.
+// Depth of field: a cube made of small cubes, blurred by distance from the focal plane (MSc thesis, 2009). Three more
+// scenes go further into the distance: an avenue of spheres on a tiled floor, a colonnade and a spiral of rings. A cube
+// map can surround them and be reflected in them.
 //
 // The scene shader writes the distance from the focal plane into alpha. Then a separable blur runs several times,
 // horizontally and vertically; its width at each pixel follows that alpha. The original copied the back buffer
@@ -37,6 +38,7 @@ constexpr auto steps = std::array{0.7f, 0.35f, 0.175f, 0.0875f};
 enum Scene {
   CubeOfCubes,
   Spheres,
+  Colonnade,
   Rings
 };
 
@@ -51,8 +53,11 @@ struct View {
 constexpr auto views = std::array{
     View{{4.8f, 39.4f}, {1.12f, 0.0f, -0.95f}, 0.2f, 1.0f},
     View{{22.0f, 0.0f},  {0.0f, -0.9f, -2.4f}, 2.6f, 1.6f},
+    View{ {4.0f, 0.0f}, {0.0f, -0.35f, -2.6f}, 3.0f, 1.5f},
     View{ {0.0f, 0.0f},   {0.0f, 0.0f, -2.4f}, 4.0f, 1.5f},
 };
+
+constexpr auto floor_level = -0.22f; // the top of the floor tiles, on which the spheres and the columns stand
 
 /** A light color of the given hue (0..1), for the objects that go into the distance. */
 glm::vec3 pastel(const float hue) {
@@ -71,7 +76,7 @@ public:
     controls().range("Blur power", blur_power_, 0.0f, 0.1f).keys(Key::J, Key::I).rate(0.01);
     controls().range("Blur passes", iterations_, 0, max_iterations).keys(Key::H, Key::U);
     controls()
-        .choice("Scene", scene_, {"Cube of cubes", "Avenue of spheres", "Spiral of rings"})
+        .choice("Scene", scene_, {"Cube of cubes", "Avenue of spheres", "Colonnade", "Spiral of rings"})
         .keys(Key::V)
         .on_change([this]() {
           const auto &view = views[static_cast<std::size_t>(scene_)];
@@ -81,13 +86,18 @@ public:
           dist_ = view.dist;
           dist_out_ = view.dist_out;
         });
-    auto backgrounds = std::vector<std::string>{"None"};
-    backgrounds.insert(backgrounds.end(), msc::background_names().begin(), msc::background_names().end());
-    controls().choice("Background", background_, backgrounds).keys(Key::B).on_change([this]() {
-      if (environment_map_ && background_ > 0) {
-        environment_map_->select(background_ - 1);
-      }
-    });
+    const auto environment = [this]() { return environment_; };
+    controls().toggle("Environment map", environment_).keys(Key::E);
+    controls()
+        .choice("Background", background_, msc::background_names())
+        .keys(Key::B)
+        .when(environment)
+        .on_change([this]() {
+          if (environment_map_) {
+            environment_map_->select(background_);
+          }
+        });
+    controls().range("Reflections", reflectivity_, 0.0f, 1.0f).keys(Key::R, Key::T).rate(0.5).when(environment);
     controls().choice("Cubes", density_, {"27", "216", "1728", "12167"}).keys(Key::Minus, Key::Equals).when([this]() {
       return scene_ == CubeOfCubes;
     });
@@ -104,7 +114,12 @@ private:
     cube_ = std::make_unique<msc::Mesh>(msc::make_cube(0.5f));
     sphere_ = std::make_unique<msc::Mesh>(msc::make_sphere(1.0f, 24, 16));
     ring_ = std::make_unique<msc::Mesh>(msc::make_torus(0.3f, 1.0f, 16, 40));
+    floor_ = std::make_unique<msc::Mesh>(msc::make_box({0.24f, 0.02f, 0.24f}));
+    column_ = std::make_unique<msc::Mesh>(msc::make_box({0.12f, 0.8f, 0.12f}));
+    capital_ = std::make_unique<msc::Mesh>(msc::make_box({0.2f, 0.05f, 0.2f}));
     place_spheres();
+    place_floor();
+    place_columns();
     place_rings();
 
     constexpr std::array<float, 16> quad{
@@ -151,6 +166,9 @@ private:
     quad_buffer_.reset();
     quad_vao_.reset();
     environment_map_.reset();
+    capital_.reset();
+    column_.reset();
+    floor_.reset();
     ring_.reset();
     sphere_.reset();
     cube_.reset();
@@ -230,9 +248,9 @@ private:
     view = glm::translate(view, position_);
 
     // The background is infinitely far, so the sky box shader writes the full blur into alpha.
-    if (background_ > 0) {
+    if (environment_) {
       if (!environment_map_) {
-        environment_map_ = std::make_unique<msc::EnvironmentMap>(background_ - 1);
+        environment_map_ = std::make_unique<msc::EnvironmentMap>(background_);
       }
       environment_map_->draw(projection, view);
     }
@@ -248,26 +266,85 @@ private:
     scene_program_->set_uniform("shininess", 50.0f);
     scene_program_->set_uniform("dist", dist_);
     scene_program_->set_uniform("dist_out", dist_out_);
-
-    // Every object is turned and scaled the same way; where it is and its color are in the instances.
-    auto size = steps[static_cast<std::size_t>(density_)] / 2.0f;
-    const auto *mesh = cube_.get();
-    if (scene_ == Spheres) {
-      size = 0.2f;
-      mesh = sphere_.get();
-    } else if (scene_ == Rings) {
-      size = 0.25f;
-      mesh = ring_.get();
-    } else if (instances_density_ != density_) {
-      place_cubes();
+    // The objects reflect the cube map: it is looked up in world space, so the eye space reflection is turned back.
+    scene_program_->set_uniform("cube_decal", 0);
+    scene_program_->set_uniform("eye_to_world", glm::transpose(glm::mat3{view}));
+    scene_program_->set_uniform("reflectivity", environment_ && environment_map_ ? reflectivity_ : 0.0f);
+    if (environment_ && environment_map_) {
+      glActiveTexture(GL_TEXTURE0);
+      environment_map_->texture().bind();
     }
-    auto cube = glm::rotate(glm::mat4{1.0f}, glm::radians(cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
-    cube = glm::rotate(cube, glm::radians(cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-    cube = glm::scale(cube, glm::vec3{size});
     scene_program_->set_uniform("projection", projection);
     scene_program_->set_uniform("view", view);
-    scene_program_->set_uniform("cube", cube);
-    mesh->draw_instances();
+
+    // The copies of a mesh are turned and scaled the same way; where each is and its color are in the instances.
+    // The objects of the original turn with the second drag; the floor and the columns stay where they are.
+    auto turned = glm::rotate(glm::mat4{1.0f}, glm::radians(cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
+    turned = glm::rotate(turned, glm::radians(cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
+    const auto draw_mesh = [this](const msc::Mesh &mesh, const glm::mat4 &transform) {
+      scene_program_->set_uniform("cube", transform);
+      mesh.draw_instances();
+    };
+    switch (scene_) {
+    case Spheres:
+      draw_mesh(*floor_, glm::mat4{1.0f});
+      draw_mesh(*sphere_, glm::scale(turned, glm::vec3{0.2f}));
+      break;
+    case Colonnade:
+      draw_mesh(*floor_, glm::mat4{1.0f});
+      draw_mesh(*column_, glm::mat4{1.0f});
+      draw_mesh(*capital_, glm::mat4{1.0f});
+      break;
+    case Rings:
+      draw_mesh(*ring_, glm::scale(turned, glm::vec3{0.25f}));
+      break;
+    default:
+      if (instances_density_ != density_) {
+        place_cubes();
+      }
+      draw_mesh(*cube_, glm::scale(turned, glm::vec3{steps[static_cast<std::size_t>(density_)] / 2.0f}));
+      break;
+    }
+  }
+
+  /** A checkerboard of tiles under the spheres and the columns, reaching far into the distance. */
+  void place_floor() {
+    auto instances = std::vector<msc::MeshInstance>{};
+    for (auto row = 0; row < 40; ++row) {
+      for (auto column = -6; column <= 6; ++column) {
+        const auto light = (row + column) % 2 == 0;
+        instances.push_back({
+            glm::vec3{static_cast<float>(column) * 0.5f, floor_level - 0.02f, 1.5f - static_cast<float>(row) * 0.5f},
+            light ? glm::vec3{                            0.92f,                0.9f,                                 0.86f}
+            : glm::vec3{                            0.35f,               0.33f,                                 0.32f}
+        });
+      }
+    }
+    floor_->set_instances(instances);
+  }
+
+  /** Two rows of columns with their capitals, walking away from the viewer. */
+  void place_columns() {
+    auto columns = std::vector<msc::MeshInstance>{};
+    auto capitals = std::vector<msc::MeshInstance>{};
+    constexpr auto count = 16;
+    for (auto index = 0; index < count; ++index) {
+      const auto z = 1.0f - static_cast<float>(index) * 1.0f;
+      const auto color = pastel(static_cast<float>(index) / static_cast<float>(count));
+      for (const auto x : {-1.0f, 1.0f}) {
+        columns.push_back({
+            glm::vec3{    x, floor_level + 0.8f,     z},
+            glm::mix(glm::vec3{0.95f,               0.9f, 0.82f},
+            color, 0.35f)
+        });
+        capitals.push_back({
+            glm::vec3{    x, floor_level + 1.65f,     z},
+            glm::vec3{0.95f,               0.92f, 0.85f}
+        });
+      }
+    }
+    column_->set_instances(columns);
+    capital_->set_instances(capitals);
   }
 
   /** Rows of spheres on the ground, from just in front of the viewer far into the distance. */
@@ -277,7 +354,7 @@ private:
     for (auto row = 0; row < rows; ++row) {
       for (auto column = -6; column <= 6; ++column) {
         instances.push_back({
-            glm::vec3{static_cast<float>(column) * 0.5f, 0.0f, 1.0f - static_cast<float>(row) * 0.5f},
+            glm::vec3{static_cast<float>(column) * 0.5f, floor_level + 0.2f, 1.0f - static_cast<float>(row) * 0.5f},
             pastel(static_cast<float>(row) / static_cast<float>(rows))
         });
       }
@@ -336,7 +413,9 @@ private:
   glm::vec2 scene_rotation_{views[CubeOfCubes].rotation};
   glm::vec3 position_{views[CubeOfCubes].position};
   glm::vec2 cube_rotation_{};
-  int background_{}; // 0: none, a white void as in the original; then msc::background_names()
+  bool environment_{true}; // without it the scene floats in white, as in the original
+  int background_{};       // index into msc::background_names()
+  float reflectivity_{0.25f};
   int density_{2};
   int instances_density_{-1};
   float dist_{views[CubeOfCubes].dist};
@@ -347,6 +426,9 @@ private:
   std::unique_ptr<msc::Mesh> cube_{};
   std::unique_ptr<msc::Mesh> sphere_{};
   std::unique_ptr<msc::Mesh> ring_{};
+  std::unique_ptr<msc::Mesh> floor_{};
+  std::unique_ptr<msc::Mesh> column_{};
+  std::unique_ptr<msc::Mesh> capital_{};
   std::unique_ptr<msc::EnvironmentMap> environment_map_{};
   std::unique_ptr<gp::gl::VertexArrayObject> quad_vao_{};
   std::unique_ptr<gp::gl::BufferObject> quad_buffer_{};
