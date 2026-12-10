@@ -821,6 +821,7 @@ void RealChessScene::fly_to_side_to_move() {
   flight_yaw_delta_ = delta;
   flight_pitch_ = camera_.rotation.x;
   flight_distance_ = camera_.distance;
+  flight_written_ = {camera_.rotation.y, camera_.rotation.x, camera_.distance};
   flight_ = 0.0f;
   flying_ = true;
   tweener::TWEEN flight(1400, tweener::INOUT_CUBIC, 0,
@@ -844,10 +845,17 @@ void RealChessScene::apply_flight() {
   if (!flying_) {
     return;
   }
+  // The player may turn and zoom during the flight: what changed since the last frame moves the whole flight with it.
+  flight_yaw_from_ += camera_.rotation.y - flight_written_.x;
+  flight_pitch_ = std::clamp(flight_pitch_ + camera_.rotation.x - flight_written_.y, 12.0f, 89.0f);
+  if (flight_written_.z > 0.0f) {
+    flight_distance_ *= camera_.distance / flight_written_.z;
+  }
   const auto arc = flight_ >= 1.0f ? 0.0f : std::sin(pi * flight_);
   camera_.rotation.y = flight_yaw_from_ + flight_yaw_delta_ * flight_;
   camera_.rotation.x = flight_pitch_ + (84.0f - flight_pitch_) * arc;
   camera_.distance = flight_distance_ * (1.0f + 0.35f * arc);
+  flight_written_ = {camera_.rotation.y, camera_.rotation.x, camera_.distance};
 }
 
 void RealChessScene::draw3D() {
