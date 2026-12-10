@@ -71,6 +71,7 @@ private:
   void send_point(glm::vec2 target);
   int duration_ms() const;
 
+  SDL_FRect curve_cell(int easing) const;
   void draw_curves();
   void draw_point();
   void draw_plot(const SDL_FRect &box, const Curve &curve, int easing, bool show_label, float time);
