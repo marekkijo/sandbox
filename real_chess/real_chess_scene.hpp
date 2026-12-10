@@ -124,6 +124,7 @@ private:
   void ray(glm::vec2 point, glm::vec3 &origin, glm::vec3 &direction) const;
   void draw3D();
   void face_player();
+  void face_side(float yaw);
   // After a move, the camera flies over the board to the side that moves next (when both sides are players, or both
   // the computer); the flight is a tween of flight_ from 0 to 1.
   void fly_to_side_to_move();

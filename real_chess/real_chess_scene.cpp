@@ -353,6 +353,7 @@ void RealChessScene::glButtonEvent(const GLButton_ID id) {
     selPool[0] = selPool[1] = -1;
     isInit = false;
     engine.init();
+    face_side(0.0f); // the menu shows the board from white's side
     buttList.push_back(buttTab[BID_CPU_VS_CPU]);
     buttList.push_back(buttTab[BID_PLAYER_VS_CPU]);
     buttList.push_back(buttTab[BID_CPU_VS_PLAYER]);
@@ -781,7 +782,9 @@ glm::vec2 RealChessScene::to_board(const glm::vec2 point) const {
 }
 
 // The player who plays alone sits at their side of the board.
-void RealChessScene::face_player() {
+void RealChessScene::face_player() { face_side(playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f); }
+
+void RealChessScene::face_side(const float yaw) {
   if (flying_) {
     // Back to the height and the distance the stopped flight started from.
     camera_.rotation.x = flight_pitch_;
@@ -789,7 +792,7 @@ void RealChessScene::face_player() {
   }
   flying_ = false;
   flight_id_ = 0; // a flight still in the tweener ends without a word
-  camera_.rotation.y = playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f;
+  camera_.rotation.y = yaw;
 }
 
 void RealChessScene::fly_to_side_to_move() {
