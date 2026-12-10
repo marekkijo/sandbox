@@ -345,14 +345,17 @@ void TspScene::pointer_pressed(const glm::vec2 &position) {
 }
 
 void TspScene::pointer_released(const glm::vec2 &position) {
-  if (pressed_ && press_travel_ < tap_travel && dragged_city_ < 0) {
+  // A tap is a release near the press; the movement in between does not count, as the first event after the pointer
+  // jumps somewhere can arrive as a drag.
+  const auto tapped = glm::length(position - press_position_) < tap_travel * pixel_density();
+  if (pressed_ && tapped && dragged_city_ < 0) {
     if (click_mode_ == 1) {
       new_cities();
     } else if (const auto point = pick(position)) {
       cities_.push_back(*point);
       cities_changed();
     }
-  } else if (dragged_city_ >= 0 && press_travel_ >= tap_travel) {
+  } else if (dragged_city_ >= 0 && !tapped) {
     // The network follows the moved city as it learns; 2-opt is solved again for the new place.
     two_opt_tour_ = nearest_neighbour_two_opt(cities_, sphere());
     two_opt_length_ = tour_length(cities_, two_opt_tour_, sphere());
@@ -446,7 +449,8 @@ void TspScene::draw() {
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  // The alpha of the window stays 1: in the browser the page would show through it.
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
 
   const auto matrix = view_projection();
   const auto density = pixel_density();
@@ -570,7 +574,7 @@ void TspScene::draw() {
     lines.push_back("ITERATION " + std::to_string(som_.iterations()) + "   RADIUS " + format("%.1f", som_.radius()) +
                     "   RATE " + format("%.3f", som_.learning_rate()) + (som_.settled() ? "   SETTLED" : ""));
     lines.push_back("CITIES " + std::to_string(cities_.size()) + "   NEURONS " + std::to_string(som_.neurons().size()));
-    draw_text(lines);
+    draw_text(lines, glm::vec2{10.0f * density});
   }
 
   glDisable(GL_BLEND);
@@ -620,13 +624,13 @@ void TspScene::draw_chart() {
   draw_lines(curve, GL_LINE_STRIP, pixels, som_tour_color);
 }
 
-void TspScene::draw_text(const std::vector<std::string> &lines) {
+void TspScene::draw_text(const std::vector<std::string> &lines, const glm::vec2 &origin) {
   const auto density = pixel_density();
   const auto pixel = std::max(2.0f, std::round(2.0f * density));
   auto dots = std::vector<Dot>{};
-  auto y = 10.0f * density;
+  auto y = origin.y;
   for (const auto &line : lines) {
-    auto x = 10.0f * density;
+    auto x = origin.x;
     for (const auto character : line) {
       const auto glyph = std::ranges::find(glyphs, character, &Glyph::character);
       if (glyph != glyphs.end()) {

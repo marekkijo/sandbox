@@ -69,7 +69,7 @@ private:
   void
   draw_lines(const std::vector<glm::vec3> &points, const GLenum mode, const glm::mat4 &matrix, const glm::vec4 &color);
   void draw_dots(const std::vector<Dot> &dots, const glm::mat4 &matrix);
-  void draw_text(const std::vector<std::string> &lines);
+  void draw_text(const std::vector<std::string> &lines, const glm::vec2 &origin);
   void draw_chart();
   std::vector<glm::vec3> on_sphere_path(const std::vector<glm::vec3> &points, const bool closed) const;
 
