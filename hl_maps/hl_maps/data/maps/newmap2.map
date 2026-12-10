@@ -1,0 +1,347 @@
+// This map has been written by QuArK - Quake Army Knife, QuArK 6.2
+// It is a map for the game Half-Life.
+// For more information see QuArK's Home Page :  http://www.planetquake.com/quark
+
+// Entity 0
+// worldspawn
+{
+ "classname" "worldspawn"
+ "skyname" "2desert"
+ "wad" "newmap.wad;../valve/halflife.wad"
+// Brush 0
+// Border walls:g[1] -> East wall:p[1]
+ {
+  ( 1232 0 96 ) ( 1232 128 96 ) ( 1360 0 96 ) A115 -1232 0 0 1 1 //TX1
+  ( 1232 0 -96 ) ( 1232 -128 -96 ) ( 1360 0 -96 ) A115 -1232 0 0 1 -1 //TX1
+  ( 1232 544 272 ) ( 1232 544 400 ) ( 1104 544 272 ) A115 1232 272 0 -1 1 //TX1
+  ( 1232 -768 272 ) ( 1232 -768 400 ) ( 1360 -768 272 ) A115 -1232 272 0 1 1 //TX1
+  ( 1072 0 272 ) ( 1072 0 400 ) ( 1072 128 272 ) A115 0 272 0 1 1 //TX1
+  ( 1056 0 272 ) ( 1056 0 400 ) ( 1056 -128 272 ) A115 0 272 0 -1 1 //TX1
+ }
+// Brush 1
+// Border walls:g[1] -> North wall:p[2]
+ {
+  ( 432 352 96 ) ( 432 480 96 ) ( 560 352 96 ) A115 -432 352 0 1 1 //TX1
+  ( 432 352 -96 ) ( 432 224 -96 ) ( 560 352 -96 ) A115 -432 -352 0 1 -1 //TX1
+  ( 432 560 272 ) ( 432 560 400 ) ( 304 560 272 ) A115 432 272 0 -1 1 //TX1
+  ( 432 544 272 ) ( 432 544 400 ) ( 560 544 272 ) A115 -432 272 0 1 1 //TX1
+  ( 1056 352 272 ) ( 1056 352 400 ) ( 1056 480 272 ) A115 -352 272 0 1 1 //TX1
+  ( -1024 352 272 ) ( -1024 352 400 ) ( -1024 224 272 ) A115 352 272 0 -1 1 //TX1
+ }
+// Brush 2
+// Border walls:g[1] -> South wall:p[3]
+ {
+  ( 432 -576 96 ) ( 432 -448 96 ) ( 560 -576 96 ) A115 -432 -576 0 1 1 //TX1
+  ( 432 -576 -96 ) ( 432 -704 -96 ) ( 560 -576 -96 ) A115 -432 576 0 1 -1 //TX1
+  ( 432 -768 272 ) ( 432 -768 400 ) ( 304 -768 272 ) A115 432 272 0 -1 1 //TX1
+  ( 432 -784 272 ) ( 432 -784 400 ) ( 560 -784 272 ) A115 -432 272 0 1 1 //TX1
+  ( 1056 -576 272 ) ( 1056 -576 400 ) ( 1056 -448 272 ) A115 576 272 0 1 1 //TX1
+  ( -1024 -576 272 ) ( -1024 -576 400 ) ( -1024 -704 272 ) A115 -576 272 0 -1 1 //TX1
+ }
+// Brush 3
+// Border walls:g[1] -> new cube:p[14]
+ {
+  ( -1024 -288 -128 ) ( -1024 -416 -128 ) ( -896 -288 -128 ) A115 1024 288 0 1 -1 //TX1
+  ( -1024 -288 128 ) ( -1024 -160 128 ) ( -896 -288 128 ) A115 1024 -288 0 1 1 //TX1
+  ( -1024 -768 0 ) ( -1024 -768 128 ) ( -896 -768 0 ) A115 1024 0 0 1 1 //TX1
+  ( -1024 -192 0 ) ( -1024 -192 128 ) ( -1152 -192 0 ) A115 -1024 0 0 -1 1 //TX1
+  ( -1024 -288 0 ) ( -1024 -288 128 ) ( -1024 -416 0 ) A115 -288 0 0 -1 1 //TX1
+  ( -992 -288 0 ) ( -992 -288 128 ) ( -992 -160 0 ) A115 288 0 0 1 1 //TX1
+ }
+// Brush 4
+// Border walls:g[1] -> Sky:p[17]
+ {
+  ( 432 0 112 ) ( 432 128 112 ) ( 560 0 112 ) SKY -432 0 0 1 1 //TX1
+  ( 432 0 96 ) ( 432 -128 96 ) ( 560 0 96 ) SKY -432 0 0 1 -1 //TX1
+  ( 432 544 272 ) ( 432 544 400 ) ( 304 544 272 ) SKY 432 272 0 -1 1 //TX1
+  ( 432 -768 272 ) ( 432 -768 400 ) ( 560 -768 272 ) SKY -432 272 0 1 1 //TX1
+  ( 1056 0 272 ) ( 1056 0 400 ) ( 1056 128 272 ) SKY 0 272 0 1 1 //TX1
+  ( -2368 0 272 ) ( -2368 0 400 ) ( -2368 -128 272 ) SKY 0 272 0 -1 1 //TX1
+ }
+// Brush 5
+// Border walls:g[1] -> new cube:p[18]
+ {
+  ( -1184 544 -128 ) ( -1184 416 -128 ) ( -1056 544 -128 ) A115 1184 -544 0 1 -1 //TX1
+  ( -1184 544 128 ) ( -1184 672 128 ) ( -1056 544 128 ) A115 1184 544 0 1 1 //TX1
+  ( -1184 544 32 ) ( -1184 544 160 ) ( -1056 544 32 ) A115 1184 32 0 1 1 //TX1
+  ( -1184 576 32 ) ( -1184 576 160 ) ( -1312 576 32 ) A115 -1184 32 0 -1 1 //TX1
+  ( -2368 544 32 ) ( -2368 544 160 ) ( -2368 416 32 ) A115 544 32 0 -1 1 //TX1
+  ( -1024 544 32 ) ( -1024 544 160 ) ( -1024 672 32 ) A115 -544 32 0 1 1 //TX1
+ }
+// Brush 6
+// Border walls:g[1] -> Floor:p[19]
+ {
+  ( 1232 -576 -96 ) ( 1232 -448 -96 ) ( 1360 -576 -96 ) -3FIFTIES_F01 -1232 -576 0 1 1 //TX1
+  ( 1232 -576 -112 ) ( 1232 -704 -112 ) ( 1360 -576 -112 ) -3FIFTIES_F01 -1232 576 0 1 -1 //TX1
+  ( 1232 544 272 ) ( 1232 544 400 ) ( 1104 544 272 ) -3FIFTIES_F01 1232 272 0 -1 1 //TX1
+  ( 1232 -768 272 ) ( 1232 -768 400 ) ( 1360 -768 272 ) -3FIFTIES_F01 -1232 272 0 1 1 //TX1
+  ( 1056 -576 272 ) ( 1056 -576 400 ) ( 1056 -448 272 ) -3FIFTIES_F01 576 272 0 1 1 //TX1
+  ( -2368 -576 272 ) ( -2368 -576 400 ) ( -2368 -704 272 ) -3FIFTIES_F01 -576 272 0 -1 1 //TX1
+ }
+// Brush 7
+// new cube:p[4]
+ {
+  ( -1088 -736 -128 ) ( -1088 -864 -128 ) ( -960 -736 -128 ) A115 1088 736 0 1 -1 //TX1
+  ( -1088 -736 128 ) ( -1088 -608 128 ) ( -960 -736 128 ) A115 1088 -736 0 1 1 //TX1
+  ( -1088 -800 0 ) ( -1088 -800 128 ) ( -960 -800 0 ) A115 1088 0 0 1 1 //TX1
+  ( -1088 -768 0 ) ( -1088 -768 128 ) ( -1216 -768 0 ) A115 -1088 0 0 -1 1 //TX1
+  ( -2368 -736 0 ) ( -2368 -736 128 ) ( -2368 -864 0 ) A115 -736 0 0 -1 1 //TX1
+  ( -1024 -736 0 ) ( -1024 -736 128 ) ( -1024 -608 0 ) A115 736 0 0 1 1 //TX1
+ }
+// Brush 8
+// new cube:p[5]
+ {
+  ( -2432 -256 -128 ) ( -2432 -384 -128 ) ( -2304 -256 -128 ) A115 2432 256 0 1 -1 //TX1
+  ( -2432 -256 128 ) ( -2432 -128 128 ) ( -2304 -256 128 ) A115 2432 -256 0 1 1 //TX1
+  ( -2432 -768 0 ) ( -2432 -768 128 ) ( -2304 -768 0 ) A115 2432 0 0 1 1 //TX1
+  ( -2432 544 0 ) ( -2432 544 128 ) ( -2560 544 0 ) A115 -2432 0 0 -1 1 //TX1
+  ( -2400 -256 0 ) ( -2400 -256 128 ) ( -2400 -384 0 ) A115 -256 0 0 -1 1 //TX1
+  ( -2368 -256 0 ) ( -2368 -256 128 ) ( -2368 -128 0 ) A115 256 0 0 1 1 //TX1
+ }
+// Brush 9
+// new cube:p[6]
+ {
+  ( -1024 -192 -128 ) ( -1024 -320 -128 ) ( -896 -192 -128 ) A115 1024 192 0 1 -1 //TX1
+  ( -1024 -192 128 ) ( -1024 -64 128 ) ( -896 -192 128 ) A115 1024 -192 0 1 1 //TX1
+  ( -1024 64 0 ) ( -1024 64 128 ) ( -896 64 0 ) A115 1024 0 0 1 1 //TX1
+  ( -1024 608 0 ) ( -1024 608 128 ) ( -1152 608 0 ) A115 -1024 0 0 -1 1 //TX1
+  ( -1024 -192 0 ) ( -1024 -192 128 ) ( -1024 -320 0 ) A115 -192 0 0 -1 1 //TX1
+  ( -992 -192 0 ) ( -992 -192 128 ) ( -992 -64 0 ) A115 192 0 0 1 1 //TX1
+ }
+}
+// Entity 1
+// Border walls:g[1] -> monster_barney:e[4]
+{
+ "classname" "monster_barney"
+ "origin" "-736 -128 -96"
+ "angle" "180"
+}
+// Entity 2
+// Border walls:g[1] -> monster_barney:e[5]
+{
+ "classname" "monster_barney"
+ "origin" "-736 -64 -96"
+ "angle" "180"
+}
+// Entity 3
+// Border walls:g[1] -> monster_barney:e[6]
+{
+ "classname" "monster_barney"
+ "origin" "-800 -32 -96"
+ "angle" "180"
+}
+// Entity 4
+// Border walls:g[1] -> monster_barney:e[7]
+{
+ "classname" "monster_barney"
+ "origin" "-736 0 -96"
+ "angle" "180"
+}
+// Entity 5
+// Border walls:g[1] -> monster_barney:e[8]
+{
+ "classname" "monster_barney"
+ "origin" "-800 -96 -96"
+ "angle" "180"
+}
+// Entity 6
+// Border walls:g[1] -> monster_barney:e[9]
+{
+ "classname" "monster_barney"
+ "origin" "-864 -128 -96"
+ "angle" "180"
+}
+// Entity 7
+// Border walls:g[1] -> monster_barney:e[10]
+{
+ "classname" "monster_barney"
+ "origin" "-864 -64 -96"
+ "angle" "180"
+}
+// Entity 8
+// Border walls:g[1] -> monster_barney:e[11]
+{
+ "classname" "monster_barney"
+ "origin" "-928 -32 -96"
+ "angle" "180"
+}
+// Entity 9
+// Border walls:g[1] -> monster_barney:e[12]
+{
+ "classname" "monster_barney"
+ "origin" "-864 0 -96"
+ "angle" "180"
+}
+// Entity 10
+// Border walls:g[1] -> monster_barney:e[13]
+{
+ "classname" "monster_barney"
+ "origin" "-928 -96 -96"
+ "angle" "180"
+}
+// Entity 11
+// Border walls:g[1] -> Func_door:b[15]
+{
+ "classname" "Func_door"
+ "movesnd" "2"
+ "stopsnd" "1"
+ "speed" "10"
+}
+// Entity 12
+// Border walls:g[1] -> func_button:b[16]
+{
+ "classname" "func_button"
+ "angle" "360"
+ "sounds" "7"
+ "targetname" "but1"
+}
+// Entity 13
+// info_player_start:e[2]
+{
+ "classname" "info_player_start"
+ "origin" "-672 -288 -60"
+ "angle" "90"
+}
+// Entity 14
+// light:e[3]
+{
+ "classname" "light"
+ "origin" "0 0 0"
+ "_light" "255 255 255 300"
+}
+// Entity 15
+// light:e[7]
+{
+ "classname" "light"
+ "origin" "-2240 384 0"
+ "_light" "255 255 255 300"
+}
+// Entity 16
+// light:e[8]
+{
+ "classname" "light"
+ "origin" "-1280 -576 0"
+ "_light" "255 255 255 300"
+}
+// Entity 17
+// light:e[9]
+{
+ "classname" "light"
+ "origin" "-1728 -64 0"
+ "_light" "255 255 255 300"
+}
+// Entity 18
+// light:e[10]
+{
+ "classname" "light"
+ "origin" "0 0 0"
+ "_light" "255 255 255 300"
+}
+// Entity 19
+// monster_human_grunt:e[11]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1216 -32 -96"
+ "angle" "360"
+}
+// Entity 20
+// monster_human_grunt:e[12]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1216 -96 -96"
+ "angle" "360"
+}
+// Entity 21
+// monster_human_grunt:e[13]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1280 0 -96"
+ "angle" "360"
+}
+// Entity 22
+// monster_human_grunt:e[14]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1280 -64 -96"
+ "angle" "360"
+}
+// Entity 23
+// monster_human_grunt:e[15]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1280 -128 -96"
+ "angle" "360"
+}
+// Entity 24
+// monster_human_grunt:e[16]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1088 -32 -96"
+ "angle" "360"
+}
+// Entity 25
+// monster_human_grunt:e[17]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1088 -96 -96"
+ "angle" "360"
+}
+// Entity 26
+// monster_human_grunt:e[18]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1152 0 -96"
+ "angle" "360"
+}
+// Entity 27
+// monster_human_grunt:e[19]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1152 -64 -96"
+ "angle" "360"
+}
+// Entity 28
+// monster_human_grunt:e[20]
+{
+ "classname" "monster_human_grunt"
+ "origin" "-1152 -128 -96"
+ "angle" "360"
+}
+// Entity 29
+// func_button:b[21]
+{
+ "classname" "func_button"
+ "angle" "180"
+ "target" "door"
+// Brush 0
+// func_button:b[21] -> poly:p[1]
+ {
+  ( -992 -400 -64 ) ( -864 -400 -64 ) ( -992 -272 -64 ) FIFTIES_WALL14Y 992 -400 0 1 1 //TX2
+  ( -992 -400 -48 ) ( -992 -272 -48 ) ( -864 -400 -48 ) FIFTIES_WALL14Y 992 -400 0 1 1 //TX1
+  ( -992 -368 -96 ) ( -992 -368 32 ) ( -864 -368 -96 ) FIFTIES_WALL14Y 992 -96 0 1 1 //TX1
+  ( -992 -352 -96 ) ( -864 -352 -96 ) ( -992 -352 32 ) FIFTIES_WALL14Y 992 -96 0 1 1 //TX2
+  ( -992 -400 -96 ) ( -992 -272 -96 ) ( -992 -400 32 ) FIFTIES_WALL14Y 400 -96 0 1 1 //TX2
+  ( -976 -400 -96 ) ( -976 -400 32 ) ( -976 -272 -96 ) FIFTIES_WALL14Y 400 -96 0 1 1 //TX1
+ }
+}
+// Entity 30
+// func_door:b[22]
+{
+ "classname" "func_door"
+ "angle" "360"
+ "movesnd" "2"
+ "stopsnd" "6"
+ "speed" "250"
+ "targetname" "door"
+ "spawnflags" "264"
+// Brush 0
+// func_door:b[22] -> poly:p[1]
+ {
+  ( -1024 64 -96 ) ( -1024 -448 -96 ) ( -981.33331 64 -96 ) GENERIC91B 3072 -16 0 0.33333 -4 //TX1
+  ( -1024 -192 96 ) ( -1024 320 96 ) ( -981.33331 -192 96 ) GENERIC91B 3072 -48 0 0.33333 4 //TX1
+  ( -1024 -192 -96 ) ( -1024 -192 288 ) ( -981.33331 -192 -96 ) GENERIC91B 3072 -32 0 0.33333 3 //TX1
+  ( -992 64 -96 ) ( -992 64 288 ) ( -1034.66663 64 -96 ) GENERIC91B -2976 -32 0 -0.33333 3 //TX1
+  ( -1024 64 -96 ) ( -1024 64 288 ) ( -1024 -277.33334 -96 ) GENERIC91B 24 -32 0 -2.66667 3 //TX1
+  ( -992 -192 -96 ) ( -992 -192 288 ) ( -992 149.33333 -96 ) GENERIC91B 72 -32 0 2.66667 3 //TX1
+ }
+}

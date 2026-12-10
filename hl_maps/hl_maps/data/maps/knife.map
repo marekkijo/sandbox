@@ -1,0 +1,92 @@
+// This map has been written by QuArK - Quake Army Knife, QuArK 6.2
+// It is a map for the game Half-Life.
+// For more information see QuArK's Home Page :  http://www.planetquake.com/quark
+
+// Entity 0
+// worldspawn
+{
+ "classname" "worldspawn"
+ "skyname" "2desert"
+ "wad" "../valve/halflife.wad"
+// Brush 0
+// Border walls:g[1] -> East wall:p[1]
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( 272 0 272 ) ( 272 0 400 ) ( 272 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+// Brush 1
+// Border walls:g[1] -> West wall:p[2]
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( -272 0 272 ) ( -272 0 400 ) ( -272 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+// Brush 2
+// Border walls:g[1] -> North wall:p[3]
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 208 272 ) ( 432 208 400 ) ( 304 208 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 560 192 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+// Brush 3
+// Border walls:g[1] -> South wall:p[4]
+ {
+  ( 432 0 96 ) ( 432 128 96 ) ( 560 0 96 ) FIFTIES_WALL14Y -432 0 0 1 1 //TX1
+  ( 432 0 -96 ) ( 432 -128 -96 ) ( 560 0 -96 ) FIFTIES_WALL14Y -432 0 0 1 -1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 304 -192 272 ) FIFTIES_WALL14Y 432 272 0 -1 1 //TX1
+  ( 432 -208 272 ) ( 432 -208 400 ) ( 560 -208 272 ) FIFTIES_WALL14Y -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) FIFTIES_WALL14Y 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) FIFTIES_WALL14Y 0 272 0 -1 1 //TX1
+ }
+// Brush 4
+// Border walls:g[1] -> Sky:p[5]
+ {
+  ( 432 0 112 ) ( 432 128 112 ) ( 560 0 112 ) SKY -432 0 0 1 1 //TX1
+  ( 432 0 96 ) ( 432 -128 96 ) ( 560 0 96 ) SKY -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) SKY 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) SKY -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) SKY 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) SKY 0 272 0 -1 1 //TX1
+ }
+// Brush 5
+// Border walls:g[1] -> Floor:p[6]
+ {
+  ( 432 0 -96 ) ( 432 128 -96 ) ( 560 0 -96 ) -3FIFTIES_F01 -432 0 0 1 1 //TX1
+  ( 432 0 -112 ) ( 432 -128 -112 ) ( 560 0 -112 ) -3FIFTIES_F01 -432 0 0 1 -1 //TX1
+  ( 432 192 272 ) ( 432 192 400 ) ( 304 192 272 ) -3FIFTIES_F01 432 272 0 -1 1 //TX1
+  ( 432 -192 272 ) ( 432 -192 400 ) ( 560 -192 272 ) -3FIFTIES_F01 -432 272 0 1 1 //TX1
+  ( 256 0 272 ) ( 256 0 400 ) ( 256 128 272 ) -3FIFTIES_F01 0 272 0 1 1 //TX1
+  ( -256 0 272 ) ( -256 0 400 ) ( -256 -128 272 ) -3FIFTIES_F01 0 272 0 -1 1 //TX1
+ }
+}
+// Entity 1
+// info_player_start:e[2]
+{
+ "classname" "info_player_start"
+ "origin" "-144 0 -60"
+ "angle" "360"
+}
+// Entity 2
+// light:e[3]
+{
+ "classname" "light"
+ "origin" "0 0 0"
+ "_light" "255 255 255 300"
+}
+// Entity 3
+// weapon_knife:e[4]
+{
+ "classname" "weapon_knife"
+ "origin" "72 2 -56"
+ "angle" "360"
+}

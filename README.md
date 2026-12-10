@@ -11,6 +11,7 @@ keyboard or fingers.
 
 | Directory | From | What it is |
 | --- | --- | --- |
+| [`hl_maps`](hl_maps) | 2002 to 2003 | Half-Life levels I built in QuArK as a teenager, read from their .map files and shown in 3D with their doors, buttons, triggers and characters, and what fires what |
 | [`retro2006`](retro2006) | 2006 | Eight small OpenGL programs from my first year with graphics: shapes from points, snow, a solar system, lighting, Koch snowflakes, an STL viewer, motion blur. Rewritten from OpenGL 1.1 to shaders |
 | [`glow`](glow) | 2007 | Glow, a screensaver of glowing points (blurred sprites added together), with far more to change than it had: ways of moving, shapes morphed with tweener, sprites, blending, colors, trails and bloom. Rebuilt from its settings window and a video, as the source is lost |
 | [`msc`](msc) | 2009 | The demos of my master's thesis on programming the GPU: reflection, refraction, the Fresnel effect, chromatic dispersion, lighting, render to texture, depth of field, bump mapping, vertex animation. Ported from GLUT and nVidia Cg |
