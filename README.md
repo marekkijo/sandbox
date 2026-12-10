@@ -12,6 +12,7 @@ keyboard or fingers.
 | Directory | From | What it is |
 | --- | --- | --- |
 | [`retro2006`](retro2006) | 2006 | Eight small OpenGL programs from my first year with graphics: shapes from points, snow, a solar system, lighting, Koch snowflakes, an STL viewer, motion blur. Rewritten from OpenGL 1.1 to shaders |
+| [`glow`](glow) | 2007 | Glow, a screensaver of glowing points (blurred sprites added together), with far more to change than it had: ways of moving, shapes morphed with tweener, sprites, blending, colors, trails and bloom. Rebuilt from its settings window and a video, as the source is lost |
 | [`msc`](msc) | 2009 | The demos of my master's thesis on programming the GPU: reflection, refraction, the Fresnel effect, chromatic dispersion, lighting, render to texture, depth of field, bump mapping, vertex animation. Ported from GLUT and nVidia Cg |
 | [`metaballs`](metaballs) | 2009 | Balls that merge into one surface, by marching cubes, as glass or painted. Rebuilt from a video and a few shaders, as the source is lost |
 | [`real_chess`](real_chess) | 2010 | Chess against the computer, with my own chess engine and animation library. Ported from Qt 4 |
