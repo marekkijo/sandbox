@@ -187,6 +187,8 @@ bool PAWN::isPawnAttacking(signed char pX, signed char pY)
             if(pX == xTab[1] && pY == yTab[1])
                 return true;
         }
+        // a white pawn attacks forward only: without this break it also "attacked" the squares behind it
+        break;
     case COLOR_BLACK:
         {
             signed char
