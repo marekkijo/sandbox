@@ -71,7 +71,7 @@ EnvironmentMap::EnvironmentMap(const std::string &directory)
 
 const gp::gl::TextureObject &EnvironmentMap::texture() const { return *texture_; }
 
-void EnvironmentMap::draw(const glm::mat4 &projection, const glm::mat4 &view) const {
+void EnvironmentMap::draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness) const {
   const auto rotation_only = glm::mat4{glm::mat3{view}};
 
   glDepthMask(GL_FALSE);
@@ -80,6 +80,7 @@ void EnvironmentMap::draw(const glm::mat4 &projection, const glm::mat4 &view) co
   shader_program_->use();
   shader_program_->set_uniform("model_view_proj", projection * rotation_only);
   shader_program_->set_uniform("cube_decal", 0);
+  shader_program_->set_uniform("brightness", brightness);
   glActiveTexture(GL_TEXTURE0);
   texture_->bind();
   sky_box_.draw();
