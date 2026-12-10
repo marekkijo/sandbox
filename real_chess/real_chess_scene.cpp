@@ -826,6 +826,7 @@ glm::vec2 RealChessScene::to_board(const glm::vec2 point) const {
 // The player who plays alone sits at their side of the board.
 void RealChessScene::face_player() {
   flying_ = false;
+  flight_id_ = 0; // a flight still in the tweener ends without a word
   camera_.rotation.y = playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f;
 }
 
@@ -857,15 +858,18 @@ void RealChessScene::fly_to_side_to_move() {
   flight_ = 0.0f;
   flying_ = true;
   tweener::TWEEN flight(1400, tweener::INOUT_CUBIC, 0,
-                        [](tweener::TWEENid, void *obj) {
+                        [](const tweener::TWEENid id, void *obj) {
                           auto *scene = static_cast<RealChessScene *>(obj);
+                          if (id != scene->flight_id_) {
+                            return;
+                          }
                           scene->apply_flight();
                           scene->flying_ = false;
                           scene->fly_to_side_to_move();
                         },
                         this);
   flight.addParam(&flight_, 1.0f);
-  tw.addTween(flight);
+  flight_id_ = tw.addTween(flight);
 }
 
 // The camera turns half round and rises over the middle of the board on the way.

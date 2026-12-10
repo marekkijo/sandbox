@@ -176,6 +176,7 @@ private:
   bool dragging_{};
   float flight_{1.0f};
   bool flying_{};
+  tweener::TWEENid flight_id_{};
   float flight_yaw_from_{};
   float flight_yaw_delta_{};
   float flight_pitch_{};

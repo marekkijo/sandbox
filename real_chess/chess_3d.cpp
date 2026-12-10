@@ -11,6 +11,7 @@
 #include <cmath>
 #include <cstring>
 #include <stdexcept>
+#include <string_view>
 
 namespace real_chess {
 namespace {
@@ -523,6 +524,22 @@ void Chess3D::load_khronos(PieceSet &pieces) {
           if (tangents.size() >= (i + 1) * 4) {
             const auto t = glm::mat3{transform} * glm::vec3{tangents[i * 4], tangents[i * 4 + 1], tangents[i * 4 + 2]};
             v.tangent = glm::vec4{glm::normalize(t), tangents[i * 4 + 3]};
+          }
+        }
+        // The glass top of a pawn has the texture of the body, but its own coordinates fall on an empty part of it:
+        // they are made again here, a projection of the ball onto the marble in the middle of the texture.
+        if (primitive.material && primitive.material->name &&
+            std::string_view{primitive.material->name}.starts_with("Pawn_Top") && count > 0) {
+          auto low = vertices[0].position;
+          auto high = low;
+          for (const auto &v : vertices) {
+            low = glm::min(low, v.position);
+            high = glm::max(high, v.position);
+          }
+          const auto size = glm::max(high - low, glm::vec3{1e-6f});
+          for (auto &v : vertices) {
+            const auto p = (v.position - low) / size;
+            v.uv = {0.15f + 0.3f * (p.x + p.z) / 2.0f, 0.3f + 0.2f * (1.0f - p.y)};
           }
         }
         std::vector<std::uint32_t> indices;
