@@ -446,7 +446,7 @@ void Renderer::draw_text(const std::string &text,
 
   glViewport(0, 0, width, height);
   glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE); // the window stays opaque
   text_program_->use();
   text_program_->set_uniform("viewport", glm::vec2{static_cast<float>(width), static_cast<float>(height)});
   text_vao_.bind();
