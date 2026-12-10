@@ -21,6 +21,7 @@
 #include <cmath>
 #include <memory>
 #include <string>
+#include <vector>
 
 namespace {
 constexpr auto move_speed = 0.2f;           // units per second (0.005 every 25 ms in the original)
@@ -183,30 +184,42 @@ private:
     scene_program_->set_uniform("dist", dist_);
     scene_program_->set_uniform("dist_out", dist_out_);
 
+    // Every cube is turned and scaled the same way; where it is and its color are in the instances.
+    auto cube = glm::rotate(glm::mat4{1.0f}, glm::radians(cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
+    cube = glm::rotate(cube, glm::radians(cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
+    cube = glm::scale(cube, glm::vec3{steps[static_cast<std::size_t>(density_)] / 2.0f});
+    scene_program_->set_uniform("projection", projection);
+    scene_program_->set_uniform("view", view);
+    scene_program_->set_uniform("cube", cube);
+
+    if (instances_density_ != density_) {
+      place_cubes();
+    }
+    cube_->draw_instances();
+  }
+
+  /** Fills the big cube with small ones, in three colors in turn. */
+  void place_cubes() {
     constexpr std::array<glm::vec3, 3> colors{
         glm::vec3{1.0f, 0.5f, 0.5f},
         glm::vec3{0.5f, 1.0f, 0.5f},
         glm::vec3{0.5f, 0.5f, 1.0f},
     };
-    auto color_index = std::size_t{};
+    auto instances = std::vector<msc::MeshInstance>{};
     const auto step = steps[static_cast<std::size_t>(density_)];
     const auto first = -1.0f + step / 2.0f;
     for (auto x = first; x < 1.0f; x += step) {
       for (auto y = first; y < 1.0f; y += step) {
         for (auto z = first; z < 1.0f; z += step) {
-          auto model_view = glm::translate(view, glm::vec3{x, y, z});
-          model_view = glm::rotate(model_view, glm::radians(cube_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
-          model_view = glm::rotate(model_view, glm::radians(cube_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-          model_view = glm::scale(model_view, glm::vec3{step / 2.0f});
-          scene_program_->set_uniform("model_view_proj", projection * model_view);
-          scene_program_->set_uniform("model_view", model_view);
-          scene_program_->set_uniform("model_view_it", glm::inverseTranspose(model_view));
-          scene_program_->set_uniform("color", colors[color_index]);
-          color_index = (color_index + 1) % colors.size();
-          cube_->draw();
+          instances.push_back({
+              glm::vec3{x, y, z},
+              colors[instances.size() % colors.size()]
+          });
         }
       }
     }
+    cube_->set_instances(instances);
+    instances_density_ = density_;
   }
 
   void ensure_targets(const int width, const int height) {
@@ -222,6 +235,7 @@ private:
   glm::vec3 position_{1.12f, 0.0f, -0.95f};
   glm::vec2 cube_rotation_{};
   int density_{2};
+  int instances_density_{-1};
   float dist_{0.2f};
   float dist_out_{1.0f};
   float blur_power_{0.025f};

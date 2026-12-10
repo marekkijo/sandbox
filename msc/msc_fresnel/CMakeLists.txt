@@ -1,1 +1,1 @@
-add_msc_demo(msc_fresnel)
+add_msc_demo(msc_fresnel DATA cubemaps/lake)
