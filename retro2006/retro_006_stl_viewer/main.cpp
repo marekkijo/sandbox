@@ -1,154 +1,114 @@
-#include "oglscene.h"
-#include "glenv.h"
+// STL viewer (2006): reads the triangles of a binary STL file and shows the model lit, solid or as a wireframe.
 
-using namespace std;
+#include "file_loader.hpp"
+#include "stl.hpp"
 
-OGLSCENE GLScene;
+#include <retro_common/scene.hpp>
 
-void GLEnvProc(UINT, UINT, LONG);
+#include <array>
+#include <memory>
+#include <string>
+#include <utility>
+#include <vector>
 
-int main(int argc, char *argv[])
-{
-   GLENVINIT glenvinit;
-   glenvinit.crBaseColor=GLENV_COL_SYSTEM;
-   glenvinit.lpfnProcFun=GLEnvProc;
-   glenvinit.uiSceneType=GLENV_ST_NORMAL;
-   glenvinit.lpstrHeader="OpenGL Environment - STL";
-   glenvinit.bGraphic=true;
-   glenvinit.uiTimerMS=33;
-   glenvinit.uiSizeX=800;
-   glenvinit.uiSizeY=600;
-   InitEnvironment(&glenvinit);
-}
+namespace {
+struct Model {
+  const char *name{};
+  const char *file{};
+};
 
-void GLEnvProc(UINT id, UINT message, LONG param)
-{
-   switch(message)
-   {
-      case GLENV_MAIN_CREATE:
-         DelAllButtons();
-         DelAllEdits();
-         GLScene.ResetValues();
-         AddButton("Rotate X", 120);
-         AddButton("Rotate Y", 121);
-         AddButton("Rotate Z", 122);
-         AddButton("MotionBlur", 130);
-         AddButton("Line/Flat", 132);
-         AddButton("Box", 300);
-         AddButton("Boat", 301);
-         AddButton("Creature", 302);
-         AddButton("Crazy Guy", 303);
-         AddButton("Fish", 304);
-         AddButton("Goblet", 305);
-         AddButton("Head", 306);
-         AddButton("Insect", 307);
-         AddButton("Mountains", 308);
-         AddButton("Rock", 309);
-         AddButton("Rose", 310);
-         AddButton("Shark", 311);
-         AddButton("Sphere", 312);
-         break;
-      case GLENV_SCENE_CREATESCENE:
-         GLScene.Create((HWND)param);
-         break;
-      case GLENV_SCENE_SIZE:
-         {
-            SCSIZE *scsize=(SCSIZE*)param;
-            GLScene.Resize(scsize->cX, scsize->cY);
-         }
-         break;
-      case GLENV_SCENE_TIMER:
-         GLScene.Timer();
-         break;
-      case GLENV_SCENE_MOUSEMOVE:
-         {
-            MMOVEPT *MMove=(MMOVEPT *)param;
-            switch(MMove->uiButt)
-            {
-               case GLENV_MB_LEFT:
-                  GLScene.Move1(MMove->fX, MMove->fY);
-                  break;
-               case GLENV_MB_RIGHT:
-                  GLScene.Move2(MMove->fX, MMove->fY);
-                  break;
-               case GLENV_MB_MIDDLE:
-                  GLScene.Move3(MMove->fX, MMove->fY);
-                  break;
-               default:
-                  break;
-            }
-         }
-         break;
-      case GLENV_SCENE_MWHEELMOVE:
-         switch(LOWORD(param))
-         {
-            case GLENV_WHEEL_UP:
-               GLScene.Wheel(true);
-               break;
-            case GLENV_WHEEL_DOWN:
-               GLScene.Wheel(false);
-               break;
-            default:
-               break;
-         }
-         break;
-      case GLENV_SCENE_PAINT:
-         GLScene.Redraw();
-         break;
-      case GLENV_MAIN_DESTROY:
-         GLScene.Destroy((HWND)param);
-         break;
-      case GLENV_MAIN_VALUECHANGE:
-         {
-            double *value=(double *)param;
-            switch(id)
-            {
-               case 100:
-                  GLScene.SetAPasses((float)*value);
-                  break;
-               default:
-                  break;
-            }
-         }
-         break;
-      case GLENV_MAIN_BUTTONPUSHED:
-         switch(id)
-         {
-            case 120:
-               GLScene._xRot=GLScene._xRot?false:true;
-               break;
-            case 121:
-               GLScene._yRot=GLScene._yRot?false:true;
-               break;
-            case 122:
-               GLScene._zRot=GLScene._zRot?false:true;
-               break;
-            case 130:
-               GLScene.MotionBlur();
-               break;
-            case 132:
-               GLScene.Line();
-               break;
-            case 300:
-            case 301:
-            case 302:
-            case 303:
-            case 304:
-            case 305:
-            case 306:
-            case 307:
-            case 308:
-            case 309:
-            case 310:
-            case 311:
-            case 312:
-               GLScene.LoadObject(id-300);
-               break;
-            default:
-               break;
-         }
-         break;
-      default:
-         break;
-   }
+constexpr auto models = std::array{
+    Model{      "Box",      "box"},
+    Model{     "Boat",     "boat"},
+    Model{ "Creature", "creature"},
+    Model{"Crazy guy", "crazyguy"},
+    Model{     "Fish",     "fish"},
+    Model{   "Goblet",   "goblet"},
+    Model{     "Head",     "head"},
+    Model{   "Insect",   "insect"},
+    Model{"Mountains",    "mount"},
+    Model{     "Rock",     "rock"},
+    Model{     "Rose",     "rose"},
+    Model{    "Shark",    "shark"},
+    Model{   "Sphere",   "sphere"},
+    Model{ "Cylinder",      "cyl"},
+};
+
+constexpr auto fit_radius = 100.0f;
+constexpr auto first_model = 11;
+
+class StlScene : public retro::Scene {
+public:
+  StlScene()
+      : Scene{"STL viewer"} {
+    distance_ = 250.0f;
+    min_distance_ = 120.0f;
+    max_distance_ = 2000.0f;
+    far_plane_ = 10000.0f;
+    // The models stand on the XY plane: tip them up and turn them around their own vertical axis.
+    rotation_ = {-70.0f, 0.0f, 0.0f};
+    turning_.z = true;
+
+    auto names = std::vector<std::string>{};
+    for (const auto &model : models) {
+      names.emplace_back(model.name);
+    }
+    controls().choice("Model", model_, std::move(names)).keys(demo::Key::Left, demo::Key::Right).on_change([this]() {
+      load_model();
+    });
+    add_turn_controls(true, true, true);
+    controls().toggle("Wireframe", wireframe_).keys(demo::Key::W);
+    add_blur_controls();
+  }
+
+private:
+  void create() override {
+    shape_ = std::make_unique<retro::Shape>();
+    load_model();
+  }
+
+  void destroy() override {
+    *alive_ = false;
+    shape_.reset();
+  }
+
+  void load_model() {
+    const auto wanted = model_;
+    const auto path = std::string{"models/"} + models[static_cast<std::size_t>(wanted)].file + ".stl";
+    // A download may arrive after another model was chosen, or after the program has ended.
+    load_file(path, [this, wanted, alive = alive_](const std::vector<std::byte> bytes) {
+      if (*alive && wanted == model_) {
+        shape_->set(read_stl(bytes, fit_radius));
+      }
+    });
+  }
+
+  void paint(retro::Painter &painter, const glm::mat4 &view) override {
+    painter.set_model_view(view);
+    painter.set_color(glm::vec3{127.0f / 255.0f});
+    painter.set_smooth(false);
+    painter.set_light(retro::Light{
+        .position = {1.0f, 1.0f, 1.0f, 0.0f},
+        .ambient = glm::vec3{0.5f},
+        .diffuse = glm::vec3{0.7f},
+        .specular = glm::vec3{1.0f},
+        .shininess = 64.0f
+    });
+    if (wireframe_) {
+      painter.draw_edges(*shape_);
+    } else {
+      painter.draw(*shape_);
+    }
+  }
+
+  int model_{first_model};
+  bool wireframe_{};
+  std::unique_ptr<retro::Shape> shape_{};
+  std::shared_ptr<bool> alive_{std::make_shared<bool>(true)};
+};
+} // namespace
+
+int main(int, char *[]) {
+  StlScene scene;
+  return scene.run();
 }
