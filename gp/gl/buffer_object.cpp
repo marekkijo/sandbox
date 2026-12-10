@@ -26,7 +26,9 @@ void BufferObject::set_sub_data(const GLintptr offset, const GLsizeiptr size, co
   glBufferSubData(target(), offset, size, data);
 }
 
-void BufferObject::get_sub_data(const GLintptr offset, const GLsizeiptr size, void *data) const {
+void BufferObject::get_sub_data([[maybe_unused]] const GLintptr offset,
+                                [[maybe_unused]] const GLsizeiptr size,
+                                [[maybe_unused]] void *data) const {
 #ifndef __EMSCRIPTEN__
   glGetBufferSubData(target(), offset, size, data);
 #else
@@ -34,7 +36,7 @@ void BufferObject::get_sub_data(const GLintptr offset, const GLsizeiptr size, vo
 #endif
 }
 
-void *BufferObject::map(const GLenum access) const {
+void *BufferObject::map([[maybe_unused]] const GLenum access) const {
 #ifndef __EMSCRIPTEN__
   return glMapBuffer(target(), access);
 #else
