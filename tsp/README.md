@@ -1,7 +1,7 @@
 # TSP
 
-The travelling salesman problem solved by an artificial neural network, which I wrote years ago. Only
-[a video](https://www.youtube.com/watch?v=L7lmUd2WyWg) is left, so this is a rebuild.
+The travelling salesman problem solved by an artificial neural network, which I wrote as a student, sometime between
+2006 and 2009. Only [a video](https://www.youtube.com/watch?v=L7lmUd2WyWg) is left, so this is a rebuild.
 
 The network is a self-organizing map of Kohonen: a ring of neurons. Every iteration one random city pulls the neuron
 nearest to it, the winner, towards itself, and with it the neurons next to the winner along the ring, less the farther

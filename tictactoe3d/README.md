@@ -1,6 +1,6 @@
 # TicTacToe 3D
 
-Noughts and crosses in a cube, which I wrote in OpenGL years ago. Only
+Noughts and crosses in a cube, which I wrote in OpenGL as a student, sometime between 2006 and 2009. Only
 [a video](https://www.youtube.com/watch?v=dIpI1zB4uWA) is left, so this is a rebuild from it and from what I remember.
 
 The cube is only looked at: the mouse turns it. A move is chosen in the helper view beside it, where every slice of the
