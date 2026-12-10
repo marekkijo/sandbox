@@ -8,51 +8,69 @@
 #include "wolf_common/vector_map.hpp"
 #include "wolf_common/vswap_file.hpp"
 
-#include <gp/sdl/scene_2d.hpp>
+#include <demo_kit/scene_2d.hpp>
+#include <demo_kit/walk_input.hpp>
+
 #include <gp/sdl/sdl.hpp>
 
+#include <cstdint>
 #include <memory>
 #include <vector>
 
 namespace wolf {
-class RaycasterScene : public gp::sdl::Scene2D {
+class RaycasterScene : public demo::Scene2D {
 public:
-  RaycasterScene(std::unique_ptr<const RawMap> raw_map,
+  RaycasterScene(std::vector<std::unique_ptr<const RawMap>> maps,
                  std::shared_ptr<const VswapFile> vswap_file,
-                 const int fov_in_degrees);
+                 const int fov_in_degrees,
+                 const int map_index);
 
 private:
-  void loop(const gp::misc::Event &event) override;
+  /** Everything that belongs to the map being walked. */
+  struct Level {
+    Level(const RawMap &raw_map, const int fov_in_degrees);
 
-  void resize(const int width, const int height);
-  void redraw();
+    PlayerState player;
+    VectorMap vector_map;
+    Raycaster raycaster;
+    MapRenderer map_renderer;
+  };
 
+  void setup() override;
+  void teardown() override;
+  void resized(const int width, const int height) override;
+  void input(const gp::misc::Event &event) override;
+  void update(const float seconds) override;
+  void draw() override;
+
+  void enter_level();
   void rebuild_vscreen();
   void draw_virtual_screen();
-  void draw_help_overlay() const;
 
-  const std::unique_ptr<const RawMap> raw_map_{};
-  std::shared_ptr<const VswapFile> vswap_file_{};
-  PlayerState player_state_{*raw_map_};
-  VectorMap vector_map_{*raw_map_};
-  Raycaster raycaster_;
-  MapRenderer map_renderer_;
-  int width_{};
-  int height_{};
-  std::uint32_t last_timestamp_ms_{0u};
+  /** The size of the picture before the resolution levels are applied; a dense display does not make it finer. */
+  int base_width() const;
+  int base_height() const;
 
+  const std::vector<std::unique_ptr<const RawMap>> maps_;
+  const std::shared_ptr<const VswapFile> vswap_file_;
+  const int fov_in_degrees_;
+  std::unique_ptr<Level> level_{};
+  demo::WalkInput walk_{};
+
+  int map_index_{};
   bool show_textures_{true};
   bool show_proximity_shading_{true};
   bool show_orientation_shading_{true};
   bool show_map_{true};
   bool map_player_oriented_{false};
   bool noclip_{false};
-
-  int rays_level_{4};
-  int h_lines_level_{4};
+  int rays_level_{};
+  int rows_level_{};
 
   SDL_Renderer *sdl_r_{};
   std::unique_ptr<SDL_Texture, decltype(&SDL_DestroyTexture)> vscreen_tex_{nullptr, SDL_DestroyTexture};
+  int vscreen_width_{};
+  int vscreen_height_{};
   std::vector<std::uint32_t> pixel_buf_{};
 };
 } // namespace wolf

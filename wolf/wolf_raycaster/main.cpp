@@ -11,6 +11,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <vector>
 
 constexpr auto MAPHEAD = "data/MAPHEAD.WL6";
 constexpr auto GAMEMAPS = "data/GAMEMAPS.WL6";
@@ -74,12 +75,19 @@ int main(int argc, char *argv[]) {
   }
 
   auto raw_map_from_wolf = wolf::RawMapFromWolf{MAPHEAD, GAMEMAPS};
-  auto raw_map = raw_map_from_wolf.create_map(program_setup.map_index);
+  if (program_setup.map_index >= raw_map_from_wolf.number_of_maps()) {
+    std::cerr << "Error: there are only " << raw_map_from_wolf.number_of_maps() << " maps" << std::endl;
+    return 1;
+  }
+  auto maps = std::vector<std::unique_ptr<const wolf::RawMap>>{};
+  for (auto index = std::size_t{0}; index < raw_map_from_wolf.number_of_maps(); ++index) {
+    maps.push_back(raw_map_from_wolf.create_map(index));
+  }
   auto vswap_file = std::make_shared<const wolf::VswapFile>(VSWAP);
 
-  auto scene = std::make_unique<wolf::RaycasterScene>(std::move(raw_map), vswap_file, program_setup.fov);
-
-  scene->init(program_setup.width, program_setup.height, "Wolf: Raycaster");
-
-  return scene->exec();
+  auto scene = wolf::RaycasterScene{std::move(maps),
+                                    std::move(vswap_file),
+                                    program_setup.fov,
+                                    static_cast<int>(program_setup.map_index)};
+  return scene.run(program_setup.width, program_setup.height);
 }

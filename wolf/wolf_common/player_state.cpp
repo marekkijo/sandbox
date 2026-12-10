@@ -32,12 +32,29 @@ void PlayerState::set_keyboard_state(std::shared_ptr<gp::misc::KeyboardState> ke
 void PlayerState::set_noclip(bool noclip) { noclip_ = noclip; }
 
 void PlayerState::animate(const std::uint64_t time_elapsed_ms) {
-  if (noclip_) {
-    animate_move_noclip(time_elapsed_ms);
-  } else {
-    animate_move(time_elapsed_ms);
+  walk(static_cast<float>(time_elapsed_ms) / 1000.0f,
+       static_cast<float>(move_direction()),
+       0.0f,
+       static_cast<float>(rot_direction()));
+}
+
+void PlayerState::walk(const float seconds,
+                       const float forward,
+                       const float strafe,
+                       const float turn_rate,
+                       const float turn_angle) {
+  const auto ahead = dir();
+  const auto to_the_right = glm::vec2{-ahead.y, ahead.x};
+  auto direction = forward * ahead + strafe * to_the_right;
+  if (const auto length = glm::length(direction); length > 1.0f) {
+    direction /= length; // walking diagonally is not faster
   }
-  animate_rot(time_elapsed_ms);
+  if (const auto delta = seconds * move_speed_ * direction; delta != glm::vec2{}) {
+    pos_ += noclip_ ? delta : glm::vec2{resolved_x_collision(delta.x), resolved_y_collision(delta.y)};
+  }
+  if (const auto angle = turn_rate * rot_speed_ * seconds + turn_angle; angle != 0.0f) {
+    orientation_ = gp::math::wrap_angle(orientation_ + angle);
+  }
 }
 
 float PlayerState::orientation() const { return orientation_; }
@@ -64,33 +81,6 @@ float PlayerState::deduce_orientation(const RawMap &raw_map) const {
     return std::numbers::pi;
   }
   return 0.0f;
-}
-
-void PlayerState::animate_move_noclip(const std::uint64_t time_elapsed_ms) {
-  const auto move_delta = get_move_delta(time_elapsed_ms);
-  pos_ += move_delta;
-}
-
-void PlayerState::animate_move(const std::uint64_t time_elapsed_ms) {
-  const auto move_delta = get_move_delta(time_elapsed_ms);
-  if (move_delta == glm::vec2{}) {
-    return;
-  }
-
-  const auto new_delta_x = resolved_x_collision(move_delta.x);
-  const auto new_delta_y = resolved_y_collision(move_delta.y);
-  pos_ += glm::vec2{new_delta_x, new_delta_y};
-}
-
-void PlayerState::animate_rot(const std::uint64_t time_elapsed_ms) {
-  const auto rot_dir = rot_direction();
-  if (rot_dir == 0) {
-    return;
-  }
-
-  const auto time_factor = time_elapsed_ms / 1000.0f;
-  orientation_ += rot_dir * time_factor * rot_speed_;
-  orientation_ = gp::math::wrap_angle(orientation_);
 }
 
 int PlayerState::move_direction() const {
@@ -152,17 +142,6 @@ float PlayerState::resolved_y_collision(const float delta_y) const {
   } while (++check_block_pos.x <= player_block_pos.x + 1);
 
   return delta_y;
-}
-
-glm::vec2 PlayerState::get_move_delta(const std::uint64_t time_elapsed_ms) const {
-  const auto move_dir = move_direction();
-  if (move_dir == 0) {
-    return glm::vec2{};
-  }
-
-  const auto time_factor = time_elapsed_ms / 1000.0f;
-  const auto oriented_dir = static_cast<float>(move_dir) * dir();
-  return time_factor * move_speed_ * oriented_dir;
 }
 
 SDL_FRect PlayerState::get_player_rect() const {

@@ -3,12 +3,7 @@
 
 #include "real_chess_scene.hpp"
 
-#include <gp/utils/utils.hpp>
-
 int main(int, char *[]) {
-  gp::utils::set_working_directory();
-
   real_chess::RealChessScene scene;
-  scene.init(800, 800, "RealChess");
-  return scene.exec();
+  return scene.run(800, 800);
 }

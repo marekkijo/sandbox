@@ -1,7 +1,9 @@
 #include "raw_map_from_wolf.hpp"
 
 #include <array>
+#include <cstring>
 #include <stdexcept>
+#include <string>
 
 namespace wolf {
 RawMapFromWolf::RawMapFromWolf(const std::string &maphead_filename, const std::string &gamemaps_filename)
@@ -53,10 +55,13 @@ std::unique_ptr<const RawMap> RawMapFromWolf::create_map(const std::size_t map_i
 
   auto compressed_planes = std::array<std::vector<std::uint16_t>, 3>{};
   for (auto c_it = std::size_t{0u}; c_it < compressed_planes.size(); c_it++) {
-    compressed_planes[c_it].resize(map_type.planelength[c_it]);
+    // The length of a plane is in bytes. Reading past it runs off the end of the file for the last map.
+    compressed_planes[c_it].resize((map_type.planelength[c_it] + 1u) / 2u);
     gamemaps_file_.seekg(map_type.planestart[c_it]);
-    gamemaps_file_.read(reinterpret_cast<char *>(compressed_planes[c_it].data()),
-                        sizeof(compressed_planes[c_it][0]) * compressed_planes[c_it].size());
+    gamemaps_file_.read(reinterpret_cast<char *>(compressed_planes[c_it].data()), map_type.planelength[c_it]);
+    if (!gamemaps_file_) {
+      throw std::runtime_error{"cannot read map " + std::to_string(map_index) + " from the GAMEMAPS file"};
+    }
   }
 
   auto blocks = std::vector<RawMap::BlockType>(map_type.width * map_type.height);
@@ -82,7 +87,7 @@ void RawMapFromWolf::decarmacize_plane(const std::vector<std::uint16_t> &plane_d
     in_ptr += 2;
 
     if ((ch >> 8u) == near_tag) {
-      const auto count = ch & 0xff;
+      const auto count = static_cast<std::size_t>(ch & 0xffu);
 
       if (count == 0u) {
         extended_plane[e_it] = ch | *in_ptr++;
@@ -94,7 +99,7 @@ void RawMapFromWolf::decarmacize_plane(const std::vector<std::uint16_t> &plane_d
         e_it += count - 1u;
       }
     } else if ((ch >> 8u) == far_tag) {
-      const auto count = ch & 0xff;
+      const auto count = static_cast<std::size_t>(ch & 0xffu);
 
       if (count == 0u) {
         extended_plane[e_it] = ch | *in_ptr++;
