@@ -6,11 +6,26 @@
 #include <SDL3/SDL.h>
 
 #include <algorithm>
+#include <array>
 #include <utility>
 
 namespace demo {
 namespace {
 constexpr auto max_frame_seconds = 0.1f; // a frame after a pause (a hidden browser tab) does not jump ahead
+
+// Blending can leave the alpha of the window below 1. In the browser the page would then show through
+// the canvas, so the alpha is set back to 1 before the frame is shown.
+// Scenes may set the clear color once, so it is kept.
+void make_opaque() {
+  auto clear_color = std::array<GLfloat, 4>{};
+  glGetFloatv(GL_COLOR_CLEAR_VALUE, clear_color.data());
+  glDisable(GL_SCISSOR_TEST);
+  glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  glClear(GL_COLOR_BUFFER_BIT);
+  glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
+  glClearColor(clear_color[0], clear_color[1], clear_color[2], clear_color[3]);
+}
 } // namespace
 
 Scene::Scene(std::string title)
@@ -58,6 +73,7 @@ void Scene::loop(const gp::misc::Event &event) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     glViewport(0, 0, width(), height());
     host_.draw({width(), height()}, pixel_density(), seconds);
+    make_opaque();
     set_text_input(host_.wants_text_input());
     swap_buffers();
   } break;
