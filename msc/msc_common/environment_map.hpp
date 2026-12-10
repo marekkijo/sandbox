@@ -39,7 +39,8 @@ const std::vector<std::string> &background_names();
 /**
  * @brief A choice of cube maps together with a sky box that draws the selected one around the scene.
  *
- * A background is loaded or generated the first time it is selected and kept after that.
+ * A background is loaded or generated the first time it is selected and kept after that. On a web page a map that is
+ * not packaged with the demo is fetched first; the previous background stays until it arrives.
  */
 class EnvironmentMap {
 public:
@@ -58,10 +59,17 @@ public:
   /**
    * @param brightness Multiplies the colors of the map; a dark one can be lit up this way.
    */
-  void draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness = 1.0f) const;
+  void draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness = 1.0f);
 
 private:
+  /**
+   * @brief Loads or generates the requested background if it can, and shows it once it is there.
+   */
+  void prepare();
+
   std::vector<std::unique_ptr<gp::gl::TextureObject>> textures_{};
+  std::unique_ptr<gp::gl::TextureObject> fallback_{};
+  int requested_{};
   int selected_{};
   Mesh sky_box_{make_cube(1.0f)};
   std::unique_ptr<gp::gl::ShaderProgram> shader_program_{};

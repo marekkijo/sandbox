@@ -4,12 +4,18 @@
 
 #include <stb_image.h>
 
+#ifdef __EMSCRIPTEN__
+# include <emscripten/emscripten.h>
+#endif
+
 #include <algorithm>
 #include <array>
 #include <cmath>
 #include <cstddef>
 #include <cstdint>
+#include <filesystem>
 #include <stdexcept>
+#include <string_view>
 #include <vector>
 
 namespace msc {
@@ -233,6 +239,66 @@ const std::vector<std::string> &background_names() {
   return names;
 }
 
+namespace {
+constexpr auto face_names = std::array{"posx", "negx", "posy", "negy", "posz", "negz"};
+
+bool faces_present(const Background &source) {
+  return std::filesystem::exists(source.directory + "/" + face_names[0] + source.extension);
+}
+
+#ifdef __EMSCRIPTEN__
+// On a web page a demo is packaged with its first background only; the others are fetched when they are picked, from
+// cubemaps/<name>/ next to the page, into the same place in the virtual file system.
+constexpr auto web_root = "cubemaps/";
+constexpr auto data_root = std::string_view{"data/cubemaps/"};
+
+enum class Fetch {
+  NotStarted,
+  Loading,
+  Done,
+  Failed
+};
+
+struct FetchState {
+  Fetch fetch{Fetch::NotStarted};
+  int remaining{};
+};
+
+/** Kept for the whole program, so a fetch can finish after the map that started it is gone. */
+std::vector<FetchState> &fetch_states() {
+  static auto states = std::vector<FetchState>(backgrounds().size());
+  return states;
+}
+
+void start_fetch(const std::size_t index) {
+  auto &state = fetch_states()[index];
+  const auto &source = backgrounds()[index];
+  state.fetch = Fetch::Loading;
+  state.remaining = static_cast<int>(face_names.size());
+  std::filesystem::create_directories(source.directory);
+  const auto name = source.directory.substr(data_root.size());
+  for (const auto *face : face_names) {
+    const auto file = source.directory + "/" + face + source.extension;
+    const auto url = std::string{web_root} + name + "/" + face + source.extension;
+    emscripten_async_wget2(
+        url.c_str(),
+        file.c_str(),
+        "GET",
+        "",
+        &state,
+        [](unsigned, void *argument, const char *) {
+          auto &fetched = *static_cast<FetchState *>(argument);
+          if (--fetched.remaining == 0 && fetched.fetch == Fetch::Loading) {
+            fetched.fetch = Fetch::Done;
+          }
+        },
+        [](unsigned, void *argument, int) { static_cast<FetchState *>(argument)->fetch = Fetch::Failed; },
+        nullptr);
+  }
+}
+#endif
+} // namespace
+
 EnvironmentMap::EnvironmentMap(const int background)
     : textures_(backgrounds().size())
     , shader_program_{gp::gl::create_shader_program("shaders/common/sky_box")} {
@@ -240,18 +306,51 @@ EnvironmentMap::EnvironmentMap(const int background)
 }
 
 void EnvironmentMap::select(const int background) {
-  selected_ = std::clamp(background, 0, static_cast<int>(textures_.size()) - 1);
-  auto &texture = textures_[static_cast<std::size_t>(selected_)];
+  requested_ = std::clamp(background, 0, static_cast<int>(textures_.size()) - 1);
+  prepare();
+}
+
+void EnvironmentMap::prepare() {
+  const auto index = static_cast<std::size_t>(requested_);
+  auto &texture = textures_[index];
   if (!texture) {
-    const auto &source = backgrounds()[static_cast<std::size_t>(selected_)];
-    texture = source.generate ? make_cube_map(generated_size, source.generate)
-                              : load_cube_map(source.directory, source.extension, source.bottom_up);
+    const auto &source = backgrounds()[index];
+    if (source.generate) {
+      texture = make_cube_map(generated_size, source.generate);
+    } else if (faces_present(source)) {
+#ifdef __EMSCRIPTEN__
+      // A packaged map is there from the start; a fetched one only once all its faces have arrived.
+      const auto fetch = fetch_states()[index].fetch;
+      if (fetch == Fetch::NotStarted || fetch == Fetch::Done) {
+        texture = load_cube_map(source.directory, source.extension, source.bottom_up);
+      }
+#else
+      texture = load_cube_map(source.directory, source.extension, source.bottom_up);
+#endif
+    }
+#ifdef __EMSCRIPTEN__
+    else if (fetch_states()[index].fetch == Fetch::NotStarted) {
+      start_fetch(index);
+    }
+#endif
+  }
+  if (texture) {
+    selected_ = requested_;
+  } else if (!fallback_ && !textures_[static_cast<std::size_t>(selected_)]) {
+    // Nothing to show yet: a plain gray until the first map arrives.
+    fallback_ = make_cube_map(4, [](const glm::vec3 &) { return glm::vec3{0.35f}; });
   }
 }
 
-const gp::gl::TextureObject &EnvironmentMap::texture() const { return *textures_[static_cast<std::size_t>(selected_)]; }
+const gp::gl::TextureObject &EnvironmentMap::texture() const {
+  const auto &texture = textures_[static_cast<std::size_t>(selected_)];
+  return texture ? *texture : *fallback_;
+}
 
-void EnvironmentMap::draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness) const {
+void EnvironmentMap::draw(const glm::mat4 &projection, const glm::mat4 &view, const float brightness) {
+  if (requested_ != selected_ || !textures_[static_cast<std::size_t>(selected_)]) {
+    prepare();
+  }
   const auto rotation_only = glm::mat4{glm::mat3{view}};
 
   glDepthMask(GL_FALSE);
