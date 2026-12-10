@@ -17,6 +17,7 @@ keyboard or fingers.
 | [`real_chess`](real_chess) | 2010 | Chess against the computer, with my own chess engine and animation library. Ported from Qt 4 |
 | [`tweener`](tweener) | 2010 | That animation library on its own: 31 easing functions for int, float and double values, with a demo that plots them live and moves a point with any of them |
 | [`tictactoe3d`](tictactoe3d) | | Noughts and crosses in a cube of 3, 4 or 5 cells a side, against the computer or a friend. The cube is turned with the mouse; moves are chosen in its slices laid out flat. Rebuilt from a video |
+| [`tsp`](tsp) | | The travelling salesman problem solved by a ring of neurons, a self-organizing map of Kohonen, compared with 2-opt, on a plane or a sphere. Rebuilt from a video |
 | [`clouds`](clouds) | | A cloud of blurred sprites, sorted and lit by a light that turns around it: an amateur experiment of mine, rebuilt from a video |
 | [`wolf`](wolf) | 2024 to 2026 | A raycaster in the style of the shooters of the early 1990s, and a program that turns their flat sprites into voxel models |
 | [`ai`](ai) | 2024 to 2026 | A Pong paddle that teaches itself to play, by Q-learning or by neuroevolution, with the learning explained step by step |

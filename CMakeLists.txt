@@ -61,6 +61,7 @@ add_subdirectory(real_chess)
 add_subdirectory(retro2006)
 add_subdirectory(tweener)
 add_subdirectory(tictactoe3d)
+add_subdirectory(tsp)
 add_subdirectory(clouds)
 
 # Copy compile_commands.json to the source directory if using Ninja or
