@@ -2,16 +2,14 @@
 
 #include <gp/gl/misc.hpp>
 
-#include <SDL3/SDL.h>
 #include <cgltf.h>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
 #include <cmath>
-#include <cstring>
+#include <map>
 #include <stdexcept>
-#include <string_view>
 
 namespace real_chess {
 namespace {
@@ -335,6 +333,36 @@ std::vector<float> unpack(const cgltf_accessor *accessor, const std::size_t comp
   cgltf_accessor_unpack_floats(accessor, values.data(), values.size());
   return values;
 }
+
+// u goes from 0 to 2 round a piece: a triangle across the place where it starts again gets copies of its vertices
+// on the far side (u + 2, the same marble), so it does not show the whole texture squeezed backwards.
+void wrap_seam(std::vector<Chess3D::Vertex> &vertices, std::vector<std::uint32_t> &indices) {
+  std::map<std::uint32_t, std::uint32_t> copies;
+  for (std::size_t t = 0; t + 2 < indices.size(); t += 3) {
+    auto low = 3.0f;
+    auto high = -1.0f;
+    for (auto k = 0; k < 3; ++k) {
+      low = std::min(low, vertices[indices[t + k]].uv.x);
+      high = std::max(high, vertices[indices[t + k]].uv.x);
+    }
+    if (high - low <= 1.0f) {
+      continue;
+    }
+    for (auto k = 0; k < 3; ++k) {
+      auto &index = indices[t + k];
+      if (vertices[index].uv.x >= 1.0f) {
+        continue;
+      }
+      auto [it, added] = copies.try_emplace(index, static_cast<std::uint32_t>(vertices.size()));
+      if (added) {
+        auto copy = vertices[index];
+        copy.uv.x += 2.0f;
+        vertices.push_back(copy);
+      }
+      index = it->second;
+    }
+  }
+}
 } // namespace
 
 Chess3D::Chess3D(const gp::gl::TextureObject *board_texture)
@@ -369,27 +397,22 @@ float Chess3D::board_top(const Set which) const {
   return which == Set::Khronos ? 0.0166f / khronos_square : turned_board_top;
 }
 
-const gp::gl::TextureObject *Chess3D::texture(const std::string &path) {
-  if (const auto it = textures_.find(path); it != textures_.end()) {
-    return it->second.get();
+// White and black marble, made here rather than loaded, and shared by both sets.
+Chess3D::Material Chess3D::marble_material(const int color) {
+  const auto white = color == 0;
+  const auto name = std::string{white ? "marble:white" : "marble:black"};
+  Material material;
+  material.roughness = white ? 0.3f : 0.25f;
+  if (const auto it = textures_.find(name); it != textures_.end()) {
+    material.color = it->second.get();
+  } else if (white) {
+    material.color = texture(name, marble_size, marble_size,
+                             marble({0.93f, 0.91f, 0.86f}, {0.84f, 0.82f, 0.78f}, {0.52f, 0.5f, 0.5f}, 7u));
+  } else {
+    material.color = texture(name, marble_size, marble_size,
+                             marble({0.05f, 0.05f, 0.055f}, {0.11f, 0.1f, 0.1f}, {0.42f, 0.4f, 0.38f}, 23u));
   }
-  using SurfacePtr = std::unique_ptr<SDL_Surface, decltype(&SDL_DestroySurface)>;
-  const auto loaded = SurfacePtr{SDL_LoadSurface(path.c_str()), &SDL_DestroySurface};
-  if (!loaded) {
-    throw std::runtime_error("Couldn't load " + path + ": " + SDL_GetError());
-  }
-  const auto rgba = SurfacePtr{SDL_ConvertSurface(loaded.get(), SDL_PIXELFORMAT_RGBA32), &SDL_DestroySurface};
-  if (!rgba) {
-    throw std::runtime_error("Couldn't convert " + path + ": " + SDL_GetError());
-  }
-  std::vector<std::uint8_t> pixels(static_cast<std::size_t>(rgba->w) * rgba->h * 4);
-  for (auto row = 0; row < rgba->h; ++row) {
-    std::memcpy(pixels.data() + static_cast<std::size_t>(row) * rgba->w * 4,
-                static_cast<const std::uint8_t *>(rgba->pixels) + static_cast<std::size_t>(row) * rgba->pitch,
-                static_cast<std::size_t>(rgba->w) * 4);
-  }
-  // glTF puts (0, 0) at the top left corner of an image, which is the first row given to OpenGL.
-  return texture(path, rgba->w, rgba->h, pixels);
+  return material;
 }
 
 const gp::gl::TextureObject *Chess3D::texture(const std::string &name, const int width, const int height,
@@ -450,36 +473,15 @@ void Chess3D::load_khronos(PieceSet &pieces) {
   const auto to_view = glm::rotate(glm::mat4{1.0f}, pi, glm::vec3{0.0f, 1.0f, 0.0f}) *
                        glm::scale(glm::mat4{1.0f}, glm::vec3{1.0f / khronos_square});
 
-  const auto material_of = [&](const cgltf_material *source) {
-    Material material;
-    if (!source) {
-      return material;
-    }
-    const auto &pbr = source->pbr_metallic_roughness;
-    material.base_color = glm::make_vec4(pbr.base_color_factor);
-    material.roughness = pbr.roughness_factor;
-    material.metallic = pbr.metallic_factor;
-    const auto image = [&](const cgltf_texture_view &view) -> const gp::gl::TextureObject * {
-      if (!view.texture || !view.texture->image || !view.texture->image->uri) {
-        return nullptr;
-      }
-      return texture(directory + view.texture->image->uri);
-    };
-    material.color = image(pbr.base_color_texture);
-    material.orm = image(pbr.metallic_roughness_texture);
-    material.normal = image(source->normal_texture);
-    return material;
-  };
-
   // A node and its children as meshes; origin is subtracted from the positions (the square the piece stands on).
-  const auto add_node = [&](Model &model, const cgltf_node *root, const glm::vec3 origin, auto &self,
+  const auto add_node = [&](Model &model, const Material &material, const glm::vec3 origin, auto &self,
                             const cgltf_node *node, glm::vec2 &range) -> void {
     const auto transform = to_view * glm::translate(glm::mat4{1.0f}, -origin) * world_matrix(node);
     const auto normal_transform = glm::transpose(glm::inverse(glm::mat3{transform}));
     if (node->mesh) {
       for (cgltf_size p = 0; p < node->mesh->primitives_count; ++p) {
         const auto &primitive = node->mesh->primitives[p];
-        std::vector<float> positions, normals, uvs, tangents;
+        std::vector<float> positions, normals;
         for (cgltf_size a = 0; a < primitive.attributes_count; ++a) {
           const auto &attribute = primitive.attributes[a];
           switch (attribute.type) {
@@ -488,14 +490,6 @@ void Chess3D::load_khronos(PieceSet &pieces) {
             break;
           case cgltf_attribute_type_normal:
             normals = unpack(attribute.data, 3);
-            break;
-          case cgltf_attribute_type_texcoord:
-            if (attribute.index == 0) {
-              uvs = unpack(attribute.data, 2);
-            }
-            break;
-          case cgltf_attribute_type_tangent:
-            tangents = unpack(attribute.data, 4);
             break;
           default:
             break;
@@ -511,29 +505,8 @@ void Chess3D::load_khronos(PieceSet &pieces) {
           if (normals.size() >= (i + 1) * 3) {
             v.normal = glm::normalize(normal_transform * glm::vec3{normals[i * 3], normals[i * 3 + 1], normals[i * 3 + 2]});
           }
-          if (uvs.size() >= (i + 1) * 2) {
-            v.uv = {uvs[i * 2], uvs[i * 2 + 1]};
-          }
-          if (tangents.size() >= (i + 1) * 4) {
-            const auto t = glm::mat3{transform} * glm::vec3{tangents[i * 4], tangents[i * 4 + 1], tangents[i * 4 + 2]};
-            v.tangent = glm::vec4{glm::normalize(t), tangents[i * 4 + 3]};
-          }
-        }
-        // The glass top of a pawn has the texture of the body, but its own coordinates fall on an empty part of it:
-        // they are made again here, a projection of the ball onto the marble in the middle of the texture.
-        if (primitive.material && primitive.material->name &&
-            std::string_view{primitive.material->name}.starts_with("Pawn_Top") && count > 0) {
-          auto low = vertices[0].position;
-          auto high = low;
-          for (const auto &v : vertices) {
-            low = glm::min(low, v.position);
-            high = glm::max(high, v.position);
-          }
-          const auto size = glm::max(high - low, glm::vec3{1e-6f});
-          for (auto &v : vertices) {
-            const auto p = (v.position - low) / size;
-            v.uv = {0.15f + 0.3f * (p.x + p.z) / 2.0f, 0.3f + 0.2f * (1.0f - p.y)};
-          }
+          // The marble is laid on as on the turned pieces: twice round the piece, and up it in units.
+          v.uv = {std::atan2(v.position.z, v.position.x) / pi + 1.0f, v.position.y * lathe_v_scale};
         }
         std::vector<std::uint32_t> indices;
         if (primitive.indices) {
@@ -546,11 +519,12 @@ void Chess3D::load_khronos(PieceSet &pieces) {
             indices.push_back(static_cast<std::uint32_t>(i));
           }
         }
-        model.push_back(make_mesh(vertices, indices, material_of(primitive.material)));
+        wrap_seam(vertices, indices);
+        model.push_back(make_mesh(vertices, indices, material));
       }
     }
     for (cgltf_size c = 0; c < node->children_count; ++c) {
-      self(model, root, origin, self, node->children[c], range);
+      self(model, material, origin, self, node->children[c], range);
     }
   };
 
@@ -570,8 +544,8 @@ void Chess3D::load_khronos(PieceSet &pieces) {
       const auto world = world_matrix(node);
       const auto origin = glm::vec3{world[3].x, 0.0f, world[3].z};
       auto range = glm::vec2{1e9f, -1e9f};
-      add_node(pieces.pieces[static_cast<std::size_t>(color)][static_cast<std::size_t>(type)], node, origin, add_node,
-               node, range);
+      add_node(pieces.pieces[static_cast<std::size_t>(color)][static_cast<std::size_t>(type)], marble_material(color),
+               origin, add_node, node, range);
       squares = std::min(squares, range.x);
     }
   }
@@ -606,15 +580,8 @@ void Chess3D::load_turned(PieceSet &pieces) {
 
   add_board(pieces);
 
-  // White and black marble, made here rather than loaded.
-  Material ivory;
-  ivory.roughness = 0.3f;
-  ivory.color = texture("marble:white", marble_size, marble_size,
-                        marble({0.93f, 0.91f, 0.86f}, {0.84f, 0.82f, 0.78f}, {0.52f, 0.5f, 0.5f}, 7u));
-  Material ebony;
-  ebony.roughness = 0.25f;
-  ebony.color = texture("marble:black", marble_size, marble_size,
-                        marble({0.05f, 0.05f, 0.055f}, {0.11f, 0.1f, 0.1f}, {0.42f, 0.4f, 0.38f}, 23u));
+  const auto ivory = marble_material(0);
+  const auto ebony = marble_material(1);
   for (auto type = 0; type < 6; ++type) {
     auto geometry = turned_piece(type);
     for (auto &v : geometry.vertices) {

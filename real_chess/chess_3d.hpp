@@ -81,7 +81,7 @@ private:
   PieceSet &set(Set which);
   void load_khronos(PieceSet &set);
   void load_turned(PieceSet &set);
-  const gp::gl::TextureObject *texture(const std::string &path);
+  Material marble_material(int color);
   const gp::gl::TextureObject *texture(const std::string &name, int width, int height,
                                        const std::vector<std::uint8_t> &pixels);
   void add_board(PieceSet &set);
