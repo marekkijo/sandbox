@@ -190,8 +190,8 @@ void CloudsScene::scene_changed() {
     camera_.rotation = {10.0f, 0.0f};
   } else {
     count_ = std::max(count_, 16000);
-    camera_.distance = 560.0f;
-    camera_.rotation = {-22.0f, 0.0f};
+    camera_.distance = 330.0f;
+    camera_.rotation = {-28.0f, 0.0f};
   }
   regenerate();
 }

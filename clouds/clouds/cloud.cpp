@@ -196,7 +196,7 @@ void Cloud::generate_sky(const SkyCover cover, const int count, const float radi
 
   auto streaks = std::vector<Streak>{};
   const auto wind = between(0.0f, glm::two_pi<float>());
-  for (auto i = 0; i < 12; ++i) {
+  for (auto i = 0; i < 18; ++i) {
     streaks.push_back({
         {between(-span, span), between(-span, span)},
         wind + between(-0.4f, 0.4f),
@@ -244,7 +244,7 @@ void Cloud::generate_sky(const SkyCover cover, const int count, const float radi
       const auto along = glm::vec2{std::cos(heading), std::sin(heading)};
       const auto across = glm::vec2{-along.y, along.x};
       const auto at = streak.start + along * streak.length * t + across * normal(random) * 0.06f;
-      p = glm::vec3{at.x, 0.9f + normal(random) * 0.03f, at.y};
+      p = glm::vec3{at.x, 0.3f + normal(random) * 0.03f, at.y};
       center = p - glm::vec3{0.0f, 0.05f, 0.0f};
       break;
     }
