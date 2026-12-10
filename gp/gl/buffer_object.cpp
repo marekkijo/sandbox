@@ -5,31 +5,12 @@
 namespace gp::gl {
 BufferObject::BufferObject(const GLenum target)
     : target_(target) {
-  glGenBuffers(1, &id_);
-  if (id() == 0) {
-    throw std::runtime_error("Failed to generate buffer object");
-  }
+  auto id = GLuint{};
+  glGenBuffers(1, &id);
+  id_.reset(check_created(id, "buffer object"));
 }
 
-BufferObject::~BufferObject() { glDeleteBuffers(1, &id_); }
-
-BufferObject::BufferObject(BufferObject &&other) noexcept
-    : id_{other.id_}
-    , target_{other.target_} {
-  other.id_ = 0;
-}
-
-BufferObject &BufferObject::operator=(BufferObject &&other) noexcept {
-  if (this != &other) {
-    glDeleteBuffers(1, &id_);
-    id_ = other.id_;
-    target_ = other.target_;
-    other.id_ = 0;
-  }
-  return *this;
-}
-
-GLuint BufferObject::id() const { return id_; }
+GLuint BufferObject::id() const { return id_.get(); }
 
 GLenum BufferObject::target() const { return target_; }
 

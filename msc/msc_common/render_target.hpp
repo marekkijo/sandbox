@@ -1,6 +1,9 @@
 #pragma once
 
+#include <gp/gl/framebuffer.hpp>
 #include <gp/gl/gl.hpp>
+#include <gp/gl/renderbuffer.hpp>
+#include <gp/gl/texture_object.hpp>
 
 namespace msc {
 /**
@@ -9,7 +12,6 @@ namespace msc {
 class RenderTarget {
 public:
   RenderTarget(const int width, const int height, const GLint filter = GL_LINEAR);
-  ~RenderTarget();
 
   RenderTarget(const RenderTarget &) = delete;
   RenderTarget &operator=(const RenderTarget &) = delete;
@@ -35,8 +37,8 @@ public:
 private:
   int width_{};
   int height_{};
-  GLuint framebuffer_{};
-  GLuint texture_{};
-  GLuint depth_buffer_{};
+  gp::gl::TextureObject texture_{GL_TEXTURE_2D};
+  gp::gl::Renderbuffer depth_buffer_;
+  gp::gl::Framebuffer framebuffer_{};
 };
 } // namespace msc

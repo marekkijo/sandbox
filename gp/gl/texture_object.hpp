@@ -1,6 +1,7 @@
 #pragma once
 
 #include <gp/gl/gl.hpp>
+#include <gp/gl/handle.hpp>
 
 #include <cstddef>
 
@@ -16,15 +17,12 @@ public:
    */
   explicit TextureObject(const GLenum target);
 
-  /**
-   * @brief Destructor for TextureObject.
-   */
-  ~TextureObject();
+  ~TextureObject() = default;
 
   TextureObject(const TextureObject &) = delete;
   TextureObject &operator=(const TextureObject &) = delete;
-  TextureObject(TextureObject &&other) noexcept;
-  TextureObject &operator=(TextureObject &&other) noexcept;
+  TextureObject(TextureObject &&other) noexcept = default;
+  TextureObject &operator=(TextureObject &&other) noexcept = default;
 
   /**
    * @brief Returns the ID of the texture object.
@@ -89,15 +87,13 @@ public:
                      const void *data) const;
 
   /**
-   * @brief Retrieves a portion of the data from the texture object.
+   * @brief Reads a whole level of the texture back into memory. The texture must be bound.
    * @param level The level-of-detail number.
-   * @param x_offset The x offset of the sub-region.
-   * @param y_offset The y offset of the sub-region.
-   * @param width The width of the sub-region.
-   * @param height The height of the sub-region.
    * @param format The format of the pixel data.
    * @param type The data type of the pixel data.
-   * @param data A pointer to store the retrieved data.
+   * @param data A pointer to store the retrieved data, large enough for the whole level.
+   * @throw std::runtime_error In the browser: OpenGL ES has no glGetTexImage. Attach the texture to a Framebuffer
+   * and use glReadPixels there.
    */
   void get_image(const GLint level, const GLenum format, const GLenum type, void *data) const;
 
@@ -132,7 +128,7 @@ public:
    */
 
 private:
-  GLuint id_{};
+  Handle<deleters::Texture> id_{};
   GLenum target_{};
 };
 } // namespace gp::gl

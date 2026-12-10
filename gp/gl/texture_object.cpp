@@ -5,31 +5,12 @@
 namespace gp::gl {
 TextureObject::TextureObject(const GLenum target)
     : target_(target) {
-  glGenTextures(1, &id_);
-  if (id() == 0) {
-    throw std::runtime_error("Failed to generate texture object");
-  }
+  auto id = GLuint{};
+  glGenTextures(1, &id);
+  id_.reset(check_created(id, "texture object"));
 }
 
-TextureObject::~TextureObject() { glDeleteTextures(1, &id_); }
-
-TextureObject::TextureObject(TextureObject &&other) noexcept
-    : id_{other.id_}
-    , target_{other.target_} {
-  other.id_ = 0;
-}
-
-TextureObject &TextureObject::operator=(TextureObject &&other) noexcept {
-  if (this != &other) {
-    glDeleteTextures(1, &id_);
-    id_ = other.id_;
-    target_ = other.target_;
-    other.id_ = 0;
-  }
-  return *this;
-}
-
-GLuint TextureObject::id() const { return id_; }
+GLuint TextureObject::id() const { return id_.get(); }
 
 GLenum TextureObject::target() const { return target_; }
 
@@ -57,6 +38,14 @@ void TextureObject::set_sub_image(const GLint level,
                                   const GLenum type,
                                   const void *data) const {
   glTexSubImage2D(target(), level, xoffset, yoffset, width, height, format, type, data);
+}
+
+void TextureObject::get_image(const GLint level, const GLenum format, const GLenum type, void *data) const {
+#ifndef __EMSCRIPTEN__
+  glGetTexImage(target(), level, format, type, data);
+#else
+  throw std::runtime_error("glGetTexImage is not available in Emscripten");
+#endif
 }
 
 void TextureObject::set_parameter(const GLenum pname, const GLfloat param) const {
