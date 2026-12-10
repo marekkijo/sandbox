@@ -26,19 +26,15 @@ void ModelScene::loop(const gp::misc::Event &event) {
     redraw();
     swap_buffers();
     break;
-  case gp::misc::Event::Type::MouseButton:
-    animate_ = false;
-    break;
   case gp::misc::Event::Type::MouseMove:
     if (event.mouse_move().left_is_down()) {
+      animate_ = false;
       const auto speed_factor = 0.1f;
       camera_rot_.x += event.mouse_move().y_rel * speed_factor;
       camera_rot_.y += event.mouse_move().x_rel * speed_factor;
     }
     break;
   case gp::misc::Event::Type::MouseScroll: {
-    animate_ = false;
-
     const auto speed_factor = 0.1f;
     const auto zoom_amount = std::fabsf(event.mouse_scroll().vertical) * speed_factor;
     const auto zoom_direction = event.mouse_scroll().vertical < 0.0f;
@@ -49,6 +45,10 @@ void ModelScene::loop(const gp::misc::Event &event) {
     }
   } break;
   case gp::misc::Event::Type::Key:
+    if (event.key().action == gp::misc::Event::Action::Pressed &&
+        event.key().scan_code == gp::misc::Event::ScanCode::R) {
+      animate_ = !animate_;
+    }
     break;
   case gp::misc::Event::Type::DragDrop:
     break;

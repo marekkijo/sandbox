@@ -15,7 +15,8 @@ Both open `data/model.glb` unless given another file:
 build/ninja/loaders/loaders_assimp/Release/loaders_assimp --filename path/to/model.fbx --width 1280 --height 720
 ```
 
-The model turns by itself until it is clicked; dragging rotates it and the wheel zooms.
+The model turns by itself until it is dragged; dragging rotates it, the wheel zooms and `R` turns the turning by itself
+on and off.
 
 `loaders_assimp` needs C++ exceptions, so it is not built for the browser when they are turned off. Neither is part of
 the web gallery.

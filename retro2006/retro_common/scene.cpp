@@ -63,6 +63,7 @@ glm::mat4 Scene::projection() const {
 Painter &Scene::painter() { return *painter_; }
 
 void Scene::pointer_dragged(const glm::vec2 &delta) {
+  turning_ = glm::bvec3{false}; // turned by hand: it stays where it was put until a "Rotate" switch is turned on again
   rotation_.y += delta.x * degrees_per_unit;
   rotation_.x += delta.y * degrees_per_unit;
 }
