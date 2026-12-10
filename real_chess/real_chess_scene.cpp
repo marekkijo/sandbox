@@ -83,59 +83,11 @@ void afterTween(const tweener::TWEENid id, void *obj) {
   }
 }
 
-RealChessScene::RealChessScene() = default;
+RealChessScene::RealChessScene()
+    : demo::Scene{"RealChess"} {}
 
-void RealChessScene::loop(const gp::misc::Event &event) {
-  using gp::misc::Event;
-  switch (event.type()) {
-  case Event::Type::Init:
-    initialize(event.init().width, event.init().height);
-    break;
-  case Event::Type::Quit:
-    finalize();
-    break;
-  case Event::Type::Resize:
-    resize(event.resize().width, event.resize().height);
-    break;
-  case Event::Type::Redraw:
-    redraw();
-    swap_buffers();
-    // The Qt version generated the moves in a thread; here they are generated after the frame is shown.
-    if (genPending) {
-      genPending = false;
-      engine.genMoves();
-    }
-    break;
-  case Event::Type::MouseMove:
-    lastPos = {event.mouse_move().x, event.mouse_move().y};
-    break;
-  case Event::Type::MouseButton:
-    if (event.mouse_button().button == Event::MouseButton::Left) {
-      if (event.mouse_button().action == Event::Action::Pressed) {
-        mouse_press();
-      } else if (event.mouse_button().action == Event::Action::Released) {
-        mouse_release();
-      }
-    }
-    break;
-  case Event::Type::Key:
-    if (event.key().action == Event::Action::Pressed && event.key().scan_code == Event::ScanCode::Escape) {
-      request_close();
-    }
-    break;
-  default:
-    break;
-  }
-}
-
-void RealChessScene::initialize(const int width, const int height) {
+void RealChessScene::setup() {
   engine.setGenCallback(&afterGen, this);
-
-  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
-  glEnable(GL_DEPTH_TEST);
-  glDepthFunc(GL_LEQUAL);
-  glEnable(GL_BLEND);
-  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
   // A unit quad, stretched over each rectangle by the vertex shader.
   const std::array<GLfloat, 8> corners{0.0f, 0.0f, 1.0f, 0.0f, 1.0f, 1.0f, 0.0f, 1.0f};
@@ -156,12 +108,14 @@ void RealChessScene::initialize(const int width, const int height) {
 
   loadTextures();
   initObjects();
-  resize(width, height);
+
+  controls().pointer(demo::PointerInput::Tap, "Pick a piece, then a square");
+  controls().action("New game", [this]() { glButtonEvent(BID_AGAIN); }).keys(demo::Key::N);
 
   glButtonEvent(BID_AGAIN);
 }
 
-void RealChessScene::finalize() {
+void RealChessScene::teardown() {
   program_.reset();
   vbo_.reset();
   vao_.reset();
@@ -170,16 +124,29 @@ void RealChessScene::finalize() {
   }
 }
 
-void RealChessScene::resize(const int width, const int height) {
-  width_ = width;
-  height_ = height;
-  const auto side = std::min(width, height);
-  glViewport((width - side) / 2, (height - side) / 2, side, side);
+void RealChessScene::update(const float /*seconds*/) {
+  // The Qt version generated the moves in a thread; here they are generated once the frame that asked for them
+  // has been shown.
+  if (genPending) {
+    genPending = false;
+    engine.genMoves();
+  }
 }
 
-void RealChessScene::redraw() {
+void RealChessScene::draw() {
   tw.makeStep();
+
+  glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
+  glEnable(GL_DEPTH_TEST);
+  glDepthFunc(GL_LEQUAL);
+  glDisable(GL_CULL_FACE);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+  // The board is a square in the middle of the window.
+  const auto side = std::min(width(), height());
+  glViewport((width() - side) / 2, (height() - side) / 2, side, side);
+
   vao_->bind();
   program_->use();
   glActiveTexture(GL_TEXTURE0);
@@ -199,7 +166,22 @@ void RealChessScene::redraw() {
   if (!gfxList.empty()) {
     drawGFX();
   }
+  glDisable(GL_BLEND);
 }
+
+void RealChessScene::pointer_pressed(const glm::vec2 &position) {
+  lastPos = position;
+  mouse_press();
+}
+
+void RealChessScene::pointer_released(const glm::vec2 &position) {
+  lastPos = position;
+  mouse_release();
+}
+
+void RealChessScene::pointer_hovered(const glm::vec2 &position) { lastPos = position; }
+
+void RealChessScene::pointer_dragged(const glm::vec2 &delta) { lastPos += delta * pixel_density(); }
 
 void RealChessScene::mouse_press() { lastPress = lastPos; }
 
@@ -464,9 +446,9 @@ void RealChessScene::initObjects() {
 }
 
 glm::vec2 RealChessScene::to_scene(const glm::vec2 point) const {
-  const auto side = static_cast<float>(std::max(1, std::min(width_, height_)));
-  const auto x = (point.x - static_cast<float>(width_ - std::min(width_, height_)) / 2.0f) / side;
-  const auto y = (point.y - static_cast<float>(height_ - std::min(width_, height_)) / 2.0f) / side;
+  const auto side = static_cast<float>(std::max(1, std::min(width(), height())));
+  const auto x = (point.x - (static_cast<float>(width()) - side) / 2.0f) / side;
+  const auto y = (point.y - (static_cast<float>(height()) - side) / 2.0f) / side;
   return {(x * 2.0f - 1.0f) * scene_half_size, (1.0f - y * 2.0f) * scene_half_size};
 }
 

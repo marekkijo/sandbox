@@ -3,79 +3,38 @@
 #include <gp/gl/misc.hpp>
 
 #include <glm/gtc/matrix_transform.hpp>
-#include <glm/gtc/type_ptr.hpp>
+
+#include <algorithm>
 
 namespace wolf {
+namespace {
+using demo::Key;
+
+constexpr auto turning_speed = 66.0f;    // degrees per second
+constexpr auto degrees_per_unit = 0.25f; // of a drag
+constexpr auto min_distance = 30.0f;
+constexpr auto max_distance = 400.0f;
+} // namespace
+
 VoxelScene::VoxelScene(std::shared_ptr<SpriteVoxelizer> sprite_voxelizer)
-    : sprite_voxelizer_(std::move(sprite_voxelizer)) {}
+    : demo::Scene{"Sprite voxelizer"}
+    , sprite_voxelizer_(std::move(sprite_voxelizer)) {}
 
-void VoxelScene::loop(const gp::misc::Event &event) {
-  switch (event.type()) {
-  case gp::misc::Event::Type::Init:
-    initialize(event.init().width, event.init().height);
-    last_timestamp_ms_ = event.timestamp();
-
-    voxelize_sprite();
-    break;
-  case gp::misc::Event::Type::Quit:
-    finalize();
-    break;
-  case gp::misc::Event::Type::Resize:
-    resize(event.resize().width, event.resize().height);
-    break;
-  case gp::misc::Event::Type::Redraw:
-    animate(event.timestamp());
-    redraw();
-    swap_buffers();
-    break;
-  case gp::misc::Event::Type::MouseButton:
-    if (event.mouse_button().action == gp::misc::Event::Action::Pressed) {
-      if (event.mouse_button().button == gp::misc::Event::MouseButton::Left) {
-        animate_ = false;
-      } else if (event.mouse_button().button == gp::misc::Event::MouseButton::Right) {
-        voxelize_sprite();
-      }
-    }
-    break;
-  case gp::misc::Event::Type::MouseMove:
-    if (event.mouse_move().left_is_down()) {
-      const auto speed_factor = 0.1f;
-      camera_rot_.x += event.mouse_move().y_rel * speed_factor;
-      camera_rot_.y += event.mouse_move().x_rel * speed_factor;
-    }
-    break;
-  case gp::misc::Event::Type::MouseScroll: {
-    animate_ = false;
-    const auto speed_factor = 0.1f;
-    const auto zoom_amount = std::fabsf(event.mouse_scroll().vertical) * speed_factor;
-    const auto zoom_direction = event.mouse_scroll().vertical < 0.0f;
-    if (zoom_direction) {
-      camera_pos_ *= 1.0f + zoom_amount;
-    } else {
-      camera_pos_ *= 1.0f - zoom_amount;
-    }
-  } break;
-  default:
-    break;
-  }
-}
-
-void VoxelScene::initialize(const int width, const int height) {
-  glEnable(GL_DEPTH_TEST);
-  glFrontFace(GL_CCW);
-  glEnable(GL_CULL_FACE);
-  glCullFace(GL_BACK);
-  glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
-
-  camera_pos_ = glm::vec3{0.0f, 15.0f, 90.0f};
-  camera_rot_ = glm::vec3{0.0f, 0.0f, 0.0f};
-
-  resize(width, height);
-
+void VoxelScene::setup() {
   shader_program_ = gp::gl::create_shader_program("shaders/shader_program");
+
+  controls().pointer(demo::PointerInput::Drag, "Rotate");
+  controls().pointer(demo::PointerInput::Zoom, "Zoom");
+  controls()
+      .range("Sprite", sprite_number_, 1, static_cast<int>(sprite_voxelizer_->sprite_count()))
+      .keys(Key::Left, Key::Right)
+      .on_change([this]() { voxelize_sprite(); });
+  controls().toggle("Turn by itself", turning_).keys(Key::Space);
+
+  voxelize_sprite();
 }
 
-void VoxelScene::finalize() {
+void VoxelScene::teardown() {
   shader_program_.reset();
   size_ = 0;
   index_buffer_.reset();
@@ -83,65 +42,55 @@ void VoxelScene::finalize() {
   vao_.reset();
 }
 
-void VoxelScene::resize(const int width, const int height) {
-  glViewport(0, 0, width, height);
-  projection_ = glm::perspective(glm::radians(60.0f), static_cast<float>(width) / height, 0.1f, 1000.0f);
+void VoxelScene::pointer_dragged(const glm::vec2 &delta) {
+  turning_ = false;
+  model_rot_.x = std::clamp(model_rot_.x + delta.y * degrees_per_unit, -90.0f, 90.0f);
+  model_rot_.y += delta.x * degrees_per_unit;
 }
 
-void VoxelScene::animate(const std::uint64_t timestamp) {
-  const auto time_elapsed_ms = timestamp - last_timestamp_ms_;
+void VoxelScene::pointer_zoomed(const float factor) {
+  const auto distance = std::clamp(glm::length(camera_pos_) / factor, min_distance, max_distance);
+  camera_pos_ = glm::normalize(camera_pos_) * distance;
+}
 
-  if (animate_) {
-    const auto speed_factor = static_cast<float>(time_elapsed_ms) / 15.0f;
-    // camera_rot_.x += speed_factor;
-    camera_rot_.y += speed_factor;
+void VoxelScene::update(const float seconds) {
+  if (turning_) {
+    model_rot_.y += turning_speed * seconds;
   }
-
-  last_timestamp_ms_ = timestamp;
 }
 
-void VoxelScene::redraw() {
-  auto camera_rot_mat = glm::rotate(glm::mat4(1.0f), glm::radians(camera_rot_.x), glm::vec3(1.0f, 0.0f, 0.0f));
-  camera_rot_mat = glm::rotate(camera_rot_mat, glm::radians(camera_rot_.y), glm::vec3(0.0f, 1.0f, 0.0f));
-  camera_rot_mat = glm::rotate(camera_rot_mat, glm::radians(camera_rot_.z), glm::vec3(0.0f, 0.0f, 1.0f));
-
+void VoxelScene::draw() {
+  glEnable(GL_DEPTH_TEST);
+  glFrontFace(GL_CCW);
+  glEnable(GL_CULL_FACE);
+  glCullFace(GL_BACK);
+  glClearColor(0.15f, 0.15f, 0.15f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
 
-  shader_program_->use();
-  shader_program_->set_uniform("camera_rot", camera_rot_mat);
+  auto model_rot_mat = glm::rotate(glm::mat4(1.0f), glm::radians(model_rot_.x), glm::vec3(1.0f, 0.0f, 0.0f));
+  model_rot_mat = glm::rotate(model_rot_mat, glm::radians(model_rot_.y), glm::vec3(0.0f, 1.0f, 0.0f));
 
+  const auto aspect_ratio = static_cast<float>(width()) / static_cast<float>(std::max(height(), 1));
+  const auto projection = glm::perspective(glm::radians(60.0f), aspect_ratio, 0.1f, 1000.0f);
   const auto view = glm::lookAt(camera_pos_, glm::vec3(0, -1, 0), glm::vec3(0, 1, 0));
-  const auto viewport_mat = projection_ * view;
-  shader_program_->set_uniform("viewport", viewport_mat);
+
+  shader_program_->use();
+  shader_program_->set_uniform("camera_rot", model_rot_mat);
+  shader_program_->set_uniform("viewport", projection * view);
 
   if (vao_) {
     vao_->bind();
-    glDrawElements(GL_TRIANGLES, size_, GL_UNSIGNED_INT, 0);
+    glDrawElements(GL_TRIANGLES, size_, GL_UNSIGNED_INT, nullptr);
   }
 }
 
 void VoxelScene::voxelize_sprite() {
-  // Soldier model:
-  //
-  // const auto index = sprite_index_; // 50
-  // sprite_index_ += 8;
-  // sprite_voxelizer_->voxelize(index, index + 4, index + 2, index + 6);
-  sprite_voxelizer_->voxelize(sprite_index_, true);
-  sprite_index_ = (sprite_index_ + 1) % sprite_voxelizer_->sprite_count();
-  wipe_data();
+  sprite_voxelizer_->voxelize(static_cast<std::size_t>(sprite_number_ - 1), true);
   upload_data();
-}
-
-void VoxelScene::wipe_data() {
-  vao_.reset();
-  vertex_buffer_.reset();
-  index_buffer_.reset();
-  size_ = 0u;
 }
 
 void VoxelScene::upload_data() {
   vao_ = std::make_unique<gp::gl::VertexArrayObject>();
-
   vertex_buffer_ = std::make_unique<gp::gl::BufferObject>(GL_ARRAY_BUFFER);
   index_buffer_ = std::make_unique<gp::gl::BufferObject>(GL_ELEMENT_ARRAY_BUFFER);
 

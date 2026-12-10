@@ -3,11 +3,12 @@
 #include "cheng/chessengine.h"
 #include "tweener/tweener.h"
 
+#include <demo_kit/scene.hpp>
+
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
 #include <gp/gl/texture_object.hpp>
 #include <gp/gl/vertex_array_object.hpp>
-#include <gp/sdl/scene_3d.hpp>
 
 #include <glm/glm.hpp>
 
@@ -73,23 +74,26 @@ struct CHESSFigure {
   float fs{};
 };
 
-// RealChess (2010): the GLWidget of the Qt version, on gp::sdl::Scene3D. The game logic is the original one; the
+// RealChess (2010): the GLWidget of the Qt version, on demo::Scene. The game logic is the original one; the
 // selection buffer is replaced with coordinate math and the move generation thread with work done between frames.
-class RealChessScene : public gp::sdl::Scene3D {
+class RealChessScene : public demo::Scene {
 public:
   RealChessScene();
 
   friend void afterGen(void *pt);
   friend void afterTween(tweener::TWEENid id, void *obj);
 
-protected:
-  void loop(const gp::misc::Event &event) override;
-
 private:
-  void initialize(int width, int height);
-  void finalize();
-  void resize(int width, int height);
-  void redraw();
+  void setup() override;
+  void teardown() override;
+  void update(float seconds) override;
+  void draw() override;
+
+  void pointer_pressed(const glm::vec2 &position) override;
+  void pointer_released(const glm::vec2 &position) override;
+  void pointer_hovered(const glm::vec2 &position) override;
+  void pointer_dragged(const glm::vec2 &delta) override;
+
   void mouse_press();
   void mouse_release();
   void glButtonEvent(GLButton_ID id);
@@ -132,11 +136,9 @@ private:
   bool isGen{};
   bool genPending{};
   signed char selPool[2]{-1, -1};
-  glm::vec2 lastPos{};
+  glm::vec2 lastPos{}; // of the mouse or the finger, in pixels of the window
   glm::vec2 lastPress{};
 
-  int width_{};
-  int height_{};
   std::array<std::unique_ptr<gp::gl::TextureObject>, 29> textures_{};
   std::unique_ptr<gp::gl::VertexArrayObject> vao_{};
   std::unique_ptr<gp::gl::BufferObject> vbo_{};

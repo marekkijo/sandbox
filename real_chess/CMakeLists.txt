@@ -11,7 +11,7 @@ file(
   tweener/*.h)
 
 add_executable(real_chess ${SRC_FILES} ${ORIGINAL_FILES})
-target_link_libraries(real_chess gp)
+target_link_libraries(real_chess gp demo_kit)
 if(EMSCRIPTEN)
   target_link_options(real_chess PRIVATE "-sALLOW_MEMORY_GROWTH=1")
 endif()

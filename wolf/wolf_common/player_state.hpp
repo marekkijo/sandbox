@@ -16,7 +16,25 @@ public:
 
   void set_keyboard_state(std::shared_ptr<gp::misc::KeyboardState> keyboard_state);
   void set_noclip(bool noclip);
+  /**
+   * @brief Moves and turns the player by what the keyboard state says: up, down or W, S to move, left, right or A, D
+   * to turn.
+   */
   void animate(const std::uint64_t time_elapsed_ms);
+  /**
+   * @brief Moves and turns the player.
+   *
+   * @param seconds Time since the last call.
+   * @param forward From -1 (backward) to 1 (forward).
+   * @param strafe From -1 (to the left) to 1 (to the right).
+   * @param turn_rate From -1 (left) to 1 (right): how fast the player turns during this time.
+   * @param turn_angle An angle (in radians, positive to the right) to turn by at once, as from dragging.
+   */
+  void walk(const float seconds,
+            const float forward,
+            const float strafe,
+            const float turn_rate,
+            const float turn_angle = 0.0f);
 
   float orientation() const;
   glm::vec2 pos() const;
@@ -37,17 +55,12 @@ private:
   bool noclip_{false};
 
   float deduce_orientation(const RawMap &raw_map) const;
-  void animate_move_noclip(const std::uint64_t time_elapsed_ms);
-  void animate_move(const std::uint64_t time_elapsed_ms);
-  void animate_rot(const std::uint64_t time_elapsed_ms);
-
   int move_direction() const;
   int rot_direction() const;
 
   float resolved_x_collision(const float delta_x) const;
   float resolved_y_collision(const float delta_y) const;
 
-  glm::vec2 get_move_delta(const std::uint64_t time_elapsed_ms) const;
   SDL_FRect get_player_rect() const;
 };
 } // namespace wolf

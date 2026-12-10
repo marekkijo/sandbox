@@ -2,7 +2,7 @@ file(GLOB SRC_FILES CONFIGURE_DEPENDS *.cpp *.hpp)
 
 add_executable(wolf_sprite_voxelizer ${SRC_FILES})
 
-target_link_libraries(wolf_sprite_voxelizer wolf_common)
+target_link_libraries(wolf_sprite_voxelizer wolf_common demo_kit)
 target_link_libraries(wolf_sprite_voxelizer Boost::program_options)
 
 if(EMSCRIPTEN)
