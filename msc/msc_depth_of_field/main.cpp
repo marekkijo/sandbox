@@ -415,7 +415,7 @@ private:
   glm::vec2 cube_rotation_{};
   bool environment_{true}; // without it the scene floats in white, as in the original
   int background_{};       // index into msc::background_names()
-  float reflectivity_{0.25f};
+  float reflectivity_{0.35f};
   int density_{2};
   int instances_density_{-1};
   float dist_{views[CubeOfCubes].dist};
