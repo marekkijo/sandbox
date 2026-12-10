@@ -17,6 +17,7 @@ keyboard or fingers.
 | [`real_chess`](real_chess) | 2010 | Chess against the computer, with my own chess engine and animation library. Ported from Qt 4 |
 | [`wolf`](wolf) | 2024 to 2026 | A raycaster in the style of the shooters of the early 1990s, and a program that turns their flat sprites into voxel models |
 | [`ai`](ai) | 2024 to 2026 | A Pong paddle that teaches itself to play, by Q-learning or by neuroevolution, with the learning explained step by step |
+| [`glass`](glass) | 2026 | Light through glass, refracted as many times as it really is, with a different index for every wavelength; turbid and graded glass; caustics. A new take on the dispersion and metaballs demos of 2009 |
 | [`streaming`](streaming) | 2024 to 2026 | Streams a rendered scene as video over WebRTC from one program to another (desktop only) |
 
 ## Libraries
