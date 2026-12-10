@@ -4,10 +4,12 @@
 
 #include <SDL3/SDL.h>
 #include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
 
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -16,6 +18,21 @@ namespace real_chess {
 namespace {
 // The scene spans -6..6 in both directions, as glOrtho in rescaleSceneMap did.
 constexpr auto scene_half_size = 6.0f;
+
+constexpr auto drag_threshold = 8.0f; // window units before a press becomes a turn of the 3D board
+constexpr auto piece_radius = 0.42f;  // of the cylinder a piece is picked by in 3D
+
+// The colors of the captions of 2010.
+const LabelPart orange(const std::string &text) {
+  return {text, {1.0f, 0.78f, 0.32f}, {0.95f, 0.38f, 0.04f}, {0.32f, 0.1f, 0.0f}};
+}
+const LabelPart white_piece(const std::string &text) {
+  return {text, {1.0f, 1.0f, 1.0f}, {0.72f, 0.72f, 0.76f}, {0.04f, 0.04f, 0.05f}};
+}
+const LabelPart black_piece(const std::string &text) {
+  return {text, {0.38f, 0.38f, 0.42f}, {0.06f, 0.06f, 0.08f}, {0.92f, 0.92f, 0.92f}};
+}
+const LabelPart versus() { return {" vs. ", {1.0f, 0.4f, 0.4f}, {0.62f, 0.0f, 0.0f}, {0.14f, 0.0f, 0.0f}}; }
 
 bool inside(const glm::vec2 pt, const float x, const float y, const float w, const float h) {
   return pt.x >= x - w / 2.0f && pt.x <= x + w / 2.0f && pt.y >= y - h / 2.0f && pt.y <= y + h / 2.0f;
@@ -108,20 +125,56 @@ void RealChessScene::setup() {
   program_ = gp::gl::create_shader_program("shaders/quad");
   program_->use();
   program_->set_uniform("tex", 0);
-  program_->set_uniform(
-      "proj",
-      glm::ortho(-scene_half_size, scene_half_size, -scene_half_size, scene_half_size, -100.0f, 100.0f));
+  ortho_ = glm::ortho(-scene_half_size, scene_half_size, -scene_half_size, scene_half_size, -100.0f, 100.0f);
+  program_->set_uniform("proj", ortho_);
 
   loadTextures();
   initObjects();
 
+  chess3d_ = std::make_unique<Chess3D>(textures_[12].get());
+  labels_ = std::make_unique<Labels>("data/Sniglet-ExtraBold.ttf");
+  defineLabels();
+
+  // A round soft shadow, darkest in the middle.
+  constexpr auto shadow_size = 64;
+  std::vector<std::uint8_t> spot(shadow_size * shadow_size * 4);
+  for (auto y = 0; y < shadow_size; ++y) {
+    for (auto x = 0; x < shadow_size; ++x) {
+      const auto d = glm::length(glm::vec2{x + 0.5f, y + 0.5f} / (shadow_size / 2.0f) - 1.0f);
+      const auto a = std::clamp(1.0f - d, 0.0f, 1.0f);
+      auto *p = &spot[static_cast<std::size_t>(y * shadow_size + x) * 4];
+      p[0] = p[1] = p[2] = 255;
+      p[3] = static_cast<std::uint8_t>(255.0f * a * a);
+    }
+  }
+  shadow_ = std::make_unique<gp::gl::TextureObject>(GL_TEXTURE_2D);
+  shadow_->bind();
+  glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
+  shadow_->set_image(0, GL_RGBA8, shadow_size, shadow_size, 0, GL_RGBA, GL_UNSIGNED_BYTE, spot.data());
+  shadow_->set_parameter(GL_TEXTURE_MAG_FILTER, GL_LINEAR);
+  shadow_->set_parameter(GL_TEXTURE_MIN_FILTER, GL_LINEAR);
+  shadow_->set_parameter(GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
+  shadow_->set_parameter(GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
+
+  camera_.rotation = {52.0f, 0.0f};
+  camera_.distance = 15.0f;
+  camera_.min_distance = 7.0f;
+  camera_.max_distance = 30.0f;
+  camera_.field_of_view = 40.0f;
+
+  controls().choice("View", view_, {"2D (2010)", "3D: Khronos set", "3D: turned pieces"}).keys(demo::Key::V);
   controls().pointer(demo::PointerInput::Tap, "Pick a piece, then a square");
+  controls().pointer(demo::PointerInput::Drag, "Turn the board (3D)");
+  controls().pointer(demo::PointerInput::Zoom, "Zoom (3D)");
   controls().action("New game", [this]() { glButtonEvent(BID_AGAIN); }).keys(demo::Key::N);
 
   glButtonEvent(BID_AGAIN);
 }
 
 void RealChessScene::teardown() {
+  chess3d_.reset();
+  labels_.reset();
+  shadow_.reset();
   program_.reset();
   vbo_.reset();
   vao_.reset();
@@ -148,25 +201,48 @@ void RealChessScene::draw() {
   glDisable(GL_CULL_FACE);
   glEnable(GL_BLEND);
   glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  if (is3D()) {
+    glClearColor(0.035f, 0.04f, 0.07f, 1.0f);
+  }
   glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-  // The board is a square in the middle of the window.
+  // The board is a square in the middle of the window (the 3D view uses the whole window, the menus stay in the square).
   const auto side = std::min(width(), height());
-  glViewport((width() - side) / 2, (height() - side) / 2, side, side);
+  labels_->set_pixel_height(static_cast<int>(static_cast<float>(side) / (2.0f * scene_half_size)));
+  if (is3D()) {
+    draw3D();
+    glClear(GL_DEPTH_BUFFER_BIT);
+  }
 
   vao_->bind();
   program_->use();
   glActiveTexture(GL_TEXTURE0);
   setTexturing(true);
 
-  drawBoard();
-  if (isInit) {
-    if (buttList.empty() && isGen && isYourTurn()) {
-      drawChessHiLight();
+  if (is3D() && !buttList.empty()) {
+    // The curtain over the whole window.
+    glViewport(0, 0, width(), height());
+    program_->set_uniform("proj", glm::mat4{1.0f});
+    setTexturing(false);
+    setColor(0.0f, 0.0f, 0.0f, 0.6f);
+    drawQuad({-1.0f, -1.0f, 1.0f, 1.0f}, 0.0f, {0.0f, 0.0f, 1.0f, 1.0f});
+    setTexturing(true);
+  }
+  glViewport((width() - side) / 2, (height() - side) / 2, side, side);
+  program_->set_uniform("proj", ortho_);
+
+  if (!is3D()) {
+    drawBoard();
+    if (isInit) {
+      if (buttList.empty() && isGen && isYourTurn()) {
+        drawChessHiLight();
+      }
+      drawChess();
     }
-    drawChess();
   }
   if (!buttList.empty()) {
-    drawCurtain();
+    if (!is3D()) {
+      drawCurtain();
+    }
     drawButts();
   }
   if (!gfxList.empty()) {
@@ -177,17 +253,47 @@ void RealChessScene::draw() {
 
 void RealChessScene::pointer_pressed(const glm::vec2 &position) {
   lastPos = position;
+  drag_travel_ = 0.0f;
+  dragging_ = false;
   mouse_press();
 }
 
 void RealChessScene::pointer_released(const glm::vec2 &position) {
   lastPos = position;
-  mouse_release();
+  // A press that turned the board picks nothing.
+  if (!dragging_) {
+    mouse_release();
+  }
+  dragging_ = false;
 }
 
 void RealChessScene::pointer_hovered(const glm::vec2 &position) { lastPos = position; }
 
-void RealChessScene::pointer_dragged(const glm::vec2 &delta) { lastPos += delta * pixel_density(); }
+void RealChessScene::pointer_dragged(const glm::vec2 &delta) {
+  lastPos += delta * pixel_density();
+  if (!is3D()) {
+    return;
+  }
+  drag_travel_ += glm::length(delta);
+  if (drag_travel_ > drag_threshold) {
+    dragging_ = true;
+    camera_.rotate(delta);
+    camera_.rotation.x = std::clamp(camera_.rotation.x, 12.0f, 89.0f);
+  }
+}
+
+void RealChessScene::pointer_dragged_secondary(const glm::vec2 &delta) {
+  if (is3D()) {
+    camera_.rotate(delta);
+    camera_.rotation.x = std::clamp(camera_.rotation.x, 12.0f, 89.0f);
+  }
+}
+
+void RealChessScene::pointer_zoomed(const float factor) {
+  if (is3D()) {
+    camera_.zoom(factor);
+  }
+}
 
 void RealChessScene::mouse_press() { lastPress = lastPos; }
 
@@ -327,7 +433,9 @@ void RealChessScene::playGame(const bool firstSet) {
       figure.fx = float(figure.x) - 3.5f;
       figure.fy = float(figure.y) - 3.5f;
       figure.fs = 1.0f;
+      figure.from = figure.to = {figure.fx, figure.fy};
     }
+    face_player();
     genPending = true;
   } else {
     updateChess();
@@ -345,8 +453,10 @@ void RealChessScene::updateChess() {
     figure.x = figure.ch->x;
     figure.y = figure.ch->y;
     figure.fz = 3.0f;
+    figure.from = figure.to = {figure.fx, figure.fy};
     if (figure.live == figure.ch->live) {
       if (figure.ch->live) {
+        figure.to = {float(figure.x) - 3.5f, float(figure.y) - 3.5f};
         auto tmp = float(figure.x) - 3.5f;
         if (figure.fx != tmp) {
           tween.addParam(&figure.fx, tmp);
@@ -361,12 +471,14 @@ void RealChessScene::updateChess() {
     } else {
       // A captured piece goes to the side of the board, in two columns.
       if (white) {
-        tween.addParam(&figure.fx, engine.chboard.wtcount % 2 ? 5.5f : 4.5f);
-        tween.addParam(&figure.fy, float(-std::floor((engine.chboard.wtcount - 1) / 2.0f) + 3.5));
+        figure.to = {engine.chboard.wtcount % 2 ? 5.5f : 4.5f,
+                     float(-std::floor((engine.chboard.wtcount - 1) / 2.0f) + 3.5)};
       } else {
-        tween.addParam(&figure.fx, engine.chboard.btcount % 2 ? -5.5f : -4.5f);
-        tween.addParam(&figure.fy, float(std::floor((engine.chboard.btcount - 1) / 2.0f) - 3.5));
+        figure.to = {engine.chboard.btcount % 2 ? -5.5f : -4.5f,
+                     float(std::floor((engine.chboard.btcount - 1) / 2.0f) - 3.5)};
       }
+      tween.addParam(&figure.fx, figure.to.x);
+      tween.addParam(&figure.fy, figure.to.y);
       tween.addParam(&figure.fs, 0.75f);
       figure.fz = 4.0f;
     }
@@ -473,8 +585,51 @@ GLButton_ID RealChessScene::selectionButts(const glm::vec2 pt) const {
 // position) a target square of the selected piece, shifted by 8.
 void RealChessScene::selectionPools(const glm::vec2 pt, signed char *pool) const {
   pool[0] = pool[1] = -1;
-  const auto p = to_scene(pt);
   const auto from = engine.actMoveColor == COLOR_WHITE ? 0 : 16;
+  if (is3D()) {
+    // The nearest piece of the side to move that the ray hits, as an upright cylinder.
+    glm::vec3 o, d;
+    ray(pt, o, d);
+    const auto top = chess3d_->board_top(set3D());
+    auto best = std::numeric_limits<float>::max();
+    for (auto i = from; i < from + 16; ++i) {
+      const auto &figure = chTab[i];
+      if (!figure.live) {
+        continue;
+      }
+      const auto height = chess3d_->piece_height(set3D(), figure.type);
+      const auto center = glm::vec2{figure.fx, -figure.fy};
+      const auto oc = glm::vec2{o.x, o.z} - center;
+      const auto dd = glm::vec2{d.x, d.z};
+      const auto a = glm::dot(dd, dd);
+      const auto b = 2.0f * glm::dot(oc, dd);
+      const auto c = glm::dot(oc, oc) - piece_radius * piece_radius;
+      auto t = std::numeric_limits<float>::max();
+      if (a > 1e-8f && b * b - 4.0f * a * c >= 0.0f) {
+        const auto side_t = (-b - std::sqrt(b * b - 4.0f * a * c)) / (2.0f * a);
+        const auto y = o.y + side_t * d.y;
+        if (side_t > 0.0f && y >= top && y <= top + height) {
+          t = side_t;
+        }
+      }
+      if (t == std::numeric_limits<float>::max() && std::abs(d.y) > 1e-6f) {
+        const auto cap_t = (top + height - o.y) / d.y;
+        const auto p = glm::vec2{o.x + cap_t * d.x, o.z + cap_t * d.z};
+        if (cap_t > 0.0f && glm::length(p - center) <= piece_radius) {
+          t = cap_t;
+        }
+      }
+      if (t < best) {
+        best = t;
+        pool[0] = figure.x;
+        pool[1] = figure.y;
+      }
+    }
+    if (pool[0] != -1) {
+      return;
+    }
+  }
+  const auto p = to_board(pt);
   for (auto i = from; i < from + 16; ++i) {
     if (chTab[i].live && inside(p, chTab[i].fx, chTab[i].fy, 1.0f, 1.0f)) {
       pool[0] = chTab[i].x;
@@ -490,7 +645,7 @@ void RealChessScene::selectionMoves(const glm::vec2 pt, signed char *pool) const
   if (selPool[0] == -1 || selPool[1] == -1) {
     return;
   }
-  const auto p = to_scene(pt);
+  const auto p = to_board(pt);
   for (const auto &move : engine.chboard.pools[selPool[0]][selPool[1]]->prvmlist) {
     if (inside(p, float(move.dstx) - 3.5f, float(move.dsty) - 3.5f, 1.0f, 1.0f)) {
       pool[0] = move.dstx + 8;
@@ -579,17 +734,15 @@ void RealChessScene::drawButts() {
       setColor(0.0f, 0.75f, 0.0f, 0.75f);
       drawButtHiLight(butt);
     }
-    bindTexture(butt.texid);
     setColor(1.0f, 1.0f, 1.0f, 1.0f);
-    drawBlock(butt.x, butt.y, 21.0f, butt.w, butt.h);
+    drawLabelled(butt.texid, butt.x, butt.y, 21.0f, butt.w, butt.h);
   }
 }
 
 void RealChessScene::drawGFX() {
   for (const auto &gfx : gfxList) {
-    bindTexture(gfx.texid);
     setColor(1.0f, 1.0f, 1.0f, 1.0f);
-    drawBlock(gfx.x, gfx.y, 30.0f, gfx.w, gfx.h);
+    drawLabelled(gfx.texid, gfx.x, gfx.y, 30.0f, gfx.w, gfx.h);
   }
 }
 
@@ -626,4 +779,147 @@ void RealChessScene::setColor(const float r, const float g, const float b, const
 }
 
 void RealChessScene::setTexturing(const bool enabled) { program_->set_uniform("use_texture", enabled ? 1 : 0); }
+
+// The captions and the buttons with text: the texts and colors of the images of 2010, drawn from a font.
+void RealChessScene::defineLabels() {
+  labels_->define(16, {orange("Check")});
+  labels_->define(17, {orange("Checkmate")});
+  labels_->define(18, {orange("Stalemate")});
+  labels_->define(19, {white_piece("White wins")});
+  labels_->define(20, {black_piece("Black wins")});
+  labels_->define(21, {white_piece("CPU"), versus(), black_piece("CPU")});
+  labels_->define(22, {white_piece("Player"), versus(), black_piece("CPU")});
+  labels_->define(23, {white_piece("CPU"), versus(), black_piece("Player")});
+  labels_->define(24, {white_piece("Player"), versus(), black_piece("Player")});
+  labels_->define(25, {{"Easy", {0.62f, 1.0f, 0.5f}, {0.08f, 0.62f, 0.1f}, {0.0f, 0.16f, 0.0f}}});
+  labels_->define(26, {{"Normal", {0.5f, 0.6f, 1.0f}, {0.06f, 0.12f, 0.72f}, {0.95f, 0.95f, 1.0f}}});
+  labels_->define(27, {{"Hard", {1.0f, 0.42f, 0.42f}, {0.68f, 0.0f, 0.0f}, {1.0f, 1.0f, 1.0f}}});
+  labels_->define(28, {{"Again???", {0.5f, 0.6f, 1.0f}, {0.06f, 0.12f, 0.72f}, {0.95f, 0.95f, 1.0f}}});
+  labels_->define(29, {orange("Draw")});
+}
+
+// A label fitted into the rectangle with its own proportions, or the image of 2010 for the rest (the pieces of the
+// promotion buttons).
+void RealChessScene::drawLabelled(const int texid, const float x, const float y, const float z, const float w,
+                                  const float h) {
+  if (!labels_->has(texid)) {
+    bindTexture(texid);
+    drawBlock(x, y, z, w, h);
+    return;
+  }
+  const auto aspect = labels_->bind(texid);
+  const auto fitted_w = std::min(w, h * aspect);
+  drawBlock(x, y, z, fitted_w, fitted_w / aspect);
+}
+
+bool RealChessScene::is3D() const { return view_ != 0; }
+
+Chess3D::Set RealChessScene::set3D() const { return view_ == 2 ? Chess3D::Set::Turned : Chess3D::Set::Khronos; }
+
+glm::mat4 RealChessScene::view_proj() const {
+  const auto aspect = static_cast<float>(std::max(1, width())) / static_cast<float>(std::max(1, height()));
+  // On a tall screen the board is seen from further away, so that it still fits across.
+  auto camera = camera_;
+  if (aspect < 1.0f) {
+    camera.distance /= aspect;
+  }
+  return camera.projection(aspect, 0.5f, 200.0f) * camera.view();
+}
+
+glm::vec3 RealChessScene::eye() const {
+  const auto aspect = static_cast<float>(std::max(1, width())) / static_cast<float>(std::max(1, height()));
+  auto camera = camera_;
+  if (aspect < 1.0f) {
+    camera.distance /= aspect;
+  }
+  return glm::vec3{glm::inverse(camera.view()) * glm::vec4{0.0f, 0.0f, 0.0f, 1.0f}};
+}
+
+void RealChessScene::ray(const glm::vec2 point, glm::vec3 &origin, glm::vec3 &direction) const {
+  const auto ndc = glm::vec2{2.0f * point.x / static_cast<float>(std::max(1, width())) - 1.0f,
+                             1.0f - 2.0f * point.y / static_cast<float>(std::max(1, height()))};
+  const auto inverse = glm::inverse(view_proj());
+  auto near = inverse * glm::vec4{ndc, -1.0f, 1.0f};
+  auto far = inverse * glm::vec4{ndc, 1.0f, 1.0f};
+  near /= near.w;
+  far /= far.w;
+  origin = glm::vec3{near};
+  direction = glm::normalize(glm::vec3{far - near});
+}
+
+glm::vec2 RealChessScene::to_board(const glm::vec2 point) const {
+  if (!is3D()) {
+    return to_scene(point);
+  }
+  glm::vec3 o, d;
+  ray(point, o, d);
+  if (std::abs(d.y) < 1e-6f) {
+    return {100.0f, 100.0f};
+  }
+  const auto t = (chess3d_->board_top(set3D()) - o.y) / d.y;
+  if (t < 0.0f) {
+    return {100.0f, 100.0f};
+  }
+  const auto p = o + t * d;
+  return {p.x, -p.z};
+}
+
+// The player who plays alone sits at their side of the board.
+void RealChessScene::face_player() { camera_.rotation.y = playMode == BID_CPU_VS_PLAYER ? 180.0f : 0.0f; }
+
+void RealChessScene::draw3D() {
+  glViewport(0, 0, width(), height());
+  glEnable(GL_DEPTH_TEST);
+  glDepthMask(GL_TRUE);
+  glDisable(GL_BLEND);
+  const auto set = set3D();
+  const auto vp = view_proj();
+  const auto camera_position = eye();
+  chess3d_->draw_board(set, vp, camera_position);
+  const auto top = chess3d_->board_top(set);
+
+  // Shadows and highlights lie on the squares: the 2D drawing of the scene, laid onto the board.
+  const auto plane = glm::mat4{glm::vec4{1.0f, 0.0f, 0.0f, 0.0f}, glm::vec4{0.0f, 0.0f, -1.0f, 0.0f},
+                               glm::vec4{0.0f, 0.004f, 0.0f, 0.0f}, glm::vec4{0.0f, top + 0.003f, 0.0f, 1.0f}};
+  vao_->bind();
+  program_->use();
+  program_->set_uniform("proj", vp * plane);
+  glActiveTexture(GL_TEXTURE0);
+  setTexturing(true);
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+  glDepthMask(GL_FALSE);
+  if (isInit) {
+    shadow_->bind();
+    setColor(0.0f, 0.0f, 0.0f, 0.5f);
+    for (const auto &figure : chTab) {
+      drawBlock(figure.fx, figure.fy, 0.0f, 1.05f * figure.fs);
+    }
+    if (buttList.empty() && isGen && isYourTurn()) {
+      drawChessHiLight();
+    }
+  }
+  glDepthMask(GL_TRUE);
+  glDisable(GL_BLEND);
+
+  if (isInit) {
+    std::vector<Chess3D::Piece> pieces;
+    pieces.reserve(chTab.size());
+    for (const auto &figure : chTab) {
+      // A moving piece is lifted over the board, the knight higher, as a hand would.
+      auto hop = 0.0f;
+      const auto path = figure.to - figure.from;
+      const auto length2 = glm::dot(path, path);
+      if (length2 > 1e-4f) {
+        const auto t = std::clamp(glm::dot(glm::vec2{figure.fx, figure.fy} - figure.from, path) / length2, 0.0f, 1.0f);
+        hop = 4.0f * t * (1.0f - t) * (figure.type == TYPE_KNIGHT ? 1.0f : 0.45f);
+      }
+      pieces.push_back({figure.color, figure.type, glm::vec3{figure.fx, top + hop, -figure.fy}, figure.fs});
+    }
+    chess3d_->draw_pieces(set, vp, camera_position, pieces);
+  }
+
+  glEnable(GL_BLEND);
+  glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+}
 } // namespace real_chess

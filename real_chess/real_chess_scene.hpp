@@ -1,8 +1,11 @@
 #pragma once
 
 #include "cheng/chessengine.h"
+#include "chess_3d.hpp"
+#include "labels.hpp"
 #include "tweener/tweener.h"
 
+#include <demo_kit/orbit_camera.hpp>
 #include <demo_kit/scene.hpp>
 
 #include <gp/gl/buffer_object.hpp>
@@ -73,6 +76,9 @@ struct CHESSFigure {
   float fy{};
   float fz{};
   float fs{};
+  // Where the current move started and ends, for the hop of the 3D view.
+  glm::vec2 from{};
+  glm::vec2 to{};
 };
 
 // RealChess (2010): the GLWidget of the Qt version, on demo::Scene. The game logic is the original one; the
@@ -94,6 +100,8 @@ private:
   void pointer_released(const glm::vec2 &position) override;
   void pointer_hovered(const glm::vec2 &position) override;
   void pointer_dragged(const glm::vec2 &delta) override;
+  void pointer_dragged_secondary(const glm::vec2 &delta) override;
+  void pointer_zoomed(float factor) override;
 
   void mouse_press();
   void mouse_release();
@@ -106,6 +114,19 @@ private:
   void initObjects();
 
   glm::vec2 to_scene(glm::vec2 point) const;
+  // The point of the board under a pixel of the window, in the coordinates of to_scene (both views).
+  glm::vec2 to_board(glm::vec2 point) const;
+
+  // The 3D view (2026).
+  bool is3D() const;
+  Chess3D::Set set3D() const;
+  glm::mat4 view_proj() const;
+  glm::vec3 eye() const;
+  void ray(glm::vec2 point, glm::vec3 &origin, glm::vec3 &direction) const;
+  void draw3D();
+  void face_player();
+  void defineLabels();
+  void drawLabelled(int texid, float x, float y, float z, float w, float h);
   GLButton_ID selectionButts(glm::vec2 pt) const;
   void selectionPools(glm::vec2 pt, signed char *pool) const;
   void selectionMoves(glm::vec2 pt, signed char *pool) const;
@@ -144,5 +165,14 @@ private:
   std::unique_ptr<gp::gl::VertexArrayObject> vao_{};
   std::unique_ptr<gp::gl::BufferObject> vbo_{};
   std::unique_ptr<gp::gl::ShaderProgram> program_{};
+  glm::mat4 ortho_{1.0f};
+
+  int view_{}; // 0: the 2D view of 2010, 1: 3D with the Khronos set, 2: 3D with the turned pieces
+  demo::OrbitCamera camera_{};
+  std::unique_ptr<Chess3D> chess3d_{};
+  std::unique_ptr<Labels> labels_{};
+  std::unique_ptr<gp::gl::TextureObject> shadow_{}; // a soft round spot under each piece
+  float drag_travel_{};
+  bool dragging_{};
 };
 } // namespace real_chess
