@@ -1,8 +1,8 @@
 # Clouds
 
-A cloud I made long ago as a curiosity: a quite amateur approach that I thought up myself, without looking at the papers
-that already described how it is done, just to see how far my own idea would go. A proof of concept. Only
-[a video](https://www.youtube.com/watch?v=2GSG4ZeNZnM) is left, so this is a rebuild.
+A cloud I made as a student, sometime between 2006 and 2009, as a curiosity: a quite amateur approach that I thought up
+myself, without looking at the papers that already described how it is done, just to see how far my own idea would go. A
+proof of concept. Only [a video](https://www.youtube.com/watch?v=2GSG4ZeNZnM) is left, so this is a rebuild.
 
 The cloud is a cloud of points, each drawn as a blurred gaussian blob. The sprites are sorted from the back to the front,
 so the nearer ones are drawn over the farther ones. Every sprite has a normal of its own, the direction out of the
