@@ -15,16 +15,20 @@ constexpr auto max_frame_seconds = 0.1f; // a frame after a pause (a hidden brow
 
 // Blending can leave the alpha of the window below 1. In the browser the page would then show through
 // the canvas, so the alpha is set back to 1 before the frame is shown.
-// Scenes may set the clear color once, so it is kept.
+// Scenes may set the clear color once, so it is kept, and so is the scissor test.
 void make_opaque() {
   auto clear_color = std::array<GLfloat, 4>{};
   glGetFloatv(GL_COLOR_CLEAR_VALUE, clear_color.data());
+  const auto scissor = glIsEnabled(GL_SCISSOR_TEST);
   glDisable(GL_SCISSOR_TEST);
   glColorMask(GL_FALSE, GL_FALSE, GL_FALSE, GL_TRUE);
   glClearColor(0.0f, 0.0f, 0.0f, 1.0f);
   glClear(GL_COLOR_BUFFER_BIT);
   glColorMask(GL_TRUE, GL_TRUE, GL_TRUE, GL_TRUE);
   glClearColor(clear_color[0], clear_color[1], clear_color[2], clear_color[3]);
+  if (scissor == GL_TRUE) {
+    glEnable(GL_SCISSOR_TEST);
+  }
 }
 } // namespace
 
