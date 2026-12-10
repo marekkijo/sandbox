@@ -27,6 +27,8 @@ const char *pointer_name(const PointerInput input) {
     return "drag";
   case PointerInput::DragSecondary:
     return "drag2";
+  case PointerInput::DragBoth:
+    return "drag3";
   case PointerInput::Zoom:
     return "zoom";
   case PointerInput::Tap:

@@ -15,6 +15,18 @@ enum class Distribution {
   Flat      /**< A flattened ellipsoid, like a stratus */
 };
 
+/**
+ * @brief Ways to cover a sky with clouds.
+ */
+enum class SkyCover {
+  Scattered, /**< Cumulus clouds here and there */
+  Streets,   /**< Cumulus clouds in rows, as the wind lines them up */
+  Mackerel,  /**< Small puffs in a loose grid (altocumulus) */
+  Broken,    /**< A layer with large gaps, where a noise is high enough */
+  Overcast,  /**< A layer over the whole sky, with only a few gaps */
+  Cirrus     /**< Long, thin, curved streaks high up */
+};
+
 enum class Shading {
   Normals,   /**< By the normal of every sprite, as in the original */
   LightPath, /**< By how much cloud the light passes on its way to the sprite */
@@ -51,6 +63,11 @@ public:
   void generate(const Distribution distribution, const int count, const float radius, const std::uint32_t seed);
 
   /**
+   * @brief Places the points of many clouds over a sky, about eight radiuses across.
+   */
+  void generate_sky(const SkyCover cover, const int count, const float radius, const std::uint32_t seed);
+
+  /**
    * @brief Moves the points a little around where they were placed, so the cloud billows.
    */
   void billow(const float time, const float amount);
@@ -62,9 +79,15 @@ public:
 
   float radius() const;
 
+  /**
+   * @brief How far the points can reach from the center.
+   */
+  float extent() const;
+
 private:
   struct Point {
     glm::vec3 home;
+    glm::vec3 center; /**< The middle of the cloud the point belongs to: the normal points away from it */
     glm::vec3 position;
     glm::vec3 jitter;
     float size_seed;
@@ -78,6 +101,7 @@ private:
   std::vector<Sprite> sprites_{};
   std::vector<float> transmittance_{};
   float radius_{60.0f};
+  float extent_{96.0f};
 
   static constexpr int grid_size = 32;
   std::vector<float> grid_{};

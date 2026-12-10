@@ -34,9 +34,11 @@ private:
 
   void pointer_dragged(const glm::vec2 &delta) override;
   void pointer_dragged_secondary(const glm::vec2 &delta) override;
+  void pointer_dragged_both(const glm::vec2 &delta) override;
   void pointer_zoomed(const float factor) override;
 
   void regenerate();
+  void scene_changed();
   glm::vec3 light_position() const;
 
   Cloud cloud_{};
@@ -44,7 +46,10 @@ private:
   demo::OrbitCamera camera_{};
 
   int count_{6000};
+  int scene_{};
   int distribution_{1};
+  int sky_cover_{};
+  glm::mat4 cloud_turn_{1.0f}; /**< How the cloud is turned in the scene, by the left button */
   std::uint32_t seed_{2007};
   int shading_{};
   float softness_{1.0f};

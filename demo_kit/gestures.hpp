@@ -16,6 +16,7 @@ namespace demo {
  * | press, release       | left button        | one finger            |
  * | drag                 | left button drag   | one finger drag       |
  * | drag_secondary       | right button drag  | two finger drag       |
+ * | drag_both            | both buttons drag  | three finger drag     |
  * | zoom                 | wheel              | pinch                 |
  * | hover                | move, no buttons   | -                     |
  *
@@ -35,6 +36,11 @@ public:
   virtual void pointer_dragged(const glm::vec2 & /*delta*/) {}
 
   virtual void pointer_dragged_secondary(const glm::vec2 & /*delta*/) {}
+
+  /**
+   * @brief Both mouse buttons, or three fingers. A demo that does not tell this apart gets an ordinary drag.
+   */
+  virtual void pointer_dragged_both(const glm::vec2 &delta) { pointer_dragged(delta); }
 
   /**
    * @param factor Above 1 to zoom in, below 1 to zoom out; a wheel step is 1.1, a pinch is the ratio of the distance
@@ -70,6 +76,7 @@ private:
   Finger *find(const std::uint64_t id);
   float finger_distance() const;
   glm::vec2 finger_center() const;
+  glm::vec2 three_finger_center() const;
 
   glm::vec2 mouse_{};
   std::vector<Finger> fingers_{};

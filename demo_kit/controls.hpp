@@ -98,6 +98,7 @@ private:
 enum class PointerInput {
   Drag,          /**< Left mouse button drag, or one finger */
   DragSecondary, /**< Right mouse button drag, or two fingers */
+  DragBoth,      /**< Both mouse buttons drag, or three fingers */
   Zoom,          /**< Mouse wheel, or a pinch */
   Tap,           /**< Click or tap */
   Walk,          /**< W A S D and the arrow keys, or the two thumbs */
