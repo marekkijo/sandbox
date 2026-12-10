@@ -3,10 +3,10 @@
 // The thesis had two programs, lightingVertex and lightingFragment, with the same scene. Here they are one demo:
 // V switches between them, so the difference on the coarse (10 x 10) sphere is easy to see.
 
+#include <gp/gl/misc.hpp>
 #include <msc_common/demo_scene.hpp>
 #include <msc_common/mesh.hpp>
 #include <msc_common/movable_light.hpp>
-#include <msc_common/shader_utils.hpp>
 
 #include <gp/gl/shader_program.hpp>
 
@@ -34,9 +34,9 @@ private:
   void setup() override {
     sphere_ = std::make_unique<msc::Mesh>(msc::make_sphere(1.0f, 10, 10));
     light_cube_ = std::make_unique<msc::Mesh>(msc::make_cube(0.025f));
-    color_program_ = msc::create_program("shaders/common/color.vs", "shaders/common/color.fs");
-    vertex_program_ = msc::create_program("shaders/vertex_light.vs", "shaders/vertex_light.fs");
-    fragment_program_ = msc::create_program("shaders/fragment_light.vs", "shaders/fragment_light.fs");
+    color_program_ = gp::gl::create_shader_program("shaders/common/color.vs", "shaders/common/color.fs");
+    vertex_program_ = gp::gl::create_shader_program("shaders/vertex_light.vs", "shaders/vertex_light.fs");
+    fragment_program_ = gp::gl::create_shader_program("shaders/fragment_light.vs", "shaders/fragment_light.fs");
   }
 
   void teardown() override {
