@@ -182,5 +182,9 @@ private:
   float flight_yaw_delta_{};
   float flight_pitch_{};
   float flight_distance_{};
+  // What the flight last set, to tell the turns and zooms of the player during the flight from it.
+  glm::vec3 flight_written_{};
+  // The side to move the flight turns to.
+  decltype(engine.actMoveColor) flight_color_{};
 };
 } // namespace real_chess
