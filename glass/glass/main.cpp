@@ -277,9 +277,7 @@ public:
       tint_names.emplace_back(tint.name);
     }
 
-    controls()
-        .choice("Renderer", renderer_, {"Path tracing, spectral", "Ray tree, fast", "First refraction only (2009)"})
-        .keys(Key::R);
+    controls().choice("Renderer", renderer_, {"Path tracing", "Ray tree", "As in 2009"}).keys(Key::R);
     controls().choice("Shape", shape_, shape_names).keys(Key::Left, Key::Right);
     controls().toggle("Balls move", animate_).keys(Key::Space).when([this] { return shape_ == 0; });
     controls().choice("Material", material_, material_names).keys(Key::M).on_change([this] { apply_material(); });

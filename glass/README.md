@@ -11,18 +11,18 @@ direction up in the background. That mode is still here, to compare.
 
 Everything is traced per pixel in one fragment shader, [trace.fs](glass/shaders/trace.fs), compiled in three variants:
 
-- **Path tracing, spectral.** Every path carries a wavelength between 380 and 730 nm. At every surface it is reflected
+- **Path tracing** (spectral). Every path carries a wavelength between 380 and 730 nm. At every surface it is reflected
   or refracted with the probability the Fresnel equations give for that angle, totally reflected where Snell's law
   has no answer, and refracted with the index of its own wavelength. The colors are put together with the CIE 1931
   color matching functions, so a mix of all wavelengths is white and each one has its own hue. A path starts with four
   wavelengths spread over the range and keeps only the first at its first refraction (hero wavelength sampling), so
   the floor and reflections are free of color noise. Frames add up while nothing changes; the picture is noisy for
   a moment after every change.
-- **Ray tree, fast.** No randomness: for a few wavelengths spread over the range, every surface splits the ray into a
+- **Ray tree** (fast). No randomness: for a few wavelengths spread over the range, every surface splits the ray into a
   reflected and a refracted part, the stronger part is followed and the weaker one waits on a stack, until a budget
   of rays is spent. A turbid medium is only an approximation here: light is dimmed by the distance it travels and some
   of the surroundings are added in its place.
-- **First refraction only (2009).** The approximation of the old demos.
+- **As in 2009.** The first refraction only: the approximation of the old demos.
 
 The index of a material comes from two numbers found in any glass catalogue: the index at the yellow helium line
 (587.6 nm) and the Abbe number, which says how little the index changes across the spectrum. They give the two
