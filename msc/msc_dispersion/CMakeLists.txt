@@ -1,1 +1,1 @@
-add_msc_demo(msc_dispersion)
+add_msc_demo(msc_dispersion DATA cubemaps/lake)

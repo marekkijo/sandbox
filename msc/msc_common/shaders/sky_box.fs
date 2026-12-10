@@ -5,7 +5,8 @@ precision mediump float;
 in vec3 tex_coord;
 
 uniform samplerCube cube_decal;
+uniform float brightness;
 
 out vec4 frag_color;
 
-void main() { frag_color = texture(cube_decal, tex_coord); }
+void main() { frag_color = vec4(texture(cube_decal, tex_coord).rgb * brightness, 1.0); }

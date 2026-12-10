@@ -1,1 +1,1 @@
-add_msc_demo(msc_vertex_animation)
+add_msc_demo(msc_vertex_animation DATA textures)

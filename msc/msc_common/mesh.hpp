@@ -41,6 +41,14 @@ MeshData make_torus(const float inner_radius, const float outer_radius, const in
 MeshData make_cube(const float half_size);
 
 /**
+ * @brief One copy of a mesh drawn by Mesh::draw_instances(): where it is (attribute 3) and its color (attribute 4).
+ */
+struct MeshInstance {
+  glm::vec3 offset{};
+  glm::vec3 color{1.0f};
+};
+
+/**
  * @brief Mesh uploaded to the GPU, drawn as indexed triangles.
  */
 class Mesh {
@@ -48,6 +56,13 @@ public:
   explicit Mesh(const MeshData &data);
 
   void draw() const;
+
+  /**
+   * @brief Sets the copies that draw_instances() draws in one call.
+   */
+  void set_instances(const std::vector<MeshInstance> &instances);
+
+  void draw_instances() const;
 
   /**
    * @brief Draws the triangle edges as lines (glPolygonMode is not available in OpenGL ES).
@@ -59,7 +74,9 @@ private:
   gp::gl::BufferObject vertex_buffer_{GL_ARRAY_BUFFER};
   gp::gl::BufferObject index_buffer_{GL_ELEMENT_ARRAY_BUFFER};
   gp::gl::BufferObject edge_buffer_{GL_ELEMENT_ARRAY_BUFFER};
+  gp::gl::BufferObject instance_buffer_{GL_ARRAY_BUFFER};
   GLsizei size_{};
+  GLsizei instance_count_{};
   GLsizei edge_size_{};
 };
 } // namespace msc
