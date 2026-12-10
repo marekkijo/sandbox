@@ -209,6 +209,11 @@ const std::vector<Background> &backgrounds() {
   static const auto list = std::vector<Background>{
       {"Lake", "data/cubemaps/lake", {}, ".png", true},
       {"Church", "data/cubemaps/church", {}, ".png", true},
+      {"Meadow", "data/cubemaps/meadow"},
+      {"Beach", "data/cubemaps/beach"},
+      {"Snowy field", "data/cubemaps/snow"},
+      {"Shanghai at night", "data/cubemaps/shanghai"},
+      {"Leadenhall Market", "data/cubemaps/market"},
       {"Sunset", {}, &sunset},
       {"Studio", {}, &studio},
       {"Checkerboard", {}, &checkerboard},

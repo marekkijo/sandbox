@@ -20,8 +20,9 @@ from.
 
 In the four environment mapping demos (`msc_reflection`, `msc_refraction`, `msc_fresnel`, `msc_dispersion`) `V`
 changes the model (a torus, a sphere, three colored glass balls, the four balls of the original Fresnel demos, a torus
-knot or a rounded cube) and `B` the background: the two photographed cube maps or one of three generated ones (a sunset, a
-studio lit by soft boxes, a checkerboard room).
+knot or a rounded cube) and `B` the background: the lake and the church of the original demos, five newer panoramas
+from Poly Haven (a meadow, a beach, a snowy field, Shanghai at night, Leadenhall Market) or one of three generated ones (a
+sunset, a studio lit by soft boxes, a checkerboard room).
 
 The demos are built on [`demo_kit`](../demo_kit): each lists its controls in a panel (`Tab` hides it), with the keys
 above, and on its page of the web gallery. Dragging rotates the scene, and the wheel or a pinch zooms. The scene turns
@@ -46,5 +47,8 @@ normal map from the grid when it starts, as `normalMapGenerator` did.
 
 ## Credits
 
-The cube maps in `data/cubemaps` are by Emil Persson (Humus), <http://www.humus.name>, used under the terms in
-[`data/cubemaps/HUMUS_README.txt`](data/cubemaps/HUMUS_README.txt).
+The lake and church cube maps in `data/cubemaps` are by Emil Persson (Humus), <http://www.humus.name>, used under the
+terms in [`data/cubemaps/HUMUS_README.txt`](data/cubemaps/HUMUS_README.txt).
+
+The other photographed cube maps are made from [Poly Haven](https://polyhaven.com) panoramas (CC0), listed with their
+authors in [`data/cubemaps/POLYHAVEN.md`](data/cubemaps/POLYHAVEN.md).
