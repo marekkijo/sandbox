@@ -1,6 +1,6 @@
 #include "motion_blur.hpp"
 
-#include <gp/gl/shader.hpp>
+#include <gp/gl/misc.hpp>
 
 #include <algorithm>
 #include <memory>
@@ -55,14 +55,7 @@ bool attach(const gp::gl::Framebuffer &framebuffer, const gp::gl::TextureObject 
 } // namespace
 
 MotionBlur::MotionBlur() {
-  const auto vertex_shader = gp::gl::Shader{GL_VERTEX_SHADER, vertex_shader_code};
-  const auto fragment_shader = gp::gl::Shader{GL_FRAGMENT_SHADER, fragment_shader_code};
-  program_ = std::make_unique<gp::gl::ShaderProgram>();
-  program_->attach_shader(vertex_shader.id());
-  program_->attach_shader(fragment_shader.id());
-  program_->link();
-  program_->detach_shader(vertex_shader.id());
-  program_->detach_shader(fragment_shader.id());
+  program_ = gp::gl::create_shader_program_from_source(vertex_shader_code, fragment_shader_code);
 }
 
 void MotionBlur::begin(const int width, const int height) {

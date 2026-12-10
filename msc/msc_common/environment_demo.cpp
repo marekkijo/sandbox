@@ -1,6 +1,6 @@
 #include "environment_demo.hpp"
 
-#include "shader_utils.hpp"
+#include <gp/gl/misc.hpp>
 
 #include <glm/gtc/matrix_inverse.hpp>
 
@@ -11,7 +11,7 @@ EnvironmentDemo::EnvironmentDemo(std::string title, std::string fragment_shader)
 
 void EnvironmentDemo::setup() {
   environment_map_ = std::make_unique<EnvironmentMap>("data/cubemaps/lake");
-  program_ = create_program("shaders/common/environment_object.vs", "shaders/" + fragment_shader_);
+  program_ = gp::gl::create_shader_program("shaders/common/environment_object.vs", "shaders/" + fragment_shader_);
 }
 
 void EnvironmentDemo::teardown() {
