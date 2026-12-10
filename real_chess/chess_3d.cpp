@@ -312,8 +312,6 @@ Geometry turned_piece(const int type) {
   return geometry;
 }
 
-constexpr std::array<float, 6> turned_heights{1.7f, 1.45f, 1.05f, 1.3f, 1.25f, 0.8f};
-
 // The node of "A Beautiful Game" that stands for each piece, by CHESS_TYPE.
 constexpr std::array<const char *, 6> khronos_names{"King", "Queen", "Castle", "Knight", "Bishop", "Pawn_Body"};
 
@@ -369,11 +367,6 @@ float Chess3D::board_top(const Set which) const {
     return pieces.board_top;
   }
   return which == Set::Khronos ? 0.0166f / khronos_square : turned_board_top;
-}
-
-float Chess3D::piece_height(const Set which, const int type) const {
-  const auto &pieces = which == Set::Khronos ? khronos_ : turned_;
-  return pieces.loaded ? pieces.heights[static_cast<std::size_t>(type)] : 1.0f;
 }
 
 const gp::gl::TextureObject *Chess3D::texture(const std::string &path) {
@@ -580,7 +573,6 @@ void Chess3D::load_khronos(PieceSet &pieces) {
       add_node(pieces.pieces[static_cast<std::size_t>(color)][static_cast<std::size_t>(type)], node, origin, add_node,
                node, range);
       squares = std::min(squares, range.x);
-      pieces.heights[static_cast<std::size_t>(type)] = range.y - range.x;
     }
   }
   pieces.board_top = squares;
@@ -637,7 +629,6 @@ void Chess3D::load_turned(PieceSet &pieces) {
       v.normal.z = -v.normal.z;
     }
     pieces.pieces[1][static_cast<std::size_t>(type)].push_back(make_mesh(geometry.vertices, geometry.indices, ebony));
-    pieces.heights[static_cast<std::size_t>(type)] = turned_heights[static_cast<std::size_t>(type)];
   }
 }
 

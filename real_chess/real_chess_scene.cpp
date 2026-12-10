@@ -9,7 +9,6 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
-#include <limits>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -20,7 +19,6 @@ namespace {
 constexpr auto scene_half_size = 6.0f;
 
 constexpr auto drag_threshold = 8.0f; // window units before a press becomes a turn of the 3D board
-constexpr auto piece_radius = 0.42f;  // of the cylinder a piece is picked by in 3D
 constexpr auto pi = 3.14159265358979f;
 
 
@@ -570,54 +568,12 @@ GLButton_ID RealChessScene::selectionButts(const glm::vec2 pt) const {
   return BID_NOTHING;
 }
 
-// The square of a piece of the side to move under pt, or else (as the Qt version did, from the current mouse
+// The square of a piece of the side to move under pt (in 3D the square the ray meets on the board, so a piece in
+// front never hides one behind it), or else (as the Qt version did, from the current mouse
 // position) a target square of the selected piece, shifted by 8.
 void RealChessScene::selectionPools(const glm::vec2 pt, signed char *pool) const {
   pool[0] = pool[1] = -1;
   const auto from = engine.actMoveColor == COLOR_WHITE ? 0 : 16;
-  if (is3D()) {
-    // The nearest piece of the side to move that the ray hits, as an upright cylinder.
-    glm::vec3 o, d;
-    ray(pt, o, d);
-    const auto top = chess3d_->board_top(set3D());
-    auto best = std::numeric_limits<float>::max();
-    for (auto i = from; i < from + 16; ++i) {
-      const auto &figure = chTab[i];
-      if (!figure.live) {
-        continue;
-      }
-      const auto height = chess3d_->piece_height(set3D(), figure.type);
-      const auto center = glm::vec2{figure.fx, -figure.fy};
-      const auto oc = glm::vec2{o.x, o.z} - center;
-      const auto dd = glm::vec2{d.x, d.z};
-      const auto a = glm::dot(dd, dd);
-      const auto b = 2.0f * glm::dot(oc, dd);
-      const auto c = glm::dot(oc, oc) - piece_radius * piece_radius;
-      auto t = std::numeric_limits<float>::max();
-      if (a > 1e-8f && b * b - 4.0f * a * c >= 0.0f) {
-        const auto side_t = (-b - std::sqrt(b * b - 4.0f * a * c)) / (2.0f * a);
-        const auto y = o.y + side_t * d.y;
-        if (side_t > 0.0f && y >= top && y <= top + height) {
-          t = side_t;
-        }
-      }
-      if (t == std::numeric_limits<float>::max() && std::abs(d.y) > 1e-6f) {
-        const auto cap_t = (top + height - o.y) / d.y;
-        const auto p = glm::vec2{o.x + cap_t * d.x, o.z + cap_t * d.z};
-        if (cap_t > 0.0f && glm::length(p - center) <= piece_radius) {
-          t = cap_t;
-        }
-      }
-      if (t < best) {
-        best = t;
-        pool[0] = figure.x;
-        pool[1] = figure.y;
-      }
-    }
-    if (pool[0] != -1) {
-      return;
-    }
-  }
   const auto p = to_board(pt);
   for (auto i = from; i < from + 16; ++i) {
     if (chTab[i].live && inside(p, chTab[i].fx, chTab[i].fy, 1.0f, 1.0f)) {

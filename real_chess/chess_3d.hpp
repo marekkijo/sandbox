@@ -45,9 +45,6 @@ public:
   void draw_board(Set set, const glm::mat4 &view_proj, const glm::vec3 &eye);
   void draw_pieces(Set set, const glm::mat4 &view_proj, const glm::vec3 &eye, const std::vector<Piece> &pieces);
 
-  // The height of a piece, for picking it with a ray.
-  float piece_height(Set set, int type) const;
-
   struct Vertex {
     glm::vec3 position{};
     glm::vec3 normal{};
@@ -79,7 +76,6 @@ private:
     float board_top{};
     Model board{};
     std::array<std::array<Model, 6>, 2> pieces{}; // [color][type]
-    std::array<float, 6> heights{};
   };
 
   PieceSet &set(Set which);
