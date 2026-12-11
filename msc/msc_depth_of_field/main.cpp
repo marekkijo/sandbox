@@ -31,6 +31,9 @@ constexpr auto move_speed = 0.2f;           // units per second (0.005 every 25 
 constexpr auto rotation_speed = 0.25f;      // degrees per pixel, as in the original demo
 constexpr auto cube_rotation_speed = 0.25f; // degrees per pixel, as in the original demo
 constexpr auto zoom_move = 0.5f;            // units per doubling of a pinch
+constexpr auto lift_speed = 0.3f;           // units per second up or down
+constexpr auto min_height = -1.5f;
+constexpr auto max_height = 2.5f;
 constexpr auto max_iterations = 20;
 // The distance between the small cubes: every step down doubles their number along each edge of the big cube.
 constexpr auto steps = std::array{0.7f, 0.35f, 0.175f, 0.0875f};
@@ -73,6 +76,12 @@ public:
     using demo::Key;
     controls().range("Focal distance", dist_, 0.0f, 5.0f).keys(Key::L, Key::P).rate(0.4);
     controls().range("Focal range", dist_out_, 0.01f, 5.0f).keys(Key::K, Key::O).rate(0.4);
+    // The viewer can also go up and down, down to just above the floor where there is one.
+    controls()
+        .range("Height", height_, min_height, max_height)
+        .keys(Key::Z, Key::Q)
+        .rate(lift_speed)
+        .on_change([this]() { keep_above_floor(); });
     controls().range("Blur power", blur_power_, 0.0f, 0.1f).keys(Key::J, Key::I).rate(0.01);
     controls().range("Blur passes", iterations_, 0, max_iterations).keys(Key::H, Key::U);
     controls()
@@ -82,6 +91,7 @@ public:
           const auto &view = views[static_cast<std::size_t>(scene_)];
           scene_rotation_ = view.rotation;
           position_ = view.position;
+          height_ = -view.position.y;
           cube_rotation_ = {};
           dist_ = view.dist;
           dist_out_ = view.dist_out;
@@ -186,7 +196,8 @@ private:
   // The wheel or a pinch moves along the view direction, as W and S do.
   void pointer_zoomed(const float factor) override { move(std::log(factor) * zoom_move, 0.0f); }
 
-  // W / S move along the view direction and A / D sideways, in the horizontal plane, as in the original.
+  // W / S move along the view direction and A / D sideways, in the horizontal plane, as in the original; Q / Z (the
+  // Height control) move up and down.
   void animate(const float seconds) override {
     using gp::misc::Event;
     const auto keyboard = keyboard_state();
@@ -197,6 +208,13 @@ private:
     sideways += keyboard->is_down(Event::ScanCode::A) ? 1.0f : 0.0f;
     sideways -= keyboard->is_down(Event::ScanCode::D) ? 1.0f : 0.0f;
     move(forward * move_speed * seconds, sideways * move_speed * seconds);
+    keep_above_floor();
+  }
+
+  void keep_above_floor() {
+    if (scene_ == Spheres || scene_ == Colonnade) {
+      height_ = std::max(height_, floor_level + 0.03f);
+    }
   }
 
   void move(const float forward, const float sideways) {
@@ -245,7 +263,7 @@ private:
   void draw_scene(const glm::mat4 &projection) {
     auto view = glm::rotate(glm::mat4{1.0f}, glm::radians(scene_rotation_.x), glm::vec3{1.0f, 0.0f, 0.0f});
     view = glm::rotate(view, glm::radians(scene_rotation_.y), glm::vec3{0.0f, 1.0f, 0.0f});
-    view = glm::translate(view, position_);
+    view = glm::translate(view, glm::vec3{position_.x, -height_, position_.z});
 
     // The background is infinitely far, so the sky box shader writes the full blur into alpha.
     if (environment_) {
@@ -413,8 +431,9 @@ private:
   glm::vec2 scene_rotation_{views[CubeOfCubes].rotation};
   glm::vec3 position_{views[CubeOfCubes].position};
   glm::vec2 cube_rotation_{};
-  bool environment_{true}; // without it the scene floats in white, as in the original
-  int background_{};       // index into msc::background_names()
+  float height_{-views[CubeOfCubes].position.y}; // the viewer's height; position_.y is not used
+  bool environment_{true};                       // without it the scene floats in white, as in the original
+  int background_{};                             // index into msc::background_names()
   float reflectivity_{0.35f};
   int density_{2};
   int instances_density_{-1};
