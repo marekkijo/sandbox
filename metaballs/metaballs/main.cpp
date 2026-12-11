@@ -108,6 +108,7 @@ public:
 
     controls().choice("Material", material_, {"Glass", "Painted"}).keys(Key::V);
     controls().range("Balls", ball_count_, 2, static_cast<int>(paths.size())).keys(Key::Minus, Key::Equals);
+    controls().range("Threshold", threshold_, 0.3f, 3.0f).keys(Key::O, Key::P).rate(1.0);
     controls().range("Detail", detail_, 16, 80).keys(Key::LeftBracket, Key::RightBracket).step(8.0);
     controls().toggle("Balls move", moving_).keys(Key::Space);
     controls().range("Speed", speed_, 0.1f, 3.0f).keys(Key::Comma, Key::Period).rate(1.0);
@@ -161,22 +162,17 @@ private:
       field_.balls.push_back({glm::sin(path.start + path.pace * time_) * path_reach, path.radius, path.color});
       reach += path.radius * path.radius;
     }
-    // The field falls below the surface value this far from the nearest center, however the balls stand.
-    const auto half_size = path_reach + std::sqrt(reach);
+    // The field falls below the threshold this far from the nearest center, however the balls stand.
+    const auto half_size = path_reach + std::sqrt(reach / threshold_);
     const auto cell_size = 2.0f * half_size / static_cast<float>(detail_ - 2);
     const auto origin = glm::vec3{-half_size - cell_size};
 
     field_.sample(values_, detail_, origin, cell_size);
     vertices_.clear();
     const auto &triangles =
-        marching_cubes_.polygonize(values_,
-                                   detail_,
-                                   origin,
-                                   cell_size,
-                                   metaballs::Field::surface_value,
-                                   [this](const glm::vec3 &position) {
-                                     vertices_.push_back({position, field_.normal(position), field_.color(position)});
-                                   });
+        marching_cubes_.polygonize(values_, detail_, origin, cell_size, threshold_, [this](const glm::vec3 &position) {
+          vertices_.push_back({position, field_.normal(position), field_.color(position)});
+        });
     if (wireframe_) {
       lines_.clear();
       for (auto at = std::size_t{0}; at + 2 < triangles.size(); at += 3) {
@@ -221,6 +217,7 @@ private:
 
   int material_{Glass};
   int ball_count_{5};
+  float threshold_{metaballs::Field::surface_value};
   int detail_{48};
   bool moving_{true};
   float speed_{1.0f};
