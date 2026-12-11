@@ -1,13 +1,11 @@
 #pragma once
 
+#include "painter.hpp"
+#include "passes.hpp"
 #include "som.hpp"
 
 #include <demo_kit/orbit_camera.hpp>
 #include <demo_kit/scene.hpp>
-
-#include <gp/gl/buffer_object.hpp>
-#include <gp/gl/shader_program.hpp>
-#include <gp/gl/vertex_array_object.hpp>
 
 #include <glm/glm.hpp>
 
@@ -32,12 +30,6 @@ public:
   TspScene &operator=(const TspScene &) = delete;
 
 private:
-  struct Dot {
-    glm::vec3 position;
-    float size;
-    glm::vec4 color;
-  };
-
   void setup() override;
   void teardown() override;
   void update(const float seconds) override;
@@ -66,12 +58,28 @@ private:
   int city_near(const glm::vec2 &position) const;
   glm::vec2 to_window(const glm::vec3 &point) const;
 
-  void
-  draw_lines(const std::vector<glm::vec3> &points, const GLenum mode, const glm::mat4 &matrix, const glm::vec4 &color);
-  void draw_dots(const std::vector<Dot> &dots, const glm::mat4 &matrix);
+  /**
+   * @brief Puts back every effect as it was in the original.
+   */
+  void apply_look();
+  void set_blending(const int blending) const;
+  Stroke stroke(const glm::mat4 &matrix) const;
+  /**
+   * @brief The segments of a closed path through the points, each point with its colour; on the sphere along great
+   * circles.
+   */
+  std::vector<Segment> path(const std::vector<glm::vec3> &points, const std::vector<glm::vec4> &colors) const;
+  std::vector<Segment> path(const std::vector<glm::vec3> &points, const glm::vec4 &color) const;
+  std::vector<glm::vec4> ring_colors() const;
+  std::vector<Segment> globe_grid() const;
+  /**
+   * @brief The winner of the city under the pointer (or of the last iteration when stepping) and the neighbours it
+   * pulls.
+   */
+  void winner_parts(std::vector<Segment> &segments, std::vector<Dot> &dots) const;
+  void draw_trails(const glm::mat4 &matrix, const float seconds);
   void draw_text(const std::vector<std::string> &lines, const glm::vec2 &origin);
   void draw_chart();
-  std::vector<glm::vec3> on_sphere_path(const std::vector<glm::vec3> &points, const bool closed) const;
 
   std::vector<glm::vec3> cities_{};
   Som som_{};
@@ -111,12 +119,36 @@ private:
   float press_travel_{};
   bool pressed_{};
 
-  std::unique_ptr<gp::gl::ShaderProgram> line_program_{};
-  std::unique_ptr<gp::gl::ShaderProgram> dot_program_{};
-  std::unique_ptr<gp::gl::VertexArrayObject> line_vao_{};
-  std::unique_ptr<gp::gl::BufferObject> line_buffer_{};
-  std::unique_ptr<gp::gl::VertexArrayObject> dot_vao_{};
-  std::unique_ptr<gp::gl::BufferObject> dot_corners_{};
-  std::unique_ptr<gp::gl::BufferObject> dot_buffer_{};
+  // The panel of effects.
+  int panel_{};
+  int look_{};
+  int trails_{};
+  float trail_seconds_{1.5f};
+  int trail_colors_{};
+  float trail_brightness_{1.0f};
+  int blending_{};
+  int ring_coloring_{};
+  float line_width_{1.0f};
+  float neuron_size_{2.5f};
+  float city_size_{5.0f};
+  bool glow_{};
+  float glow_strength_{0.6f};
+  float glow_width_{10.0f};
+  bool flashes_{};
+  int background_{};
+  bool solid_globe_{};
+  int meridians_{12};
+  int parallels_{5};
+  float grid_brightness_{0.25f};
+
+  std::vector<glm::vec3> previous_neurons_{};
+  std::vector<float> neuron_speeds_{};
+  std::vector<float> city_flashes_{};
+  glm::mat4 previous_view_projection_{1.0f};
+  float frame_seconds_{};
+
+  Painter painter_{};
+  Trails trail_image_{};
+  Backdrop backdrop_{};
 };
 } // namespace tsp

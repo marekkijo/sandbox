@@ -18,3 +18,9 @@ the order of their winners along the ring gives the tour.
 - **A comparison**: nearest neighbour followed by 2-opt (reversing a stretch of the tour while that shortens it), with
   both lengths and the difference in percent, and a chart of the length of the network's tour over time.
 - **A sphere**: the same on a globe, distances along great circles.
+- **Effects**, in a panel of their own (P switches between the network and the effects): trails of the ring, its
+  neurons or all that moves, fading through a ramp of colours (blue, violet, orange to black; fire; ice; neon; or their
+  own colours), which stay on the plane or the turning sphere; normal, additive, screen or lighten blending; colours of
+  the ring by its order or by how fast each neuron moves; the width of the lines and the sizes of the neurons and the
+  cities; a glow; flashes of the cities as they pull; backgrounds; a solid globe and the density of its grid; and a few
+  looks that set all of these at once.
