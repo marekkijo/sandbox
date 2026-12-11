@@ -12,7 +12,8 @@ The source of that program is lost. Two things are left of it:
 Everything else is written again, so this is how the demo worked, not its code:
 
 - [field](metaballs_common/field.hpp): every ball adds radius² / distance² to a field; the surface is where the field
-  is 1.
+  reaches a threshold, 1 at the start. A lower threshold makes the balls bigger and merge from further away, a higher one
+  makes them smaller and keeps them apart.
 - [marching cubes](metaballs_common/marching_cubes.hpp) finds that surface every frame on a grid. The 256 ways a cube
   can be cut are worked out when the program starts, by following the surface around the faces of the cube, instead
   of the usual typed-in table. Vertices are shared between triangles and take their normals from the slope of the
@@ -25,6 +26,7 @@ Everything else is written again, so this is how the demo worked, not its code:
 | --- | --- |
 | Material: glass or painted | `V` |
 | Number of balls | `-` `=` |
+| Threshold of the surface | `O` `P` |
 | Detail of the grid | `[` `]` |
 | Balls move, speed | `Space`, `,` `.` |
 | Refraction ratio, dispersion, Fresnel factor, brightness (glass) | `K` `L`, `N` `M`, `J` `I`, `H` `U` |

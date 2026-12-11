@@ -54,7 +54,7 @@ what makes the caustics.
 | --- | --- |
 | Renderer | `R` |
 | Shape | `←` `→` |
-| Balls move (metaballs) | `Space` |
+| Balls move, blend (metaballs) | `Space`, `D` `E` |
 | Material | `M` |
 | Index of refraction, Abbe number (custom material) | `,` `.`, `;` `'` |
 | Medium | `N` |

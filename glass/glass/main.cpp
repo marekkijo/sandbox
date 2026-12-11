@@ -297,6 +297,7 @@ public:
     controls().choice("Renderer", renderer_, {"Path tracing", "Ray tree", "As in 2009"}).keys(Key::R);
     controls().choice("Shape", shape_, shape_names).keys(Key::Left, Key::Right);
     controls().toggle("Balls move", animate_).keys(Key::Space).when([this] { return shape_ == 0; });
+    controls().range("Blend", blend_, 0.05f, 1.0f).keys(Key::D, Key::E).rate(0.5).when([this] { return shape_ == 0; });
     controls().choice("Material", material_, material_names).keys(Key::M).on_change([this] { apply_material(); });
     controls()
         .range("Index of refraction", index_, 1.0f, 2.6f)
@@ -430,6 +431,7 @@ private:
     // Anything that changes the picture starts the adding up again.
     const auto state = std::vector<float>{static_cast<float>(renderer_),
                                           static_cast<float>(shape_),
+                                          blend_,
                                           index_,
                                           abbe_,
                                           static_cast<float>(medium_),
@@ -517,7 +519,7 @@ private:
     u.set("shape", std::min(shape_, static_cast<int>(sdf_shapes.size()) - 1));
     u.set("balls", balls);
     u.set("ball_count", static_cast<int>(ball_paths.size()));
-    u.set("smoothness", 0.45f);
+    u.set("smoothness", blend_);
     u.set("cauchy_a", cauchy.a);
     u.set("cauchy_b", cauchy.b);
     u.set("response_norm", response_norm_);
@@ -664,6 +666,7 @@ private:
   int medium_{0};
   float turbidity_{2.0f};
   float anisotropy_{0.3f};
+  float blend_{0.45f}; // how far apart the metaballs start to merge
   float graded_delta_{0.35f};
   float graded_depth_{0.5f};
   int tint_{0};
