@@ -4,6 +4,7 @@
 
 #include <demo_kit/orbit_camera.hpp>
 #include <demo_kit/scene.hpp>
+#include <demo_kit/walk_input.hpp>
 
 #include <gp/gl/buffer_object.hpp>
 #include <gp/gl/shader_program.hpp>
@@ -31,6 +32,7 @@ private:
   void teardown() override;
   void update(const float seconds) override;
   void draw() override;
+  void input(const gp::misc::Event &event) override;
 
   void pointer_dragged(const glm::vec2 &delta) override;
   void pointer_dragged_secondary(const glm::vec2 &delta) override;
@@ -40,10 +42,19 @@ private:
   void regenerate();
   void scene_changed();
   glm::vec3 light_position() const;
+  glm::vec3 fly_forward() const;
+  glm::mat4 view() const;
 
   Cloud cloud_{};
   Lighting lighting_{};
   demo::OrbitCamera camera_{};
+  demo::WalkInput walk_{};
+
+  // The cloudy sky is not turned: the eye flies through it, as in a first person game.
+  glm::vec3 fly_eye_{};
+  float fly_yaw_{};   /**< Degrees, 0 looks along -Z, positive to the right. */
+  float fly_pitch_{}; /**< Degrees, positive up. */
+  float fly_speed_{60.0f};
 
   int count_{6000};
   int scene_{};

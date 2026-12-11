@@ -8,6 +8,8 @@ The cloud is a cloud of points, each drawn as a blurred gaussian blob. The sprit
 so the nearer ones are drawn over the farther ones. Every sprite has a normal of its own, the direction out of the
 center of the cloud with a small random tilt for variety, and is lit by a point light that turns around the center: the
 side of the cloud facing the light is bright, the far side dark. Both the cloud and the light are turned with the mouse.
+In the cloudy sky the clouds and the sun stay in place and the eye flies through them instead: a drag looks around,
+W A S D or the arrows fly, Q and E go down and up.
 
 - **Points**: random in a sphere, denser in the middle, a cumulus of blobs on a flat base, where a 3D noise is high
   enough, a shell, a flattened stratus. Their number, the size and softness of the sprites and their opacity.

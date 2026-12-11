@@ -24,6 +24,7 @@ layout(location = 2) in vec4 color;
 
 uniform mat4 view;
 uniform mat4 projection;
+uniform float near_fade;
 
 out vec2 sprite_coord;
 out vec4 sprite_color;
@@ -34,6 +35,10 @@ void main() {
   gl_Position = projection * eye;
   sprite_coord = corner;
   sprite_color = color;
+  // Flying through the sky, a sprite fades out as the eye comes to it instead of filling the screen.
+  if (near_fade > 0.0) {
+    sprite_color.a *= clamp((-eye.z - 0.5 * position_size.w) / (near_fade * position_size.w), 0.0, 1.0);
+  }
 }
 )glsl";
 
@@ -61,12 +66,17 @@ void main() {
 )glsl";
 
 constexpr auto sky_vertex_shader = R"glsl(
+uniform mat4 inverse_view_projection;
+
 out vec2 tex_coord;
+out vec3 direction;
 
 void main() {
   vec2 corner = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2));
   tex_coord = corner;
   gl_Position = vec4(corner * 2.0 - 1.0, 0.0, 1.0);
+  vec4 far = inverse_view_projection * vec4(gl_Position.xy, 1.0, 1.0);
+  direction = far.xyz / far.w;
 }
 )glsl";
 
@@ -77,12 +87,19 @@ precision highp float;
 
 uniform vec3 top;
 uniform vec3 bottom;
+uniform bool world;
 
 in vec2 tex_coord;
+in vec3 direction;
 
 out vec4 frag_color;
 
-void main() { frag_color = vec4(mix(bottom, top, tex_coord.y), 1.0); }
+void main() {
+  // On the screen for one cloud; in the cloudy sky by the height of the direction looked in, so that the horizon stays
+  // where it is when the eye looks up or down.
+  float t = world ? clamp(0.5 + normalize(direction).y, 0.0, 1.0) : tex_coord.y;
+  frag_color = vec4(mix(bottom, top, t), 1.0);
+}
 )glsl";
 
 struct Sky {
@@ -160,15 +177,18 @@ CloudsScene::CloudsScene()
   c.range("Light height", light_elevation_, -89.0f, 89.0f);
   c.toggle("Show the light", show_light_).keys(Key::V);
   c.choice("Light", light_color_, {"White", "Sunset", "Cold"}).keys(Key::C);
-  c.choice("Sky", sky_, {"Turquoise", "Day", "Sunset", "Night"}).keys(Key::S);
+  c.choice("Sky", sky_, {"Turquoise", "Day", "Sunset", "Night"}).keys(Key::Y);
+  c.range("Flying speed", fly_speed_, 10.0f, 400.0f).when([this]() { return scene_ == 1; });
   c.action("Reset the view", [this]() {
      cloud_turn_ = glm::mat4{1.0f};
      scene_changed();
    }).keys(Key::Number0);
-  c.pointer(demo::PointerInput::Drag, "Turn the clouds");
+  c.pointer(demo::PointerInput::Drag, "Turn the cloud / look around (cloudy sky)");
   c.pointer(demo::PointerInput::DragSecondary, "Move the light around");
-  c.pointer(demo::PointerInput::DragBoth, "Turn the whole scene");
-  c.pointer(demo::PointerInput::Zoom, "Zoom");
+  c.pointer(demo::PointerInput::DragBoth, "Turn the whole scene (one cloud)");
+  c.pointer(demo::PointerInput::Zoom, "Zoom / fly forward (cloudy sky)");
+  c.pointer(demo::PointerInput::Walk, "Fly (cloudy sky)");
+  c.keys_help({Key::Q, Key::E}, "Down / up (cloudy sky)");
 
   regenerate();
 }
@@ -190,8 +210,11 @@ void CloudsScene::scene_changed() {
     camera_.rotation = {10.0f, 0.0f};
   } else {
     count_ = std::max(count_, 16000);
-    camera_.distance = 330.0f;
-    camera_.rotation = {-28.0f, 0.0f};
+    // Below the layer, looking up at it from where the turned camera used to be.
+    fly_eye_ = {0.0f, -155.0f, 291.0f};
+    fly_yaw_ = 0.0f;
+    fly_pitch_ = 28.0f;
+    cloud_turn_ = glm::mat4{1.0f};
   }
   regenerate();
 }
@@ -203,6 +226,19 @@ glm::vec3 CloudsScene::light_position() const {
   return distance * glm::vec3{std::cos(elevation) * std::sin(azimuth),
                               std::sin(elevation),
                               std::cos(elevation) * std::cos(azimuth)};
+}
+
+glm::vec3 CloudsScene::fly_forward() const {
+  const auto yaw = glm::radians(fly_yaw_);
+  const auto pitch = glm::radians(fly_pitch_);
+  return {std::cos(pitch) * std::sin(yaw), std::sin(pitch), -std::cos(pitch) * std::cos(yaw)};
+}
+
+glm::mat4 CloudsScene::view() const {
+  if (scene_ == 0) {
+    return camera_.view();
+  }
+  return glm::lookAt(fly_eye_, fly_eye_ + fly_forward(), glm::vec3{0.0f, 1.0f, 0.0f});
 }
 
 void CloudsScene::setup() {
@@ -251,12 +287,30 @@ void CloudsScene::update(const float seconds) {
   if (billow_) {
     cloud_.billow(time_, billow_amount_);
   }
+
+  const auto axes = walk_.axes(*keyboard_state());
+  const auto turn = walk_.take_turn();
+  if (scene_ != 1) {
+    return;
+  }
+  fly_yaw_ = std::fmod(fly_yaw_ + glm::degrees(turn) + axes.turn * 90.0f * seconds, 360.0f);
+  const auto forward = fly_forward();
+  const auto right = glm::normalize(glm::cross(forward, glm::vec3{0.0f, 1.0f, 0.0f}));
+  const auto &keyboard = *keyboard_state();
+  const auto up = (keyboard.is_down(Key::E) ? 1.0f : 0.0f) - (keyboard.is_down(Key::Q) ? 1.0f : 0.0f);
+  fly_eye_ += (forward * axes.forward + right * axes.strafe + glm::vec3{0.0f, up, 0.0f}) * fly_speed_ * seconds;
+}
+
+void CloudsScene::input(const gp::misc::Event &event) {
+  if (scene_ == 1) {
+    walk_.handle(event, glm::vec2{width(), height()} / pixel_density());
+  }
 }
 
 void CloudsScene::draw() {
   const auto w = static_cast<float>(width());
   const auto h = static_cast<float>(std::max(height(), 1));
-  const auto view = camera_.view();
+  const auto view = this->view();
   const auto projection = camera_.projection(w / h, 1.0f, 5000.0f);
   const auto eye = glm::vec3{
       glm::inverse(view) * glm::vec4{0.0f, 0.0f, 0.0f, 1.0f}
@@ -270,6 +324,9 @@ void CloudsScene::draw() {
   sky_program_->use();
   sky_program_->set_uniform("top", sky.top);
   sky_program_->set_uniform("bottom", sky.bottom);
+  sky_program_->set_uniform("world", scene_ == 1 ? 1 : 0);
+  sky_program_->set_uniform("inverse_view_projection",
+                            glm::inverse(projection * glm::mat4{glm::mat3{view}}));
   empty_vao_->bind();
   glDrawArrays(GL_TRIANGLES, 0, 3);
 
@@ -306,6 +363,7 @@ void CloudsScene::draw() {
   sprite_program_->set_uniform("view", view * cloud_turn_);
   sprite_program_->set_uniform("projection", projection);
   sprite_program_->set_uniform("softness", softness_);
+  sprite_program_->set_uniform("near_fade", scene_ == 1 ? 1.5f : 0.0f);
   sprite_vao_->bind();
   instances_->bind();
   instances_->set_data(static_cast<GLsizeiptr>(sprites.size() * sizeof(Sprite)), sprites.data(), GL_STREAM_DRAW);
@@ -316,6 +374,11 @@ void CloudsScene::draw() {
 }
 
 void CloudsScene::pointer_dragged(const glm::vec2 &delta) {
+  if (scene_ == 1) {
+    // Looking up and down; turning left and right comes from the walk input, as it does for the thumbs.
+    fly_pitch_ = std::clamp(fly_pitch_ - delta.y * 0.3f, -89.0f, 89.0f);
+    return;
+  }
   // The clouds turn about the axes of the screen, whatever way the camera looks: across for a sideways drag,
   // about the horizontal axis of the screen for an upward one.
   const auto camera_to_world = glm::mat3{glm::inverse(camera_.view())};
@@ -327,12 +390,26 @@ void CloudsScene::pointer_dragged(const glm::vec2 &delta) {
   cloud_turn_ = turn * cloud_turn_;
 }
 
-void CloudsScene::pointer_dragged_both(const glm::vec2 &delta) { camera_.rotate(delta); }
+void CloudsScene::pointer_dragged_both(const glm::vec2 &delta) {
+  if (scene_ == 1) {
+    pointer_dragged(delta);
+    return;
+  }
+  camera_.rotate(delta);
+}
 
 void CloudsScene::pointer_dragged_secondary(const glm::vec2 &delta) {
   light_azimuth_ += delta.x * 0.4f;
   light_elevation_ = std::clamp(light_elevation_ - delta.y * 0.4f, -89.0f, 89.0f);
 }
 
-void CloudsScene::pointer_zoomed(const float factor) { camera_.zoom(factor); }
+void CloudsScene::pointer_zoomed(const float factor) {
+  if (scene_ == 1) {
+    if (factor > 0.0f) {
+      fly_eye_ += fly_forward() * std::log(factor) * 150.0f;
+    }
+    return;
+  }
+  camera_.zoom(factor);
+}
 } // namespace clouds
