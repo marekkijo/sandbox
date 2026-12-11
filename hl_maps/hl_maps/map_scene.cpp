@@ -36,7 +36,6 @@ struct MapInfo {
 constexpr MapInfo map_infos[] = {
     {"new1.map", "Buttons and doors on hinges (2002)"},
     {"rakieta.map", "Rakieta: the rocket silo (2002)"},
-    {"newmap.map", "The big one: 1600 brushes, 256 lights (2002)"},
     {"newmap1.map", "Every weapon, a scientist and a script (2002)"},
     {"tommap01.map", "Two armies behind doors (2003)"},
     {"newmap2.map", "Guards against soldiers (2003)"},

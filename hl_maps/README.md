@@ -18,13 +18,13 @@ the game in one room.
   list or by tapping it, or fly through the level from where the player starts (`W` `A` `S` `D`, `Q` and `E` down and
   up).
 
-The folder of my old QuArK has fourteen text `.map` files; nine are here, the others are earlier copies of these or
-(`c1a0`) a level of the game itself. The rest of the maps are in QuArK's own binary formats and would need QuArK on
+The folder of my old QuArK has fourteen text `.map` files; eight are here, the others are earlier copies of these, a
+Quake 2 map that is not mine, or (`c1a0`) a level of the game itself. The rest of the maps are in QuArK's own binary formats and would need QuArK on
 Windows to export.
 
 | Directory | What it is |
 | --- | --- |
 | [`hl_map`](hl_map) | Reading `.map` files (entities, brushes, faces), brushes to polygons, the kinds of entities and their links. Tested |
-| [`hl_maps`](hl_maps) | The viewer, on [`demo_kit`](../demo_kit), with the nine maps in [`data/maps`](hl_maps/data/maps) |
+| [`hl_maps`](hl_maps) | The viewer, on [`demo_kit`](../demo_kit), with the eight maps in [`data/maps`](hl_maps/data/maps) |
 
 It runs in the browser at <https://marekkijo.github.io/demos/play.html?d=hl_maps>.
