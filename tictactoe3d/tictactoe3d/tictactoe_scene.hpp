@@ -24,7 +24,7 @@ namespace tictactoe3d {
 /**
  * @brief TicTacToe 3D: noughts and crosses in a cube, rebuilt from a video of the original. On the left the boards:
  * every plane of the cube that holds a line, laid out flat; a click on one opens it large, and a click on a cell
- * there places the mark. On the right, the cube in 3D (turned with the mouse) and the author.
+ * there places the mark. On the right, the cube in 3D (turned with the mouse) and the score.
  */
 class TicTacToeScene : public demo::Scene {
 public:
@@ -99,10 +99,11 @@ private:
   glm::vec3 cell_center(const int cell) const;
 
   void draw_cube();
-  void draw_star_or_ball(const Mark mark, const glm::mat4 &model, const float glow);
+  void draw_mark(const Mark mark, const glm::mat4 &model, const float glow);
+  void count_result();
   void draw_boards(std::vector<Quad> &quads);
   void draw_board(std::vector<Quad> &quads, const int plane, const Rect &rect, const bool large);
-  void draw_author();
+  void draw_info();
   void draw_quads(const std::vector<Quad> &quads);
   const Label &label(const std::string &text, const int font);
   void draw_text(const std::string &text, const int font, const glm::vec2 &position, const glm::vec4 &color);
@@ -115,14 +116,24 @@ private:
   int players_{};
   int level_{1};
   bool center_rule_{true};
-  bool show_author_{true};
+  bool show_info_{true};
+
+  struct Score {
+    int x_wins{};
+    int o_wins{};
+    int draws{};
+  };
+
+  Score score_{};
+  bool counted_{};                  /**< The result of this game is in the score */
+  Mark counted_winner_{Mark::None}; /**< and which result that was */
 
   std::vector<Plane> planes_{};
   int open_plane_{-1}; /**< The plane shown large, or -1 for all of them */
 
   Rect boards_rect_{};
   Rect cube_rect_{};
-  Rect author_rect_{};
+  Rect info_rect_{};
   std::vector<Rect> separators_{};
   float board_pitch_{};
   float board_size_{};
@@ -145,8 +156,8 @@ private:
   std::unique_ptr<gp::gl::ShaderProgram> shape_program_{};
   std::unique_ptr<gp::gl::ShaderProgram> text_program_{};
   std::unique_ptr<Mesh> rod_{};
-  std::unique_ptr<Mesh> ball_{};
-  std::unique_ptr<Mesh> star_{};
+  std::unique_ptr<Mesh> torus_{};
+  std::unique_ptr<Mesh> capsule_{};
   std::unique_ptr<Mesh> box_{};
   std::unique_ptr<gp::gl::VertexArrayObject> shape_vao_{};
   std::unique_ptr<gp::gl::BufferObject> shape_corners_{};

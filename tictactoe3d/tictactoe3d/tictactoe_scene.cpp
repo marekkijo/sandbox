@@ -262,7 +262,8 @@ TicTacToeScene::TicTacToeScene()
       .keys(Key::C)
       .when([this]() { return size_choice_ == 0; })
       .on_change([this]() { new_game(); });
-  c.toggle("Author", show_author_).keys(Key::A).on_change([this]() { layout(); });
+  c.toggle("Score panel", show_info_).keys(Key::I).on_change([this]() { layout(); });
+  c.action("Reset the score", [this]() { score_ = {}; }).keys(Key::Z);
   c.pointer(demo::PointerInput::Drag, "Turn the cube");
   c.pointer(demo::PointerInput::Zoom, "Zoom");
   c.pointer(demo::PointerInput::Tap, "Open a board, place a mark");
@@ -278,8 +279,8 @@ void TicTacToeScene::setup() {
   flat_program_ = gp::gl::create_shader_program_from_source(flat_vertex_shader, flat_fragment_shader);
   shape_program_ = gp::gl::create_shader_program_from_source(shape_vertex_shader, shape_fragment_shader);
   text_program_ = gp::gl::create_shader_program_from_source(text_vertex_shader, text_fragment_shader);
-  ball_ = std::make_unique<Mesh>(make_sphere(0.3f));
-  star_ = std::make_unique<Mesh>(make_star(0.44f));
+  torus_ = std::make_unique<Mesh>(make_torus(0.3f, 0.055f));
+  capsule_ = std::make_unique<Mesh>(make_capsule(0.8f, 0.06f));
   box_ = std::make_unique<Mesh>(make_box());
 
   shape_vao_ = std::make_unique<gp::gl::VertexArrayObject>();
@@ -326,8 +327,8 @@ void TicTacToeScene::teardown() {
   shape_corners_.reset();
   shape_vao_.reset();
   box_.reset();
-  star_.reset();
-  ball_.reset();
+  capsule_.reset();
+  torus_.reset();
   rod_.reset();
   text_program_.reset();
   shape_program_.reset();
@@ -340,6 +341,7 @@ void TicTacToeScene::resized(const int /*width*/, const int /*height*/) { layout
 
 void TicTacToeScene::new_game() {
   game_ = Game{size_choice_ + 3, center_rule_};
+  counted_ = false;
   placed_at_.assign(static_cast<std::size_t>(game_.cell_count()), -100.0f);
   hovered_cell_ = -1;
   hovered_plane_ = -1;
@@ -416,6 +418,7 @@ void TicTacToeScene::place(const int cell) {
 
 void TicTacToeScene::update(const float seconds) {
   time_ += seconds;
+  count_result();
   if (game_.over() || !computer_to_move()) {
     return;
   }
@@ -444,20 +447,20 @@ void TicTacToeScene::layout() {
     cube_rect_ = {0.0f, 0.0f, w, std::round(h * 0.42f)};
     separators_.push_back({0.0f, cube_rect_.height, w, line});
     boards_rect_ = {0.0f, cube_rect_.height + line, w, h - cube_rect_.height - line};
-    author_rect_ = {};
+    info_rect_ = {};
   } else {
-    // As the original: the boards on the left, the cube and the author on the right, between blue lines.
+    // As the original: the boards on the left, the cube and the score on the right, between blue lines.
     const auto left = std::round(w * 0.59f);
     boards_rect_ = {0.0f, 0.0f, left, h};
     separators_.push_back({left, 0.0f, line, h});
     const auto right = Rect{left + line, 0.0f, w - left - line, h};
-    if (show_author_) {
+    if (show_info_) {
       cube_rect_ = {right.x, 0.0f, right.width, std::round(h * 0.56f)};
       separators_.push_back({right.x, cube_rect_.height, right.width, line});
-      author_rect_ = {right.x, cube_rect_.height + line, right.width, h - cube_rect_.height - line};
+      info_rect_ = {right.x, cube_rect_.height + line, right.width, h - cube_rect_.height - line};
     } else {
       cube_rect_ = right;
-      author_rect_ = {};
+      info_rect_ = {};
     }
   }
 
@@ -481,9 +484,9 @@ void TicTacToeScene::layout() {
 }
 
 void TicTacToeScene::open_fonts() {
-  // Sizes for the author, from the room it has, and for the status line.
-  const auto pw = author_rect_.width;
-  const auto ph = author_rect_.height;
+  // Sizes for the score panel, from the room it has, and for the status line.
+  const auto pw = info_rect_.width;
+  const auto ph = info_rect_.height;
   auto sizes = std::vector<float>(FontCount, 0.0f);
   sizes[Small] = std::max(6.0f, std::min(ph * 0.04f, pw * 0.036f));
   sizes[Medium] = std::max(7.0f, std::min(ph * 0.055f, pw * 0.05f));
@@ -647,28 +650,55 @@ void TicTacToeScene::draw() {
             Status,
             {boards_rect_.x + margin, boards_rect_.y + margin * 0.6f},
             glm::vec4{0.9f, 0.9f, 0.9f, 1.0f});
-  const auto hint = open_plane_ < 0 ? std::string{"Click a board to open it"}
-                                    : std::string{"Click a cell to place the mark, beside the board to go back"};
-  draw_text(
-      hint,
-      Status,
-      {boards_rect_.x + margin, boards_rect_.y + boards_rect_.height - font_sizes_[Status] * 1.6f - margin * 0.4f},
-      hint_color);
+  // The hint in two lines when one is too wide for the left side.
+  auto hints = std::vector<std::string>{};
+  if (open_plane_ < 0) {
+    hints.emplace_back("Click a board to open it");
+  } else if (label("Click a cell to place the mark, beside the board to go back", Status).size.x <
+             boards_rect_.width - 2.0f * margin) {
+    hints.emplace_back("Click a cell to place the mark, beside the board to go back");
+  } else {
+    hints.emplace_back("Click a cell to place the mark,");
+    hints.emplace_back("beside the board to go back");
+  }
+  auto hint_y = boards_rect_.y + boards_rect_.height - margin * 0.4f -
+                font_sizes_[Status] * 1.6f * static_cast<float>(hints.size());
+  for (const auto &hint : hints) {
+    draw_text(hint, Status, {boards_rect_.x + margin, hint_y}, hint_color);
+    hint_y += font_sizes_[Status] * 1.6f;
+  }
 
-  draw_author();
+  draw_info();
 }
 
-void TicTacToeScene::draw_star_or_ball(const Mark mark, const glm::mat4 &model, const float glow) {
-  lit_program_->set_uniform("model", model);
+void TicTacToeScene::draw_mark(const Mark mark, const glm::mat4 &model, const float glow) {
   lit_program_->set_uniform("glow", glow);
+  lit_program_->set_uniform("shininess", 40.0f);
   if (mark == Mark::O) {
+    // Three rings: seen from the front, from above and from the side.
     lit_program_->set_uniform("color", o_color);
-    lit_program_->set_uniform("shininess", 40.0f);
-    ball_->draw();
+    lit_program_->set_uniform("model", model);
+    torus_->draw();
+    lit_program_->set_uniform("model", model * glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {1, 0, 0}));
+    torus_->draw();
+    lit_program_->set_uniform("model", model * glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {0, 1, 0}));
+    torus_->draw();
   } else {
+    // A cross in each of the three planes: six bars along the diagonals of the faces.
     lit_program_->set_uniform("color", x_color);
-    lit_program_->set_uniform("shininess", 20.0f);
-    star_->draw();
+    const auto quarter = glm::quarter_pi<float>();
+    const auto bars = std::array<glm::mat4, 6>{
+        glm::rotate(glm::mat4{1.0f}, quarter, {0, 0, 1}),
+        glm::rotate(glm::mat4{1.0f}, -quarter, {0, 0, 1}),
+        glm::rotate(glm::mat4{1.0f}, quarter, {1, 0, 0}),
+        glm::rotate(glm::mat4{1.0f}, -quarter, {1, 0, 0}),
+        glm::rotate(glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {0, 0, 1}), quarter, {1, 0, 0}),
+        glm::rotate(glm::rotate(glm::mat4{1.0f}, glm::half_pi<float>(), {0, 0, 1}), -quarter, {1, 0, 0}),
+    };
+    for (const auto &bar : bars) {
+      lit_program_->set_uniform("model", model * bar);
+      capsule_->draw();
+    }
   }
 }
 
@@ -716,7 +746,7 @@ void TicTacToeScene::draw_cube() {
     }
   }
 
-  // The marks: a red ball for O, a green star for X.
+  // The marks: three rings for O, three crosses for X.
   const auto &winning = game_.winning_line();
   for (auto cell = 0; cell < game_.cell_count(); ++cell) {
     const auto mark = game_.at(cell);
@@ -726,11 +756,9 @@ void TicTacToeScene::draw_cube() {
     const auto age = std::clamp((time_ - placed_at_[static_cast<std::size_t>(cell)]) / 0.35f, 0.0f, 1.0f);
     const auto wins = std::ranges::find(winning, cell) != winning.end();
     const auto glow = wins ? 0.3f + 0.3f * std::sin(time_ * 6.0f) : 0.0f;
-    const auto spin = mark == Mark::X ? glm::rotate(glm::mat4{1.0f}, time_ * 0.6f, {0, 1, 0}) : glm::mat4{1.0f};
-    draw_star_or_ball(mark,
-                      glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(cell)), glm::vec3{ease_out_back(age)}) *
-                          spin,
-                      glow);
+    draw_mark(mark,
+              glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(cell)), glm::vec3{ease_out_back(age)}),
+              glow);
   }
 
   // The cells of the board under the pointer (or the open one) as blue wire cubes, the cell under the pointer red.
@@ -869,62 +897,80 @@ void TicTacToeScene::draw_boards(std::vector<Quad> &quads) {
   }
 }
 
-void TicTacToeScene::draw_author() {
-  if (author_rect_.width <= 0.0f || author_rect_.height <= 0.0f) {
+void TicTacToeScene::count_result() {
+  // A game counts once when it ends; taking a move back out of the end takes its result back out of the score.
+  const auto add = [this](const Mark winner, const int sign) {
+    auto &count = winner == Mark::X ? score_.x_wins : (winner == Mark::O ? score_.o_wins : score_.draws);
+    count = std::max(count + sign, 0);
+  };
+  if (game_.over() && !counted_) {
+    counted_winner_ = game_.winner();
+    add(counted_winner_, 1);
+    counted_ = true;
+  } else if (!game_.over() && counted_) {
+    add(counted_winner_, -1);
+    counted_ = false;
+  }
+}
+
+void TicTacToeScene::draw_info() {
+  if (info_rect_.width <= 0.0f || info_rect_.height <= 0.0f) {
     return;
   }
-  const auto &r = author_rect_;
+  const auto &r = info_rect_;
   const auto white = glm::vec4{1.0f};
-  const auto x = r.x + r.width * 0.16f;
-  auto y = r.y + r.height * 0.05f;
-  draw_text("autor :", Small, {x, y}, white);
-  y += font_sizes_[Small] * 1.15f;
-  draw_text("MAREK KIJO", Big, {x, y}, white);
-  y += font_sizes_[Big] * 1.35f;
+  const auto grey = glm::vec4{0.65f, 0.65f, 0.7f, 1.0f};
+  const auto green = glm::vec4{x_color, 1.0f};
+  const auto red = glm::vec4{glm::min(o_color * 1.2f, glm::vec3{1.0f}), 1.0f};
+  const auto x = r.x + r.width * 0.1f;
+  const auto column = r.width * 0.27f;
+  auto y = r.y + r.height * 0.07f;
 
-  // A turning white plaque, as the one with the emblem of the university in the original.
-  const auto size =
-      std::min(r.width * 0.4f, r.y + r.height - y - font_sizes_[Medium] * 2.6f - font_sizes_[Small] * 2.6f);
-  if (size > 8.0f) {
-    const auto pixel_height = static_cast<float>(height());
-    glViewport(static_cast<GLint>(x),
-               static_cast<GLint>(pixel_height - y - size),
-               static_cast<GLsizei>(size),
-               static_cast<GLsizei>(size));
-    glClear(GL_DEPTH_BUFFER_BIT);
-    glEnable(GL_DEPTH_TEST);
-    glEnable(GL_CULL_FACE);
-    const auto view = glm::lookAt(glm::vec3{0.0f, 0.4f, 3.4f}, glm::vec3{0.0f}, glm::vec3{0.0f, 1.0f, 0.0f});
-    const auto projection = glm::perspective(glm::radians(35.0f), 1.0f, 0.1f, 20.0f);
-    const auto turn = glm::rotate(glm::mat4{1.0f}, time_ * 0.9f, {0, 1, 0});
-    lit_program_->use();
-    lit_program_->set_uniform("view_projection", projection * view);
-    lit_program_->set_uniform("camera", glm::vec3{0.0f, 0.4f, 3.4f});
-    lit_program_->set_uniform("glow", 0.0f);
-    lit_program_->set_uniform("shininess", 16.0f);
-    lit_program_->set_uniform("color", glm::vec3{0.92f});
-    lit_program_->set_uniform("model", glm::scale(turn, glm::vec3{0.75f, 1.0f, 0.16f}));
-    box_->draw();
-    // The emblem on both faces: a red shield with the two marks of the game on it.
-    lit_program_->set_uniform("color", glm::vec3{0.75f, 0.08f, 0.06f});
-    lit_program_->set_uniform("model", glm::scale(turn, glm::vec3{0.42f, 0.56f, 0.18f}));
-    box_->draw();
-    draw_star_or_ball(Mark::X, glm::scale(glm::translate(turn, {0.0f, 0.13f, 0.12f}), glm::vec3{0.32f}), 0.0f);
-    draw_star_or_ball(Mark::O, glm::scale(glm::translate(turn, {0.0f, -0.13f, -0.12f}), glm::vec3{0.32f}), 0.0f);
-    glDisable(GL_CULL_FACE);
-    glDisable(GL_DEPTH_TEST);
-    gp::gl::VertexArrayObject::unbind();
-    glViewport(0, 0, width(), height());
-    y += size + font_sizes_[Small] * 0.4f;
+  // The score of the games played since the demo started.
+  draw_text("SCORE", Medium, {x, y}, grey);
+  y += font_sizes_[Medium] * 1.3f;
+  draw_text("X " + std::to_string(score_.x_wins), Big, {x, y}, green);
+  draw_text("O " + std::to_string(score_.o_wins), Big, {x + column, y}, red);
+  draw_text("= " + std::to_string(score_.draws), Big, {x + 2.0f * column, y}, grey);
+  y += font_sizes_[Big] * 1.6f;
+
+  // This game: the cells taken and the lines each player can still win.
+  const auto games = score_.x_wins + score_.o_wins + score_.draws + (game_.over() ? 0 : 1);
+  draw_text("Game " + std::to_string(games) + ", cells taken " + std::to_string(game_.moves_made()) + " of " +
+                std::to_string(game_.cell_count()),
+            Small,
+            {x, y},
+            white);
+  y += font_sizes_[Small] * 1.9f;
+  auto open_x = 0;
+  auto open_o = 0;
+  for (const auto &line : game_.lines()) {
+    auto has_x = false;
+    auto has_o = false;
+    for (const auto cell : line) {
+      has_x = has_x || game_.at(cell) == Mark::X;
+      has_o = has_o || game_.at(cell) == Mark::O;
+    }
+    open_x += has_o ? 0 : 1;
+    open_o += has_x ? 0 : 1;
   }
+  draw_text("Lines still open, of " + std::to_string(game_.lines().size()), Small, {x, y}, grey);
+  y += font_sizes_[Small] * 1.4f;
+  draw_text("X " + std::to_string(open_x), Medium, {x, y}, green);
+  draw_text("O " + std::to_string(open_o), Medium, {x + column, y}, red);
+  y += font_sizes_[Medium] * 1.8f;
 
-  draw_text("STUDENT", Medium, {x, y}, white);
-  y += font_sizes_[Medium] * 1.1f;
-  draw_text("IV ROKU INFORMATYKI", Medium, {x, y}, white);
-  y += font_sizes_[Medium] * 1.25f;
-  draw_text("Uniwersytet Łódzki - wydział :", Small, {x, y}, white);
-  y += font_sizes_[Small] * 1.15f;
-  draw_text("Fizyki i Informatyki Stosowanej", Small, {x, y}, white);
+  // Who plays.
+  static constexpr auto players = std::array<const char *, 4>{"X: you, O: the computer",
+                                                              "X: the computer, O: you",
+                                                              "Two players",
+                                                              "The computer against itself"};
+  static constexpr auto levels = std::array<const char *, 3>{"easy", "normal", "hard"};
+  auto who = std::string{players[static_cast<std::size_t>(players_)]};
+  if (players_ != 2) {
+    who += std::string{" ("} + levels[static_cast<std::size_t>(level_)] + ")";
+  }
+  draw_text(who, Small, {x, y}, grey);
 }
 
 void TicTacToeScene::draw_quads(const std::vector<Quad> &quads) {
