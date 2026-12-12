@@ -22,7 +22,6 @@ constexpr auto brown = glm::vec3{0.52f, 0.27f, 0.04f};
 constexpr auto x_color = glm::vec3{0.1f, 0.78f, 0.1f};
 constexpr auto o_color = glm::vec3{0.82f, 0.04f, 0.04f};
 constexpr auto blue = glm::vec4{0.22f, 0.22f, 1.0f, 1.0f};
-constexpr auto hover_red = glm::vec4{0.85f, 0.08f, 0.08f, 1.0f};
 constexpr auto boards_background = glm::vec4{0.02f, 0.02f, 0.09f, 1.0f};
 constexpr auto board_hover_background = glm::vec4{0.06f, 0.06f, 0.22f, 1.0f};
 constexpr auto hint_color = glm::vec4{0.55f, 0.55f, 0.62f, 1.0f};
@@ -115,6 +114,55 @@ out vec4 frag_color;
 void main() { frag_color = color; }
 )glsl";
 
+// The walls of a lit cell: a mosaic of small tiles, each a little lighter or darker and more or less see-through,
+// with clear seams between them, as in the original.
+constexpr auto mosaic_vertex_shader = R"glsl(
+layout(location = 0) in vec3 position;
+layout(location = 1) in vec3 normal;
+
+uniform mat4 model;
+uniform mat4 view_projection;
+
+out vec3 local;
+out vec3 local_normal;
+
+void main() {
+  local = position;
+  local_normal = normal;
+  gl_Position = view_projection * model * vec4(position, 1.0);
+}
+)glsl";
+
+constexpr auto mosaic_fragment_shader = R"glsl(
+#ifdef GL_ES
+precision highp float;
+#endif
+
+uniform vec4 color;
+uniform float seed;
+
+in vec3 local;
+in vec3 local_normal;
+
+out vec4 frag_color;
+
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+
+void main() {
+  vec3 n = local_normal;
+  vec2 uv = abs(n.x) > 0.5 ? local.yz : (abs(n.y) > 0.5 ? local.zx : local.xy);
+  float face = dot(n, vec3(1.0, 3.0, 9.0));
+  vec2 g = (uv + 0.5) * 6.0;
+  vec2 id = floor(g);
+  vec2 f = fract(g);
+  float h = hash(id + vec2(seed * 7.13 + face * 3.7, seed * 1.91 - face));
+  float edge = min(min(f.x, 1.0 - f.x), min(f.y, 1.0 - f.y));
+  float tile = smoothstep(0.03, 0.1, edge);
+  vec3 rgb = color.rgb * mix(0.55, 1.35, h);
+  frag_color = vec4(rgb, color.a * tile * mix(0.45, 1.0, h));
+}
+)glsl";
+
 // Quads in pixels of the window; each one draws a shape found by its distance in pixels from the center.
 constexpr auto shape_vertex_shader = R"glsl(
 layout(location = 0) in vec2 corner;
@@ -180,7 +228,7 @@ void main() {
   } else if (quad_kind == 3) { // a bar with round ends, along the longer side
     vec2 a = half_size.x > half_size.y ? vec2(half_size.x - s, 0.0) : vec2(0.0, half_size.y - s);
     d = segment(p, -a, a) - s;
-  } else if (quad_kind == 4) { // the cell under the pointer: dark red streaks in a red frame
+  } else if (quad_kind == 4) { // the cell under the pointer: dark streaks in a frame, of the player's color
     d = box(p, half_size - 1.0);
     float u = (p.x - p.y) / s;
     float wave = sin(u * 9.0 + 2.5 * sin(p.x / s * 4.0 + p.y / s * 1.7) + 1.3 * sin(p.y / s * 9.0));
@@ -279,6 +327,7 @@ void TicTacToeScene::setup() {
   flat_program_ = gp::gl::create_shader_program_from_source(flat_vertex_shader, flat_fragment_shader);
   shape_program_ = gp::gl::create_shader_program_from_source(shape_vertex_shader, shape_fragment_shader);
   text_program_ = gp::gl::create_shader_program_from_source(text_vertex_shader, text_fragment_shader);
+  mosaic_program_ = gp::gl::create_shader_program_from_source(mosaic_vertex_shader, mosaic_fragment_shader);
   torus_ = std::make_unique<Mesh>(make_torus(0.3f, 0.055f));
   capsule_ = std::make_unique<Mesh>(make_capsule(0.8f, 0.06f));
   box_ = std::make_unique<Mesh>(make_box());
@@ -330,6 +379,7 @@ void TicTacToeScene::teardown() {
   capsule_.reset();
   torus_.reset();
   rod_.reset();
+  mosaic_program_.reset();
   text_program_.reset();
   shape_program_.reset();
   flat_program_.reset();
@@ -346,6 +396,13 @@ void TicTacToeScene::new_game() {
   hovered_cell_ = -1;
   hovered_plane_ = -1;
   open_plane_ = -1;
+  // A new tweener: the fades still running point into the old vectors.
+  tweener_ = std::make_unique<tweener::TWEENER>();
+  plane_light_.assign(static_cast<std::size_t>(game_.cell_count()), 0.0f);
+  cell_light_.assign(static_cast<std::size_t>(game_.cell_count()), 0.0f);
+  cell_tint_.assign(static_cast<std::size_t>(game_.cell_count()), glm::vec3{0.0f});
+  lit_plane_ = -1;
+  lit_cell_ = -1;
   computer_delay_ = computer_pause;
   camera_.distance = 0.8f + 1.15f * static_cast<float>(game_.size());
   make_planes();
@@ -416,8 +473,60 @@ void TicTacToeScene::place(const int cell) {
   }
 }
 
+glm::vec3 TicTacToeScene::hover_color() const {
+  if (hovered_cell_ < 0 || !game_.can_play(hovered_cell_) || computer_to_move()) {
+    return {0.35f, 0.35f, 0.38f};
+  }
+  return game_.turn() == Mark::X ? x_color : o_color;
+}
+
+void TicTacToeScene::update_highlights() {
+  if (lit_cell_ >= 0) {
+    // The cell under the pointer follows the player to move, also when it stays under the pointer.
+    cell_tint_[static_cast<std::size_t>(lit_cell_)] = hover_color();
+  }
+  const auto plane = open_plane_ >= 0 ? open_plane_ : hovered_plane_;
+  const auto cell = hovered_cell_;
+  if (plane == lit_plane_ && cell == lit_cell_) {
+    return;
+  }
+  // One fade for all that changes: what is left fades out while what comes fades in.
+  auto fade = tweener::TWEEN(300, tweener::OUT_QUAD);
+  auto in_old = std::vector<bool>(static_cast<std::size_t>(game_.cell_count()), false);
+  auto in_new = in_old;
+  if (lit_plane_ >= 0) {
+    for (const auto c : planes_[static_cast<std::size_t>(lit_plane_)].cells) {
+      in_old[static_cast<std::size_t>(c)] = true;
+    }
+  }
+  if (plane >= 0) {
+    for (const auto c : planes_[static_cast<std::size_t>(plane)].cells) {
+      in_new[static_cast<std::size_t>(c)] = true;
+    }
+  }
+  for (auto c = std::size_t{}; c < in_new.size(); ++c) {
+    if (in_old[c] != in_new[c]) {
+      fade.addParam(&plane_light_[c], in_new[c] ? 1.0f : 0.0f);
+    }
+  }
+  if (cell != lit_cell_) {
+    if (lit_cell_ >= 0) {
+      fade.addParam(&cell_light_[static_cast<std::size_t>(lit_cell_)], 0.0f);
+    }
+    if (cell >= 0) {
+      cell_tint_[static_cast<std::size_t>(cell)] = hover_color();
+      fade.addParam(&cell_light_[static_cast<std::size_t>(cell)], 1.0f);
+    }
+  }
+  tweener_->addTween(fade);
+  lit_plane_ = plane;
+  lit_cell_ = cell;
+}
+
 void TicTacToeScene::update(const float seconds) {
   time_ += seconds;
+  update_highlights();
+  tweener_->makeStep();
   count_result();
   if (game_.over() || !computer_to_move()) {
     return;
@@ -785,17 +894,54 @@ void TicTacToeScene::draw_cube() {
       }
     }
   };
-  const auto plane = open_plane_ >= 0 ? open_plane_ : hovered_plane_;
-  if (plane >= 0) {
-    for (const auto cell : planes_[static_cast<std::size_t>(plane)].cells) {
-      if (cell != hovered_cell_) {
-        wire_cube(cell, blue);
-      }
+
+  // Every lit cell: blue in the board, in the color of the player under the pointer, faded in and out.
+  struct Lit {
+    int cell;
+    glm::vec4 color;
+    float distance;
+  };
+
+  auto lit = std::vector<Lit>{};
+  for (auto cell = 0; cell < game_.cell_count(); ++cell) {
+    const auto c = static_cast<std::size_t>(cell);
+    const auto light = std::max(plane_light_[c], cell_light_[c]);
+    if (light < 0.004f) {
+      continue;
+    }
+    const auto rgb = glm::mix(glm::vec3{blue}, cell_tint_[c], cell_light_[c]);
+    lit.push_back({
+        cell,
+        glm::vec4{rgb, light},
+        glm::distance(camera_position, cell_center(cell))
+    });
+  }
+  glEnable(GL_BLEND);
+  glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
+  for (const auto &l : lit) {
+    wire_cube(l.cell, l.color);
+  }
+  // The walls, see-through mosaic: from the farthest cell to the nearest, the back walls of each before its front.
+  std::ranges::sort(lit, [](const Lit &a, const Lit &b) { return a.distance > b.distance; });
+  glDepthMask(GL_FALSE);
+  glEnable(GL_CULL_FACE);
+  mosaic_program_->use();
+  mosaic_program_->set_uniform("view_projection", view_projection);
+  for (const auto &l : lit) {
+    constexpr auto size = 0.86f;
+    mosaic_program_->set_uniform("model",
+                                 glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(l.cell)), glm::vec3{size}));
+    mosaic_program_->set_uniform("color", glm::vec4{glm::vec3{l.color}, l.color.a * 0.3f});
+    mosaic_program_->set_uniform("seed", static_cast<float>(l.cell));
+    for (const auto face : {GL_FRONT, GL_BACK}) {
+      glCullFace(face);
+      box_->draw();
     }
   }
-  if (hovered_cell_ >= 0) {
-    wire_cube(hovered_cell_, hover_red);
-  }
+  glCullFace(GL_BACK);
+  glDisable(GL_CULL_FACE);
+  glDepthMask(GL_TRUE);
+  glDisable(GL_BLEND);
 
   glDisable(GL_DEPTH_TEST);
   gp::gl::VertexArrayObject::unbind();
@@ -811,19 +957,21 @@ void TicTacToeScene::draw_board(std::vector<Quad> &quads, const int plane, const
   const auto &cells = planes_[static_cast<std::size_t>(plane)].cells;
 
   // The cell under the pointer, under the grid.
-  if (large && hovered_cell_ >= 0) {
+  // It fades in, and out once the pointer leaves it, in the color of the player to move.
+  if (large) {
     for (auto i = 0; i < n * n; ++i) {
-      if (cells[static_cast<std::size_t>(i)] == hovered_cell_) {
-        const auto free = game_.can_play(hovered_cell_) && !computer_to_move();
-        const auto x = rect.x + static_cast<float>(i % n) * cell + bar / 2.0f;
-        const auto y = rect.y + static_cast<float>(i / n) * cell + bar / 2.0f;
-        quads.push_back({
-            rect_of(x, y, cell - bar, cell - bar),
-            free ? hover_red : glm::vec4{0.35f, 0.35f, 0.38f, 1.0f},
-            Streaks,
-            0.0f
-        });
+      const auto c = static_cast<std::size_t>(cells[static_cast<std::size_t>(i)]);
+      if (cell_light_[c] < 0.004f) {
+        continue;
       }
+      const auto x = rect.x + static_cast<float>(i % n) * cell + bar / 2.0f;
+      const auto y = rect.y + static_cast<float>(i / n) * cell + bar / 2.0f;
+      quads.push_back({
+          rect_of(x, y, cell - bar, cell - bar),
+          glm::vec4{cell_tint_[c], cell_light_[c]},
+          Streaks,
+          0.0f
+      });
     }
   }
 

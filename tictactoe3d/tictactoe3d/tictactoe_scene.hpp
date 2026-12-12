@@ -13,6 +13,8 @@
 
 #include <SDL3_ttf/SDL_ttf.h>
 
+#include "tweener/tweener.h"
+
 #include <glm/glm.hpp>
 
 #include <map>
@@ -87,6 +89,15 @@ private:
   bool computer_to_move() const;
   void place(const int cell);
   void make_planes();
+  /**
+   * @brief Starts the fades of the highlights when the board under the pointer (or the open one) or the cell under
+   * the pointer changes: the old ones fade out while the new ones fade in, with the tweener.
+   */
+  void update_highlights();
+  /**
+   * @brief The color of the cell under the pointer: of the player to move, gray where no mark can go.
+   */
+  glm::vec3 hover_color() const;
 
   void layout();
   void open_fonts();
@@ -151,10 +162,18 @@ private:
   float time_{};
   std::vector<float> placed_at_{}; /**< When each cell got its mark, for the animation */
 
+  std::unique_ptr<tweener::TWEENER> tweener_{};
+  std::vector<float> plane_light_{};   /**< Per cell, 0 to 1: in the board under the pointer (or the open one) */
+  std::vector<float> cell_light_{};    /**< Per cell, 0 to 1: the cell under the pointer */
+  std::vector<glm::vec3> cell_tint_{}; /**< The color each cell lit up in, kept while it fades out */
+  int lit_plane_{-1};
+  int lit_cell_{-1};
+
   std::unique_ptr<gp::gl::ShaderProgram> lit_program_{};
   std::unique_ptr<gp::gl::ShaderProgram> flat_program_{};
   std::unique_ptr<gp::gl::ShaderProgram> shape_program_{};
   std::unique_ptr<gp::gl::ShaderProgram> text_program_{};
+  std::unique_ptr<gp::gl::ShaderProgram> mosaic_program_{};
   std::unique_ptr<Mesh> rod_{};
   std::unique_ptr<Mesh> torus_{};
   std::unique_ptr<Mesh> capsule_{};
