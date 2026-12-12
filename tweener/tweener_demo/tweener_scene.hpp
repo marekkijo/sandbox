@@ -65,6 +65,7 @@ private:
   void update(float seconds) override;
   void draw() override;
   void pointer_pressed(const glm::vec2 &position) override;
+  void pointer_hovered(const glm::vec2 &position) override;
 
   void start_curves();
   void sample_curves();
@@ -74,8 +75,14 @@ private:
   SDL_FRect curve_cell(int easing) const;
   void draw_curves();
   void draw_point();
-  void draw_plot(const SDL_FRect &box, const Curve &curve, int easing, bool show_label, float time);
+  void draw_plot(const SDL_FRect &box, const Curve &curve, int easing, bool show_label, float time,
+                 std::uint32_t fill);
   SDL_FRect point_area() const;
+  // The curve of the chosen easing in the corner of the Point view; a tap on it goes back to the Curves view.
+  SDL_FRect corner_plot() const;
+  // The easing under the pointer in the Curves view, or -1.
+  int curve_at(glm::vec2 position) const;
+  void frame(const SDL_FRect &box, float thickness) const;
 
   void set_color(std::uint32_t rgb, std::uint8_t alpha = 255) const;
   void polyline(const std::vector<glm::vec2> &points, const SDL_FRect &box) const;
@@ -99,6 +106,7 @@ private:
   glm::vec2 point_{0.5f, 0.5f};        // in 0..1 of the point area
   glm::vec2 point_linear_{0.5f, 0.5f};
   glm::vec2 target_{0.5f, 0.5f};
+  glm::vec2 pointer_{-1.0f, -1.0f};   // where the mouse is, for the highlight of what a tap would do
   std::vector<glm::vec2> trail_{};
   float idle_{};                       // seconds since the point stopped
 
