@@ -21,6 +21,8 @@ constexpr std::array<const char *, TweenerScene::easing_count> easing_names{
 // Midnight, the colors of the web page.
 constexpr std::uint32_t background = 0x0b1020;
 constexpr std::uint32_t panel = 0x141b33;
+constexpr std::uint32_t panel_hover = 0x1f2850;
+constexpr std::uint32_t corner_fill = 0x070a16; // the corner plot of the Point view, darker than the area under it
 constexpr std::uint32_t grid = 0x2a3358;
 constexpr std::uint32_t text_dim = 0x8b93b8;
 constexpr std::uint32_t text_bright = 0xe6e9f5;
@@ -34,6 +36,10 @@ constexpr auto plot_max = 1.5f;
 constexpr auto pause_seconds = 0.8f;
 constexpr auto idle_seconds = 1.5f;
 constexpr std::size_t trail_length = 90u;
+
+bool inside(const SDL_FRect &box, const glm::vec2 p) {
+  return p.x >= box.x && p.y >= box.y && p.x < box.x + box.w && p.y < box.y + box.h;
+}
 
 glm::vec2 plot_point(const SDL_FRect &box, const glm::vec2 sample) {
   return {box.x + sample.x * box.w, box.y + box.h * (1.0f - (sample.y - plot_min) / (plot_max - plot_min))};
@@ -79,7 +85,9 @@ void TweenerScene::setup() {
       .when([this]() { return view_ == 1; });
   controls().range("Duration (s)", duration_, 0.3f, 4.0f).step(0.1).keys(demo::Key::Minus, demo::Key::Equals);
   controls().toggle("Compare with LINEAR", compare_).keys(demo::Key::L).when([this]() { return view_ == 1; });
-  controls().pointer(demo::PointerInput::Tap, "Curves: open an easing in the Point view; Point: send the point there");
+  controls().pointer(demo::PointerInput::Tap,
+                     "Curves: open an easing in the Point view; Point: send the point there, or tap the curve in the "
+                     "corner to go back");
 
   start_curves();
 }
@@ -154,17 +162,20 @@ void TweenerScene::update(const float seconds) {
 }
 
 void TweenerScene::pointer_pressed(const glm::vec2 &position) {
+  pointer_ = position;
   if (view_ == 0) {
     // A tap on a curve opens the Point view with that easing.
-    for (auto i = 0; i < easing_count; ++i) {
-      const auto cell = curve_cell(i);
-      if (position.x >= cell.x && position.x < cell.x + cell.w && position.y >= cell.y && position.y < cell.y + cell.h) {
-        easing_ = i;
-        view_ = 1;
-        idle_ = 0.0f;
-        return;
-      }
+    if (const auto easing = curve_at(position); easing >= 0) {
+      easing_ = easing;
+      view_ = 1;
+      idle_ = 0.0f;
     }
+    return;
+  }
+  // A tap on the curve in the corner goes back to all the curves.
+  const auto corner = corner_plot();
+  if (inside(corner, position)) {
+    view_ = 0;
     return;
   }
   const auto area = point_area();
@@ -173,6 +184,18 @@ void TweenerScene::pointer_pressed(const glm::vec2 &position) {
   }
   const auto target = glm::vec2{(position.x - area.x) / area.w, (position.y - area.y) / area.h};
   send_point(glm::clamp(target, glm::vec2{0.0f}, glm::vec2{1.0f}));
+}
+
+void TweenerScene::pointer_hovered(const glm::vec2 &position) { pointer_ = position; }
+
+int TweenerScene::curve_at(const glm::vec2 position) const {
+  for (auto i = 0; i < easing_count; ++i) {
+    const auto cell = curve_cell(i);
+    if (inside(cell, position)) {
+      return i;
+    }
+  }
+  return -1;
 }
 
 void TweenerScene::send_point(const glm::vec2 target) {
@@ -229,14 +252,20 @@ SDL_FRect TweenerScene::curve_cell(const int easing) const {
 }
 
 void TweenerScene::draw_curves() {
+  const auto hovered = curve_at(pointer_);
   for (auto i = 0; i < easing_count; ++i) {
-    draw_plot(curve_cell(i), curves_[static_cast<std::size_t>(i)], i, true, time_);
+    draw_plot(curve_cell(i), curves_[static_cast<std::size_t>(i)], i, true, time_, i == hovered ? panel_hover : panel);
+    if (i == hovered) {
+      set_color(accent);
+      frame(curve_cell(i), 1.5f * pixel_density());
+    }
   }
 }
 
 void TweenerScene::draw_plot(
-    const SDL_FRect &cell, const Curve &curve, const int easing, const bool show_label, const float time) {
-  set_color(panel);
+    const SDL_FRect &cell, const Curve &curve, const int easing, const bool show_label, const float time,
+    const std::uint32_t fill) {
+  set_color(fill);
   SDL_RenderFillRect(renderer()->sdl_renderer(), &cell);
 
   const auto density = pixel_density();
@@ -284,6 +313,27 @@ SDL_FRect TweenerScene::point_area() const {
   return {margin, margin, static_cast<float>(width()) - 2.0f * margin, static_cast<float>(height()) - 2.0f * margin};
 }
 
+SDL_FRect TweenerScene::corner_plot() const {
+  const auto area = point_area();
+  const auto density = pixel_density();
+  const auto plot_w = std::min(220.0f * density, area.w * 0.4f);
+  const auto plot_h = plot_w * 0.75f;
+  return SDL_FRect{area.x + area.w - plot_w - 8.0f * density, area.y + area.h - plot_h - 8.0f * density, plot_w,
+                   plot_h};
+}
+
+// A frame inside the box, in the current color.
+void TweenerScene::frame(const SDL_FRect &box, const float thickness) const {
+  auto *sdl = renderer()->sdl_renderer();
+  const auto sides = std::array<SDL_FRect, 4>{
+      SDL_FRect{box.x, box.y, box.w, thickness},
+      SDL_FRect{box.x, box.y + box.h - thickness, box.w, thickness},
+      SDL_FRect{box.x, box.y, thickness, box.h},
+      SDL_FRect{box.x + box.w - thickness, box.y, thickness, box.h},
+  };
+  SDL_RenderFillRects(sdl, sides.data(), static_cast<int>(sides.size()));
+}
+
 void TweenerScene::draw_point() {
   const auto area = point_area();
   const auto density = pixel_density();
@@ -315,12 +365,17 @@ void TweenerScene::draw_point() {
   set_color(accent);
   disc(to_screen(point_), 7.0f * density);
 
-  // The chosen easing, its curve in the corner.
-  const auto plot_w = std::min(220.0f * density, area.w * 0.4f);
-  const auto plot_h = plot_w * 0.75f;
-  const auto cell = SDL_FRect{area.x + area.w - plot_w - 8.0f * density, area.y + area.h - plot_h - 8.0f * density,
-                              plot_w, plot_h};
-  draw_plot(cell, curves_[static_cast<std::size_t>(easing_)], easing_, true, time_);
+  // The chosen easing, its curve in the corner: darker than the area and framed, lit under the mouse, since a tap
+  // on it goes back to all the curves.
+  const auto cell = corner_plot();
+  const auto hovered = inside(cell, pointer_);
+  draw_plot(cell, curves_[static_cast<std::size_t>(easing_)], easing_, true, time_,
+            hovered ? panel_hover : corner_fill);
+  set_color(hovered ? accent : grid);
+  frame(cell, (hovered ? 2.0f : 1.5f) * density);
+  if (hovered) {
+    text("< all curves", cell.x, cell.y - 18.0f * density, accent_light);
+  }
 
   text(std::string{"tweener::"} + easing_names[static_cast<std::size_t>(easing_)], area.x + 10.0f * density,
        area.y + 8.0f * density, text_bright);
