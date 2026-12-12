@@ -90,8 +90,8 @@ private:
   void place(const int cell);
   void make_planes();
   /**
-   * @brief Starts the fades of the highlights when the board under the pointer (or the open one) or the cell under
-   * the pointer changes: the old ones fade out while the new ones fade in, with the tweener.
+   * @brief Starts the animations of the highlights when the board under the pointer (or the open one) or the cell
+   * under the pointer changes: the new ones grow (OUT_BACK) while the old ones shrink to nothing, with the tweener.
    */
   void update_highlights();
   /**
@@ -163,9 +163,10 @@ private:
   std::vector<float> placed_at_{}; /**< When each cell got its mark, for the animation */
 
   std::unique_ptr<tweener::TWEENER> tweener_{};
-  std::vector<float> plane_light_{};   /**< Per cell, 0 to 1: in the board under the pointer (or the open one) */
-  std::vector<float> cell_light_{};    /**< Per cell, 0 to 1: the cell under the pointer */
-  std::vector<glm::vec3> cell_tint_{}; /**< The color each cell lit up in, kept while it fades out */
+  std::vector<float>
+      plane_light_{};               /**< Per cell, the size, 0 to 1: in the board under the pointer (or the open one) */
+  std::vector<float> cell_light_{}; /**< Per cell, the size, 0 to 1: the cell under the pointer */
+  std::vector<glm::vec3> cell_tint_{}; /**< The color each cell lit up in, kept while it shrinks */
   int lit_plane_{-1};
   int lit_cell_{-1};
 
