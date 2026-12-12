@@ -28,6 +28,9 @@ precision highp samplerCube;
 #ifndef MESH
 #define MESH 0
 #endif
+#ifndef SHAPE
+#define SHAPE 0
+#endif
 
 const float PI = 3.14159265358979;
 const float FLOOR_Y = -1.0;
@@ -64,7 +67,6 @@ uniform vec3 light_position;
 uniform float light_radius;
 uniform vec3 light_radiance;
 
-uniform int shape;
 uniform vec4 balls[8];
 uniform int ball_count;
 uniform float smoothness;
@@ -82,6 +84,14 @@ uniform float graded_depth; // how deep under the surface it grows (signed dista
 
 uniform int max_bounces;
 uniform int wavelengths; // ray tree
+uniform int step_budget; // see steps_left
+
+// How many more steps (of ray marching, of the graded medium, nodes and triangles of a mesh) one trace may take. A
+// browser hangs, or loses the WebGL context, when a draw runs for long, so no pixel may take a lot longer than
+// others whatever the settings: a trace out of steps ends where it is.
+int steps_left = 0;
+
+bool out_of_steps() { return steps_left <= 0; }
 
 #if MESH
 uniform sampler2D mesh_triangles; // 3 texels a triangle: the corners
@@ -292,35 +302,33 @@ float diamond(vec3 p) {
   return d;
 }
 
+// The shape is chosen when the shader is compiled: shape_distance() is inlined many times, and a shader with all the
+// shapes in every copy takes long to compile.
 float shape_distance(vec3 p) {
-  if (shape == 0) { // metaballs
-    float d = 1e9;
-    for (int i = 0; i < 8; ++i) {
-      if (i >= ball_count) {
-        break;
-      }
-      d = smooth_min(d, length(p - balls[i].xyz) - balls[i].w, smoothness);
+#if SHAPE == 0 // metaballs
+  float d = 1e9;
+  for (int i = 0; i < 8; ++i) {
+    if (i >= ball_count) {
+      break;
     }
-    return d;
+    d = smooth_min(d, length(p - balls[i].xyz) - balls[i].w, smoothness);
   }
-  if (shape == 1) { // sphere
-    return length(p) - 1.0;
-  }
-  if (shape == 2) { // triangular prism, lying along z
-    vec3 o = p - vec3(0.0, -0.5, 0.0);
-    vec3 q = abs(o);
-    return max(q.z - 0.9, max(q.x * 0.866025 + o.y * 0.5, -o.y) - 0.5);
-  }
-  if (shape == 3) { // diamond
-    return diamond(p * 1.1) / 1.1;
-  }
-  if (shape == 4) { // cube with rounded edges
-    vec3 q = abs(p - vec3(0.0, -0.17, 0.0)) - vec3(0.75);
-    return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - 0.08;
-  }
-  // lens, biconvex
+  return d;
+#elif SHAPE == 1 // sphere
+  return length(p) - 1.0;
+#elif SHAPE == 2 // triangular prism, lying along z
+  vec3 o = p - vec3(0.0, -0.5, 0.0);
+  vec3 q = abs(o);
+  return max(q.z - 0.9, max(q.x * 0.866025 + o.y * 0.5, -o.y) - 0.5);
+#elif SHAPE == 3 // diamond
+  return diamond(p * 1.1) / 1.1;
+#elif SHAPE == 4 // cube with rounded edges
+  vec3 q = abs(p - vec3(0.0, -0.17, 0.0)) - vec3(0.75);
+  return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0) - 0.08;
+#else // lens, biconvex
   vec3 o = p - vec3(0.0, 0.13, 0.0);
   return max(length(o - vec3(0.0, 0.0, -1.65)), length(o - vec3(0.0, 0.0, 1.65))) - 2.0;
+#endif
 }
 
 vec3 shape_normal(vec3 p) {
@@ -354,6 +362,9 @@ bool mesh_hit(vec3 ro, vec3 rd, float t_max, out float t, out int triangle, out 
   triangle = -1;
   barycentric = vec2(0.0);
   for (int guard = 0; guard < 4096 && top > 0; ++guard) {
+    if (--steps_left < 0) {
+      return false;
+    }
     int node = stack[--top];
     vec4 a = fetch(mesh_nodes, node * 2);
     vec4 b = fetch(mesh_nodes, node * 2 + 1);
@@ -364,6 +375,7 @@ bool mesh_hit(vec3 ro, vec3 rd, float t_max, out float t, out int triangle, out 
     int first = int(a.w);
     int count = int(b.w);
     if (count > 0) {
+      steps_left -= count / 4;
       for (int i = 0; i < count; ++i) {
         int tri = first + i;
         vec3 v0 = fetch(mesh_triangles, tri * 3).xyz;
@@ -464,6 +476,9 @@ float object_hit(vec3 ro, vec3 rd, float t_max, bool inside, out vec3 normal) {
   }
   float side = inside ? -1.0 : 1.0;
   for (int i = 0; i < 160; ++i) {
+    if (--steps_left < 0) {
+      break;
+    }
     vec3 p = ro + rd * t;
     float d = side * shape_distance(p);
     if (d < EPSILON) {
@@ -629,6 +644,10 @@ int travel_inside(inout vec3 p, inout vec3 d, float n_surface, inout vec3 weight
   vec3 direction_times_n = d * n;
   float travelled = 0.0;
   for (int i = 0; i < 400; ++i) {
+    steps_left -= 4;
+    if (out_of_steps()) {
+      break;
+    }
 #if MESH
     float h = 0.03;
 #else
@@ -692,7 +711,7 @@ vec3 trace_path(vec3 ro, vec3 rd, vec4 lambdas) {
   int bounce = 0;  // surfaces met
   int scatters = 0; // scattering events in a turbid medium, limited on their own
   for (int guard = 0; guard < 160; ++guard) {
-    if (bounce >= max_bounces || scatters >= 96) {
+    if (bounce >= max_bounces || scatters >= 96 || out_of_steps()) {
       break;
     }
     if (bounce + scatters / 4 > 3) { // Russian roulette
@@ -846,93 +865,112 @@ vec3 trace_tree(vec3 camera_ro, vec3 camera_rd, float lambda) {
     vec3 w = stack_w[top];
     bool inside = stack_inside[top];
 
+    // Every turn of this loop ends at most one ray that leaves the glass; it is shaded in one place, at the end, so
+    // shade_outside() is inlined once: a shader with many copies of it takes long to compile.
     for (int i = 0; i < 64; ++i) {
-      if (segments >= budget) {
+      bool stop = false;
+      bool shade = false;
+      vec3 shade_o = ro;
+      vec3 shade_d = rd;
+      vec3 shade_w = w;
+      if (segments >= budget || out_of_steps()) {
         // out of rays: what is left sees the world as if the glass ended here
-        color += w * (inside ? ambient_light(rd) * 0.5 : shade_outside(ro, rd));
-        break;
-      }
-      ++segments;
-      vec3 normal;
-      vec3 p;
-      vec3 next_d;
-      vec3 split_d;
-      float f;
-      bool split_inside;
-      if (!inside) {
+        if (inside) {
+          color += w * ambient_light(rd) * 0.5;
+        } else {
+          shade = true;
+        }
+        stop = true;
+      } else if (!inside) {
+        ++segments;
+        vec3 normal;
         float t;
         int kind = outside_hit(ro, rd, true, t, normal);
         if (kind != HIT_OBJECT) {
-          color += w * shade_outside(ro, rd);
-          break;
-        }
-        p = ro + rd * t;
-        float n_t = index_at(p, n_glass);
-        float cos_i = max(-dot(rd, normal), 1e-4);
-        float cos_t;
-        f = fresnel(cos_i, 1.0, n_t, cos_t);
-        // follow the refracted ray, keep the reflected one
-        split_d = reflect(rd, normal);
-        next_d = normalize(refracted(rd, normal, 1.0 / n_t, cos_i, cos_t));
-        vec3 split_o = p + normal * EPSILON * 2.0;
-        vec3 split_w = w * f;
-        if (max(split_w.r, max(split_w.g, split_w.b)) > 0.01 && top < STACK_SIZE) {
-          stack_o[top] = split_o;
-          stack_d[top] = split_d;
-          stack_w[top] = split_w;
-          stack_inside[top] = false;
-          ++top;
+          shade = true;
+          stop = true;
         } else {
-          color += split_w * shade_outside(split_o, split_d);
+          vec3 p = ro + rd * t;
+          float n_t = index_at(p, n_glass);
+          float cos_i = max(-dot(rd, normal), 1e-4);
+          float cos_t;
+          float f = fresnel(cos_i, 1.0, n_t, cos_t);
+          // follow the refracted ray, keep the reflected one
+          vec3 split_o = p + normal * EPSILON * 2.0;
+          vec3 split_d = reflect(rd, normal);
+          vec3 split_w = w * f;
+          if (max(split_w.r, max(split_w.g, split_w.b)) > 0.01 && top < STACK_SIZE) {
+            stack_o[top] = split_o;
+            stack_d[top] = split_d;
+            stack_w[top] = split_w;
+            stack_inside[top] = false;
+            ++top;
+          } else {
+            shade = true;
+            shade_o = split_o;
+            shade_d = split_d;
+            shade_w = split_w;
+          }
+          w *= 1.0 - f;
+          ro = p - normal * EPSILON * 2.0;
+          rd = normalize(refracted(rd, normal, 1.0 / n_t, cos_i, cos_t));
+          inside = true;
         }
-        w *= 1.0 - f;
-        ro = p - normal * EPSILON * 2.0;
-        rd = next_d;
-        inside = true;
-        continue;
-      }
-
-      vec3 glow = vec3(0.0);
-      int event = travel_inside(ro, rd, n_glass, w, glow, normal);
-      color += glow;
-      if (event != INSIDE_EXIT) {
-        break;
-      }
-      float n_i = index_at(ro, n_glass);
-      vec3 facing = -normal;
-      float cos_i = max(-dot(rd, facing), 1e-4);
-      float cos_t;
-      f = fresnel(cos_i, n_i, 1.0, cos_t);
-      vec3 reflected_d = reflect(rd, facing);
-      if (f >= 1.0) { // total internal reflection
-        ro += facing * EPSILON * 2.0;
-        rd = reflected_d;
-        continue;
-      }
-      vec3 out_d = normalize(refracted(rd, facing, n_i, cos_i, cos_t));
-      // follow the stronger part, keep the weaker
-      bool follow_out = f < 0.5;
-      vec3 keep_o = follow_out ? ro + facing * EPSILON * 2.0 : ro - facing * EPSILON * 2.0;
-      vec3 keep_d = follow_out ? reflected_d : out_d;
-      vec3 keep_w = w * (follow_out ? f : 1.0 - f);
-      bool keep_inside = follow_out;
-      if (max(keep_w.r, max(keep_w.g, keep_w.b)) > 0.01 && top < STACK_SIZE) {
-        stack_o[top] = keep_o;
-        stack_d[top] = keep_d;
-        stack_w[top] = keep_w;
-        stack_inside[top] = keep_inside;
-        ++top;
-      } else if (!keep_inside) {
-        color += keep_w * shade_outside(keep_o, keep_d);
-      }
-      w *= follow_out ? 1.0 - f : f;
-      if (follow_out) {
-        ro -= facing * EPSILON * 2.0;
-        rd = out_d;
-        inside = false;
       } else {
-        ro += facing * EPSILON * 2.0;
-        rd = reflected_d;
+        ++segments;
+        vec3 normal;
+        vec3 glow = vec3(0.0);
+        int event = travel_inside(ro, rd, n_glass, w, glow, normal);
+        color += glow;
+        if (event != INSIDE_EXIT) {
+          stop = true;
+        } else {
+          float n_i = index_at(ro, n_glass);
+          vec3 facing = -normal;
+          float cos_i = max(-dot(rd, facing), 1e-4);
+          float cos_t;
+          float f = fresnel(cos_i, n_i, 1.0, cos_t);
+          vec3 reflected_d = reflect(rd, facing);
+          if (f >= 1.0) { // total internal reflection
+            ro += facing * EPSILON * 2.0;
+            rd = reflected_d;
+          } else {
+            vec3 out_d = normalize(refracted(rd, facing, n_i, cos_i, cos_t));
+            // follow the stronger part, keep the weaker
+            bool follow_out = f < 0.5;
+            vec3 keep_o = follow_out ? ro + facing * EPSILON * 2.0 : ro - facing * EPSILON * 2.0;
+            vec3 keep_d = follow_out ? reflected_d : out_d;
+            vec3 keep_w = w * (follow_out ? f : 1.0 - f);
+            bool keep_inside = follow_out;
+            if (max(keep_w.r, max(keep_w.g, keep_w.b)) > 0.01 && top < STACK_SIZE) {
+              stack_o[top] = keep_o;
+              stack_d[top] = keep_d;
+              stack_w[top] = keep_w;
+              stack_inside[top] = keep_inside;
+              ++top;
+            } else if (!keep_inside) {
+              shade = true;
+              shade_o = keep_o;
+              shade_d = keep_d;
+              shade_w = keep_w;
+            }
+            w *= follow_out ? 1.0 - f : f;
+            if (follow_out) {
+              ro -= facing * EPSILON * 2.0;
+              rd = out_d;
+              inside = false;
+            } else {
+              ro += facing * EPSILON * 2.0;
+              rd = reflected_d;
+            }
+          }
+        }
+      }
+      if (shade) {
+        color += shade_w * shade_outside(shade_o, shade_d);
+      }
+      if (stop) {
+        break;
       }
     }
   }
@@ -986,6 +1024,7 @@ void main() {
     // every pixel goes through the range in steps of the golden ratio, frame by frame, so it sees all colors soon
     float u = fract(pixel_offset + float(frame * samples + s) * 0.618034);
     vec4 lambdas = mix(vec4(LAMBDA_MIN), vec4(LAMBDA_MAX), fract(vec4(u) + vec4(0.0, 0.25, 0.5, 0.75)));
+    steps_left = step_budget;
     sum += trace_path(ro, rd, lambdas);
     ++count;
 #elif RENDERER == RENDERER_TREE
@@ -996,10 +1035,12 @@ void main() {
         break;
       }
       float lambda = mix(LAMBDA_MIN, LAMBDA_MAX, (float(i) + shift) / float(wavelengths));
+      steps_left = step_budget;
       sum += trace_tree(ro, rd, lambda) * response(lambda);
       ++count;
     }
 #else
+    steps_left = step_budget;
     sum += trace_classic(ro, rd);
     ++count;
 #endif

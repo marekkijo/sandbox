@@ -17,6 +17,7 @@
 #include <gp/gl/framebuffer.hpp>
 #include <gp/gl/gl.hpp>
 #include <gp/gl/misc.hpp>
+#include <gp/gl/shader.hpp>
 #include <gp/gl/shader_program.hpp>
 #include <gp/gl/texture_object.hpp>
 #include <gp/gl/vertex_array_object.hpp>
@@ -30,6 +31,7 @@
 
 #include <algorithm>
 #include <array>
+#include <chrono>
 #include <cmath>
 #include <fstream>
 #include <iostream>
@@ -162,10 +164,24 @@ private:
   std::map<std::string, GLint> locations_{};
 };
 
+/** A variant of the trace shader: a renderer and a shape, chosen when it is compiled. */
 struct Variant {
+  std::unique_ptr<gp::gl::Shader> vertex{};
+  std::unique_ptr<gp::gl::Shader> fragment{};
   std::unique_ptr<gp::gl::ShaderProgram> program{};
   std::unique_ptr<Uniforms> uniforms{};
+  bool ready{};
 };
+
+constexpr GLenum completion_status = 0x91B1; // GL_COMPLETION_STATUS_KHR of KHR_parallel_shader_compile
+
+std::string info_log(const GLuint id, const bool program) {
+  auto length = 0;
+  program ? glGetProgramiv(id, GL_INFO_LOG_LENGTH, &length) : glGetShaderiv(id, GL_INFO_LOG_LENGTH, &length);
+  auto log = std::string(static_cast<std::size_t>(std::max(length, 1)), '\0');
+  program ? glGetProgramInfoLog(id, length, nullptr, log.data()) : glGetShaderInfoLog(id, length, nullptr, log.data());
+  return log;
+}
 
 /** A mesh in three float textures, as the shader reads it. */
 struct MeshTextures {
@@ -223,7 +239,7 @@ public:
   /** The last complete image. */
   const gp::gl::TextureObject &complete() const { return textures_[current_]; }
 
-  /** The image being written: only the strips done in this pass are valid. */
+  /** The image being written: only the rows done in this pass are valid. */
   const gp::gl::TextureObject &partial() const { return textures_[1 - current_]; }
 
 private:
@@ -371,11 +387,19 @@ private:
     response_norm_ = glass::average_response(lambda_min, lambda_max);
     empty_vao_ = std::make_unique<gp::gl::VertexArrayObject>();
 #ifdef __EMSCRIPTEN__
-    emscripten_webgl_enable_extension(emscripten_webgl_get_current_context(), "EXT_color_buffer_float");
+    const auto context = emscripten_webgl_get_current_context();
+    emscripten_webgl_enable_extension(context, "EXT_color_buffer_float");
+    // The trace shader is long and takes a while to compile: a page that waits for it hangs, so it is compiled in
+    // the background where the browser can, while the last picture stays on the screen.
+    parallel_compile_ = emscripten_webgl_enable_extension(context, "KHR_parallel_shader_compile");
 #endif
   }
 
   void teardown() override {
+    if (pending_) {
+      glDeleteSync(pending_);
+      pending_ = nullptr;
+    }
     variants_.clear();
     empty_vao_.reset();
     display_.reset();
@@ -385,10 +409,9 @@ private:
   }
 
   void update(const float seconds) override {
-    if (animate_ && shape_ == 0 && strip_ == 0) {
+    if (animate_ && shape_ == 0 && tile_row_ == 0 && tile_column_ == 0) {
       time_ += seconds;
     }
-    frame_seconds_ = glm::mix(frame_seconds_, std::min(seconds, 1.0f), 0.3f);
   }
 
   void pointer_dragged(const glm::vec2 &delta) override { camera_.rotate(delta); }
@@ -409,9 +432,7 @@ private:
       frames_ = 0;
     }
 
-    auto &variant = this->variant(renderer_, is_mesh());
-    variant.program->use();
-    auto &u = *variant.uniforms;
+    auto *const variant = this->variant(renderer_, is_mesh() ? -1 : shape_);
 
     const auto view = camera_.view() * glm::translate(glm::mat4{1.0f}, glm::vec3{0.0f, 0.15f, 0.0f});
     const auto camera = glm::inverse(view);
@@ -464,10 +485,11 @@ private:
                                           static_cast<float>(width),
                                           static_cast<float>(height),
                                           shown_map};
-    // A browser gives up on the WebGL context when one piece of GPU work runs too long (a few seconds: the GPU
-    // watchdog), and after a few such losses it refuses WebGL to the page until it is restarted. So a frame traces
-    // only a strip of the image, one strip after another, and the number of strips follows how long frames take.
-    // A change of what is drawn starts with many strips, to be safe, and they merge again while frames are quick.
+    // A browser hangs, and after a while gives up on the WebGL context, when the GPU gets a long piece of work, and it
+    // queues up more frames before the first is done. So the image is traced in tiles, at most one of them on the GPU
+    // at a time (a fence tells when it is done), and the size of a tile follows how long the last one took: about one
+    // frame of the page. The shader itself limits the steps of every pixel (step_budget), so a tile can't take much
+    // longer than the one before, whatever the settings.
     const auto structure = std::vector<float>{static_cast<float>(renderer_),
                                               static_cast<float>(shape_),
                                               static_cast<float>(medium_),
@@ -478,20 +500,20 @@ private:
                                               static_cast<float>(height)};
     if (structure != last_structure_) {
       last_structure_ = structure;
-      strips_ = std::max(strips_, safe_strips);
-      frame_seconds_ = 0.0f;
+      // what a pixel costs now is not known: start small
+      tile_pixels_ = std::min(tile_pixels_, std::max(width, width * height / 64));
     }
     if (state != last_state_) {
       last_state_ = state;
       frames_ = 0;
-      strip_ = 0;
+      tile_row_ = 0;
+      tile_column_ = 0;
     }
-    if (strip_ == 0) {
-      if (frame_seconds_ > slow_frame && strips_ < max_strips) {
-        strips_ *= 2;
-      } else if (frame_seconds_ < quick_frame && strips_ > 1) {
-        strips_ /= 2;
-      }
+    const auto tile_done = tile_finished();
+    // A still picture that has added up enough frames is done: the GPU rests.
+    const auto converged = !(animate_ && shape_ == 0) && frames_ >= frames_to_converge();
+    const auto trace = tile_done && !converged && variant;
+    if (trace && tile_row_ == 0 && tile_column_ == 0) {
       pass_seed_ = frame_counter_++ % 1000000;
     }
     // While the balls move, old frames fade instead of adding up for ever.
@@ -499,72 +521,94 @@ private:
     if (animate_ && shape_ == 0) {
       blend = std::max(blend, renderer_ == PathTracer ? 0.25f : 0.6f);
     }
+    if (trace) {
+      variant->program->use();
+      auto &u = *variant->uniforms;
+      u.set("resolution", glm::vec2{static_cast<float>(width), static_cast<float>(height)});
+      u.set("frame", static_cast<int>(pass_seed_));
+      u.set("samples", samples_);
+      u.set("blend", blend);
+      u.set("accumulated", 0);
+      u.set("camera_position", glm::vec3{camera[3]});
+      u.set("camera_basis", glm::mat3{camera});
+      u.set("tan_half_fov", glm::vec2{tan_y * aspect, tan_y});
+      // 0: the cube map; 2, 3, 4: studio, sunset, checkerboard room in the shader
+      u.set("environment", environment_ < photographed_count_ ? 0 : environment_ - photographed_count_ + 2);
+      u.set("cube_map", 1);
+      u.set("environment_brightness", environment_brightness_ * (environment_ == 1 ? 2.0f : 1.0f));
+      u.set("floor_on", floor_on_ ? 1 : 0);
+      u.set("light_position", lamp);
+      u.set("light_radius", lamp_radius_);
+      u.set("light_radiance", lamp_radiance);
+      u.set("balls", balls);
+      u.set("ball_count", static_cast<int>(ball_paths.size()));
+      u.set("smoothness", blend_);
+      u.set("cauchy_a", cauchy.a);
+      u.set("cauchy_b", cauchy.b);
+      u.set("response_norm", response_norm_);
+      u.set("medium", medium_);
+      u.set("absorption", absorption);
+      u.set("scattering", turbidity_);
+      u.set("anisotropy", anisotropy_);
+      u.set("graded_delta", graded_delta_);
+      u.set("graded_depth", graded_depth_);
+      u.set("max_bounces", bounces_);
+      u.set("wavelengths", wavelengths_);
+      u.set("step_budget", step_budget());
 
-    u.set("resolution", glm::vec2{static_cast<float>(width), static_cast<float>(height)});
-    u.set("frame", static_cast<int>(pass_seed_));
-    u.set("samples", samples_);
-    u.set("blend", blend);
-    u.set("accumulated", 0);
-    u.set("camera_position", glm::vec3{camera[3]});
-    u.set("camera_basis", glm::mat3{camera});
-    u.set("tan_half_fov", glm::vec2{tan_y * aspect, tan_y});
-    // 0: the cube map; 2, 3, 4: studio, sunset, checkerboard room in the shader
-    u.set("environment", environment_ < photographed_count_ ? 0 : environment_ - photographed_count_ + 2);
-    u.set("cube_map", 1);
-    u.set("environment_brightness", environment_brightness_ * (environment_ == 1 ? 2.0f : 1.0f));
-    u.set("floor_on", floor_on_ ? 1 : 0);
-    u.set("light_position", lamp);
-    u.set("light_radius", lamp_radius_);
-    u.set("light_radiance", lamp_radiance);
-    u.set("shape", std::min(shape_, static_cast<int>(sdf_shapes.size()) - 1));
-    u.set("balls", balls);
-    u.set("ball_count", static_cast<int>(ball_paths.size()));
-    u.set("smoothness", blend_);
-    u.set("cauchy_a", cauchy.a);
-    u.set("cauchy_b", cauchy.b);
-    u.set("response_norm", response_norm_);
-    u.set("medium", medium_);
-    u.set("absorption", absorption);
-    u.set("scattering", turbidity_);
-    u.set("anisotropy", anisotropy_);
-    u.set("graded_delta", graded_delta_);
-    u.set("graded_depth", graded_depth_);
-    u.set("max_bounces", bounces_);
-    u.set("wavelengths", wavelengths_);
-
-    glActiveTexture(GL_TEXTURE1);
-    environment_map().texture().bind();
-    if (is_mesh()) {
-      const auto &mesh = this->mesh(shape_ - static_cast<int>(sdf_shapes.size()));
-      glActiveTexture(GL_TEXTURE2);
-      mesh.triangles.bind();
-      glActiveTexture(GL_TEXTURE3);
-      mesh.normals.bind();
-      glActiveTexture(GL_TEXTURE4);
-      mesh.nodes.bind();
-      u.set("mesh_triangles", 2);
-      u.set("mesh_normals", 3);
-      u.set("mesh_nodes", 4);
+      glActiveTexture(GL_TEXTURE1);
+      environment_map().texture().bind();
+      if (is_mesh()) {
+        const auto &mesh = this->mesh(shape_ - static_cast<int>(sdf_shapes.size()));
+        glActiveTexture(GL_TEXTURE2);
+        mesh.triangles.bind();
+        glActiveTexture(GL_TEXTURE3);
+        mesh.normals.bind();
+        glActiveTexture(GL_TEXTURE4);
+        mesh.nodes.bind();
+        u.set("mesh_triangles", 2);
+        u.set("mesh_normals", 3);
+        u.set("mesh_nodes", 4);
+      }
     }
 
     glDisable(GL_DEPTH_TEST);
     glDisable(GL_CULL_FACE);
     glDisable(GL_BLEND);
     empty_vao_->bind();
-    accumulator_->begin();
-    const auto strip_height = (height + strips_ - 1) / strips_;
-    glEnable(GL_SCISSOR_TEST);
-    glScissor(0, strip_ * strip_height, width, strip_height);
-    glDrawArrays(GL_TRIANGLES, 0, 3);
-    glDisable(GL_SCISSOR_TEST);
-    glFlush();
-    if (++strip_ >= strips_ || strip_ * strip_height >= height) {
-      strip_ = 0;
-      accumulator_->swap();
-      ++frames_;
+    if (trace) {
+      accumulator_->begin();
+      glEnable(GL_SCISSOR_TEST);
+      if (tile_column_ == 0 && tile_pixels_ >= width) {
+        // whole rows
+        const auto rows = std::min(tile_pixels_ / width, height - tile_row_);
+        glScissor(0, tile_row_, width, rows);
+        tile_row_ += rows;
+      } else {
+        // a piece of one row
+        const auto columns = std::min(std::max(tile_pixels_, 64), width - tile_column_);
+        glScissor(tile_column_, tile_row_, columns, 1);
+        tile_column_ += columns;
+        if (tile_column_ >= width) {
+          tile_column_ = 0;
+          ++tile_row_;
+        }
+      }
+      glDrawArrays(GL_TRIANGLES, 0, 3);
+      glDisable(GL_SCISSOR_TEST);
+      pending_ = glFenceSync(GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
+      pending_start_ = std::chrono::steady_clock::now();
+      pending_polls_ = 0;
+      glFlush();
+      if (tile_row_ >= height) {
+        tile_row_ = 0;
+        tile_column_ = 0;
+        accumulator_->swap();
+        ++frames_;
+      }
     }
 
-    // The strips done in this pass come from the new image, the rest from the last complete one.
+    // The rows done in this pass come from the new image, the rest from the last complete one.
     gp::gl::Framebuffer::unbind();
     glViewport(0, 0, this->width(), this->height());
     display_->use();
@@ -573,8 +617,8 @@ private:
     glActiveTexture(GL_TEXTURE0);
     accumulator_->complete().bind();
     glDrawArrays(GL_TRIANGLES, 0, 3);
-    if (strip_ > 0) {
-      const auto done = strip_ * strip_height * this->height() / height;
+    if (tile_row_ > 0) {
+      const auto done = tile_row_ * this->height() / height;
       accumulator_->partial().bind();
       glEnable(GL_SCISSOR_TEST);
       glScissor(0, 0, this->width(), done);
@@ -582,6 +626,54 @@ private:
       glDisable(GL_SCISSOR_TEST);
     }
     gp::gl::VertexArrayObject::unbind();
+  }
+
+  /**
+   * Whether the last tile is done on the GPU; if so, the size of the next one follows the time it took. Asked once a
+   * frame, so a tile done by the next frame takes one poll.
+   */
+  bool tile_finished() {
+    if (!pending_) {
+      return true;
+    }
+    ++pending_polls_;
+    const auto status = glClientWaitSync(pending_, 0, 0);
+    if (status != GL_ALREADY_SIGNALED && status != GL_CONDITION_SATISFIED) {
+      if (status == GL_WAIT_FAILED) { // the context is gone: nothing to wait for
+        glDeleteSync(pending_);
+        pending_ = nullptr;
+        return true;
+      }
+      return false;
+    }
+    glDeleteSync(pending_);
+    pending_ = nullptr;
+    const auto took = std::chrono::duration<float>(std::chrono::steady_clock::now() - pending_start_).count();
+    if (pending_polls_ <= 1 && took < 0.05f) {
+      tile_pixels_ = std::min(max_tile_pixels, tile_pixels_ + tile_pixels_ / 2 + 64); // done within a frame: grow
+    } else if (pending_polls_ > 2 || took > 0.05f) {
+      // too long: shrink to what would have been about one frame
+      const auto factor = std::clamp(0.02f / std::max(took, 0.001f), 0.1f, 0.7f);
+      tile_pixels_ = std::max(min_tile_pixels, static_cast<int>(static_cast<float>(tile_pixels_) * factor));
+    }
+    return true;
+  }
+
+  /** The steps a trace may take (see the shader): enough for every setting at its usual values. */
+  int step_budget() const {
+    const auto traces = samples_ * (renderer_ == RayTree ? wavelengths_ : 1);
+    return std::clamp(262144 / traces, 2048, 16384);
+  }
+
+  int frames_to_converge() const {
+    switch (renderer_) {
+    case PathTracer:
+      return std::max(1, 4096 / samples_);
+    case RayTree:
+      return std::max(1, 512 / samples_);
+    default:
+      return std::max(1, 128 / samples_);
+    }
   }
 
   bool is_mesh() const { return shape_ >= static_cast<int>(sdf_shapes.size()); }
@@ -618,16 +710,45 @@ private:
     return balls;
   }
 
-  Variant &variant(const int renderer, const bool mesh) {
-    const auto key = renderer * 2 + (mesh ? 1 : 0);
+  /** The variant for a renderer and a signed distance shape (-1: the mesh), or none while it is being compiled. */
+  Variant *variant(const int renderer, const int shape) {
+    const auto key = renderer * 16 + shape + 1;
     auto &variant = variants_[key];
     if (!variant.program) {
-      const auto defines =
-          "#define RENDERER " + std::to_string(renderer) + "\n#define MESH " + std::to_string(mesh ? 1 : 0) + "\n";
-      variant.program = gp::gl::create_shader_program_from_source(quad_source_, defines + trace_source_);
-      variant.uniforms = std::make_unique<Uniforms>(*variant.program);
+      const auto defines = "#define RENDERER " + std::to_string(renderer) + "\n#define MESH " +
+                           std::to_string(shape < 0 ? 1 : 0) + "\n#define SHAPE " + std::to_string(std::max(shape, 0)) +
+                           "\n";
+      variant.vertex = std::make_unique<gp::gl::Shader>(GL_VERTEX_SHADER, quad_source_, true);
+      variant.fragment = std::make_unique<gp::gl::Shader>(GL_FRAGMENT_SHADER, defines + trace_source_, true);
+      glCompileShader(variant.vertex->id());
+      glCompileShader(variant.fragment->id());
+      variant.program = std::make_unique<gp::gl::ShaderProgram>();
+      variant.program->attach_shader(variant.vertex->id());
+      variant.program->attach_shader(variant.fragment->id());
+      glLinkProgram(variant.program->id());
     }
-    return variant;
+    if (!variant.ready) {
+      auto done = GLint{GL_TRUE};
+      if (parallel_compile_) {
+        glGetProgramiv(variant.program->id(), completion_status, &done);
+      }
+      if (done != GL_TRUE) {
+        return nullptr;
+      }
+      auto linked = GLint{GL_FALSE};
+      glGetProgramiv(variant.program->id(), GL_LINK_STATUS, &linked);
+      if (linked != GL_TRUE) {
+        throw std::runtime_error("The trace shader failed: " + info_log(variant.fragment->id(), false) +
+                                 info_log(variant.program->id(), true));
+      }
+      variant.program->detach_shader(variant.vertex->id());
+      variant.program->detach_shader(variant.fragment->id());
+      variant.vertex.reset();
+      variant.fragment.reset();
+      variant.uniforms = std::make_unique<Uniforms>(*variant.program);
+      variant.ready = true;
+    }
+    return &variant;
   }
 
   const MeshTextures &mesh(const int index) {
@@ -686,14 +807,15 @@ private:
   demo::OrbitCamera camera_{};
   float time_{2.0f}; // the balls start where they look merged
   int frames_{};
-  static constexpr int safe_strips = 16;
-  static constexpr int max_strips = 64;
-  static constexpr float slow_frame = 0.06f;  // seconds
-  static constexpr float quick_frame = 0.02f; // seconds
-  int strips_{safe_strips};
-  int strip_{};
+  static constexpr int min_tile_pixels = 64;
+  static constexpr int max_tile_pixels = 1 << 24;
+  int tile_pixels_{16384};
+  int tile_row_{};
+  int tile_column_{};
+  GLsync pending_{};
+  std::chrono::steady_clock::time_point pending_start_{};
+  int pending_polls_{};
   unsigned pass_seed_{};
-  float frame_seconds_{};
   std::vector<float> last_structure_{};
   unsigned frame_counter_{};
   glm::vec3 response_norm_{1.0f};
@@ -702,6 +824,7 @@ private:
   std::string trace_source_{};
   std::string quad_source_{};
   std::map<int, Variant> variants_{};
+  bool parallel_compile_{};
   std::unique_ptr<gp::gl::ShaderProgram> display_{};
   std::unique_ptr<Accumulator> accumulator_{};
   std::map<int, std::unique_ptr<MeshTextures>> meshes_{};
