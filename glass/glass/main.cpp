@@ -659,10 +659,15 @@ private:
     return true;
   }
 
-  /** The steps a trace may take (see the shader): enough for every setting at its usual values. */
+  /**
+   * The steps a trace may take (see the shader). A pixel is traced by one GPU thread, one step after another, so the
+   * steps of all its traces together decide how long the slowest tile takes, however small: a pixel may take about
+   * 32 thousand (a few tens of milliseconds), shared by its samples and wavelengths. Enough for the usual settings;
+   * with many samples and wavelengths each trace gets less and ends sooner.
+   */
   int step_budget() const {
     const auto traces = samples_ * (renderer_ == RayTree ? wavelengths_ : 1);
-    return std::clamp(262144 / traces, 2048, 16384);
+    return std::clamp(32768 / traces, 128, 16384);
   }
 
   int frames_to_converge() const {
