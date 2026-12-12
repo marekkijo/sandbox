@@ -396,7 +396,7 @@ void TicTacToeScene::new_game() {
   hovered_cell_ = -1;
   hovered_plane_ = -1;
   open_plane_ = -1;
-  // A new tweener: the fades still running point into the old vectors.
+  // A new tweener: the animations still running point into the old vectors.
   tweener_ = std::make_unique<tweener::TWEENER>();
   plane_light_.assign(static_cast<std::size_t>(game_.cell_count()), 0.0f);
   cell_light_.assign(static_cast<std::size_t>(game_.cell_count()), 0.0f);
@@ -490,8 +490,10 @@ void TicTacToeScene::update_highlights() {
   if (plane == lit_plane_ && cell == lit_cell_) {
     return;
   }
-  // One fade for all that changes: what is left fades out while what comes fades in.
-  auto fade = tweener::TWEEN(300, tweener::OUT_QUAD);
+  // What comes grows from nothing, past its size and back (OUT_BACK), while what is left shrinks to nothing.
+  // Both take as long: a later one then also ends later, and wins over an earlier one on the same value.
+  auto grow = tweener::TWEEN(350, tweener::OUT_BACK);
+  auto shrink = tweener::TWEEN(350, tweener::IN_QUAD);
   auto in_old = std::vector<bool>(static_cast<std::size_t>(game_.cell_count()), false);
   auto in_new = in_old;
   if (lit_plane_ >= 0) {
@@ -506,19 +508,20 @@ void TicTacToeScene::update_highlights() {
   }
   for (auto c = std::size_t{}; c < in_new.size(); ++c) {
     if (in_old[c] != in_new[c]) {
-      fade.addParam(&plane_light_[c], in_new[c] ? 1.0f : 0.0f);
+      (in_new[c] ? grow : shrink).addParam(&plane_light_[c], in_new[c] ? 1.0f : 0.0f);
     }
   }
   if (cell != lit_cell_) {
     if (lit_cell_ >= 0) {
-      fade.addParam(&cell_light_[static_cast<std::size_t>(lit_cell_)], 0.0f);
+      shrink.addParam(&cell_light_[static_cast<std::size_t>(lit_cell_)], 0.0f);
     }
     if (cell >= 0) {
       cell_tint_[static_cast<std::size_t>(cell)] = hover_color();
-      fade.addParam(&cell_light_[static_cast<std::size_t>(cell)], 1.0f);
+      grow.addParam(&cell_light_[static_cast<std::size_t>(cell)], 1.0f);
     }
   }
-  tweener_->addTween(fade);
+  tweener_->addTween(shrink);
+  tweener_->addTween(grow);
   lit_plane_ = plane;
   lit_cell_ = cell;
 }
@@ -875,8 +878,8 @@ void TicTacToeScene::draw_cube() {
   glDisable(GL_CULL_FACE);
   flat_program_->use();
   flat_program_->set_uniform("view_projection", view_projection);
-  const auto wire_cube = [&](const int cell, const glm::vec4 &color) {
-    constexpr auto size = 0.86f;
+  const auto wire_cube = [&](const int cell, const glm::vec4 &color, const float scale) {
+    const auto size = 0.86f * scale;
     constexpr auto thickness = 0.025f;
     flat_program_->set_uniform("color", color);
     const auto center = cell_center(cell);
@@ -886,19 +889,20 @@ void TicTacToeScene::draw_cube() {
           auto offset = glm::vec3{0.0f};
           offset[(axis + 1) % 3] = u * size;
           offset[(axis + 2) % 3] = v * size;
-          auto scale = glm::vec3{thickness};
-          scale[axis] = size + thickness;
-          flat_program_->set_uniform("model", glm::scale(glm::translate(glm::mat4{1.0f}, center + offset), scale));
+          auto edge = glm::vec3{thickness};
+          edge[axis] = size + thickness;
+          flat_program_->set_uniform("model", glm::scale(glm::translate(glm::mat4{1.0f}, center + offset), edge));
           box_->draw();
         }
       }
     }
   };
 
-  // Every lit cell: blue in the board, in the color of the player under the pointer, faded in and out.
+  // Every lit cell: blue in the board, in the color of the player under the pointer, growing and shrinking.
   struct Lit {
     int cell;
     glm::vec4 color;
+    float scale;
     float distance;
   };
 
@@ -909,17 +913,18 @@ void TicTacToeScene::draw_cube() {
     if (light < 0.004f) {
       continue;
     }
-    const auto rgb = glm::mix(glm::vec3{blue}, cell_tint_[c], cell_light_[c]);
+    const auto rgb = glm::mix(glm::vec3{blue}, cell_tint_[c], std::clamp(cell_light_[c], 0.0f, 1.0f));
     lit.push_back({
         cell,
-        glm::vec4{rgb, light},
+        glm::vec4{rgb, 1.0f},
+        light,
         glm::distance(camera_position, cell_center(cell))
     });
   }
   glEnable(GL_BLEND);
   glBlendFuncSeparate(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA, GL_ZERO, GL_ONE);
   for (const auto &l : lit) {
-    wire_cube(l.cell, l.color);
+    wire_cube(l.cell, l.color, l.scale);
   }
   // The walls, see-through mosaic: from the farthest cell to the nearest, the back walls of each before its front.
   std::ranges::sort(lit, [](const Lit &a, const Lit &b) { return a.distance > b.distance; });
@@ -928,7 +933,7 @@ void TicTacToeScene::draw_cube() {
   mosaic_program_->use();
   mosaic_program_->set_uniform("view_projection", view_projection);
   for (const auto &l : lit) {
-    constexpr auto size = 0.86f;
+    const auto size = 0.86f * l.scale;
     mosaic_program_->set_uniform("model",
                                  glm::scale(glm::translate(glm::mat4{1.0f}, cell_center(l.cell)), glm::vec3{size}));
     mosaic_program_->set_uniform("color", glm::vec4{glm::vec3{l.color}, l.color.a * 0.3f});
@@ -957,18 +962,19 @@ void TicTacToeScene::draw_board(std::vector<Quad> &quads, const int plane, const
   const auto &cells = planes_[static_cast<std::size_t>(plane)].cells;
 
   // The cell under the pointer, under the grid.
-  // It fades in, and out once the pointer leaves it, in the color of the player to move.
+  // It grows when the pointer comes and shrinks when it leaves, in the color of the player to move.
   if (large) {
     for (auto i = 0; i < n * n; ++i) {
       const auto c = static_cast<std::size_t>(cells[static_cast<std::size_t>(i)]);
       if (cell_light_[c] < 0.004f) {
         continue;
       }
-      const auto x = rect.x + static_cast<float>(i % n) * cell + bar / 2.0f;
-      const auto y = rect.y + static_cast<float>(i / n) * cell + bar / 2.0f;
+      const auto size = (cell - bar) * cell_light_[c];
+      const auto cx = rect.x + (static_cast<float>(i % n) + 0.5f) * cell;
+      const auto cy = rect.y + (static_cast<float>(i / n) + 0.5f) * cell;
       quads.push_back({
-          rect_of(x, y, cell - bar, cell - bar),
-          glm::vec4{cell_tint_[c], cell_light_[c]},
+          rect_of(cx - size / 2.0f, cy - size / 2.0f, size, size),
+          glm::vec4{cell_tint_[c], 1.0f},
           Streaks,
           0.0f
       });
