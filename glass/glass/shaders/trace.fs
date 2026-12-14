@@ -699,6 +699,11 @@ int travel_inside(inout vec3 p, inout vec3 d, float n_surface, inout vec3 weight
 // The path starts with four wavelengths, spread over the range ("hero wavelength" sampling): while it only meets the
 // floor or reflections, they all go the same way and the color is seen at once. The first refraction keeps only the
 // first one.
+//
+// A path that runs out of bounces (or of steps) leaves the glass where it is and sees the world in its direction,
+// instead of nothing: with few bounces the light caught inside by total internal reflection would show as dark bands.
+vec3 shade_outside(vec3 ro, vec3 rd);
+
 vec3 trace_path(vec3 ro, vec3 rd, vec4 lambdas) {
   float n_glass = index_of_refraction(lambdas.x);
   vec3 spectral = (response(lambdas.x) + response(lambdas.y) + response(lambdas.z) + response(lambdas.w)) * 0.25;
@@ -710,8 +715,10 @@ vec3 trace_path(vec3 ro, vec3 rd, vec4 lambdas) {
 
   int bounce = 0;  // surfaces met
   int scatters = 0; // scattering events in a turbid medium, limited on their own
+  bool cut = false;
   for (int guard = 0; guard < 160; ++guard) {
     if (bounce >= max_bounces || scatters >= 96 || out_of_steps()) {
+      cut = true;
       break;
     }
     if (bounce + scatters / 4 > 3) { // Russian roulette
@@ -800,6 +807,10 @@ vec3 trace_path(vec3 ro, vec3 rd, vec4 lambdas) {
       inside = false;
     }
   }
+  // after the floor the lamp was sampled already, and the rest of the light from there is small
+  if (cut && count_lamp) {
+    radiance += weight * shade_outside(ro, rd) * spectral;
+  }
   return radiance;
 }
 #endif
@@ -839,6 +850,11 @@ vec3 shade_outside(vec3 ro, vec3 rd) {
 #if RENDERER == RENDERER_TREE
 // ---------------------------------------------------------------------------------------------------------------
 // Ray tree: every surface splits the ray, the weaker part waits on a stack
+//
+// Every branch has its own limit of surfaces (twice Bounces from the camera), so a ray caught inside by total internal
+// reflection does not use up the others. A branch too weak to keep, or with no room on the stack, gives its share to
+// the one that is followed, and a ray that runs out of surfaces leaves the glass where it is and sees the world in its
+// direction: no light is lost, which would show as dark bands that follow the number of reflections.
 
 const int STACK_SIZE = 12;
 
@@ -848,15 +864,17 @@ vec3 trace_tree(vec3 camera_ro, vec3 camera_rd, float lambda) {
   vec3 stack_d[STACK_SIZE];
   vec3 stack_w[STACK_SIZE];
   bool stack_inside[STACK_SIZE];
+  int stack_depth[STACK_SIZE];
   int top = 0;
   stack_o[0] = camera_ro;
   stack_d[0] = camera_rd;
   stack_w[0] = vec3(1.0);
   stack_inside[0] = false;
+  stack_depth[0] = 0;
   top = 1;
   vec3 color = vec3(0.0);
-  int segments = 0;
-  int budget = max_bounces * 2;
+  int segments = 0;                    // of the whole tree
+  int budget = min(max_bounces * 2, 96); // of one branch
 
   for (int guard = 0; guard < 128 && top > 0; ++guard) {
     --top;
@@ -864,25 +882,23 @@ vec3 trace_tree(vec3 camera_ro, vec3 camera_rd, float lambda) {
     vec3 rd = stack_d[top];
     vec3 w = stack_w[top];
     bool inside = stack_inside[top];
+    int depth = stack_depth[top];
 
     // Every turn of this loop ends at most one ray that leaves the glass; it is shaded in one place, at the end, so
     // shade_outside() is inlined once: a shader with many copies of it takes long to compile.
-    for (int i = 0; i < 64; ++i) {
+    for (int i = 0; i < 128; ++i) {
       bool stop = false;
       bool shade = false;
       vec3 shade_o = ro;
       vec3 shade_d = rd;
       vec3 shade_w = w;
-      if (segments >= budget || out_of_steps()) {
+      if (depth >= budget || segments >= budget * 4 || out_of_steps()) {
         // out of rays: what is left sees the world as if the glass ended here
-        if (inside) {
-          color += w * ambient_light(rd) * 0.5;
-        } else {
-          shade = true;
-        }
+        shade = true;
         stop = true;
       } else if (!inside) {
         ++segments;
+        ++depth;
         vec3 normal;
         float t;
         int kind = outside_hit(ro, rd, true, t, normal);
@@ -904,6 +920,7 @@ vec3 trace_tree(vec3 camera_ro, vec3 camera_rd, float lambda) {
             stack_d[top] = split_d;
             stack_w[top] = split_w;
             stack_inside[top] = false;
+            stack_depth[top] = depth;
             ++top;
           } else {
             shade = true;
@@ -918,6 +935,7 @@ vec3 trace_tree(vec3 camera_ro, vec3 camera_rd, float lambda) {
         }
       } else {
         ++segments;
+        ++depth;
         vec3 normal;
         vec3 glow = vec3(0.0);
         int event = travel_inside(ro, rd, n_glass, w, glow, normal);
@@ -947,14 +965,17 @@ vec3 trace_tree(vec3 camera_ro, vec3 camera_rd, float lambda) {
               stack_d[top] = keep_d;
               stack_w[top] = keep_w;
               stack_inside[top] = keep_inside;
+              stack_depth[top] = depth;
               ++top;
+              w *= follow_out ? 1.0 - f : f;
             } else if (!keep_inside) {
               shade = true;
               shade_o = keep_o;
               shade_d = keep_d;
               shade_w = keep_w;
+              w *= f;
             }
-            w *= follow_out ? 1.0 - f : f;
+            // else: the reflection inside is too weak to keep and the ray goes on with all of it
             if (follow_out) {
               ro -= facing * EPSILON * 2.0;
               rd = out_d;
